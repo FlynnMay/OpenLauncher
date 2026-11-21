@@ -27,7 +27,7 @@ class PrefabBar extends ConsumerWidget {
     final mode = trail.lastOrNull;
     final shown = prefab.variantNamed(mode?.variant);
     final byDefault = shown == prefab.defaultVariant;
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
     final docked = ref.watch(configProvider).value?.layout.docked ?? const [];
     final pack = ref.watch(shippedByProvider(prefab.id));
     final modified =
@@ -139,7 +139,7 @@ class PrefabBar extends ConsumerWidget {
                     hint: 'Nothing',
                     groups: {
                       'Entities': {
-                        for (final entity in entities) entity.id: entity.label,
+                        for (final entity in entities) entity.id: entity.name,
                       },
                       'Docked': {
                         for (final container in docked)

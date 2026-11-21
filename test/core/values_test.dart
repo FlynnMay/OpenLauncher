@@ -12,21 +12,24 @@ import 'package:openlauncher/editor/settings/user_entity_form.dart';
 import 'package:openlauncher/features/components/marquee.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/sources/sources.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 
 String _render(String source, Map<String, Object?> values) =>
     Template.parse(source).render((root) => values[root]);
 
-Entity _fixed(String id, String text, {String? name}) => Entity(
+Node _fixed(String id, String text, {String? name}) => thing(
   id: id,
   category: userCategory,
   label: name ?? id,
   data: {'text': text},
 );
 
-Entity _asked(String id, String url, {int every = 60, String? name}) => Entity(
+Node _asked(String id, String url, {int every = 60, String? name}) => thing(
   id: id,
   category: userCategory,
   label: name ?? id,
@@ -212,10 +215,12 @@ void main() {
         _asked('lounge', 'http://ha/x', every: 30, name: 'Lounge'),
         _fixed('motto', 'Hi'),
       ];
-      final saved = [for (final entity in entities) entity.toJson()];
-      expect(userEntitiesFromJson(saved), entities);
+      final saved = [for (final entity in entities) entityJsonOf(entity)];
+      expect([
+        for (final one in userNodesFromJson(saved)) entityJsonOf(one),
+      ], saved);
       expect(
-        userEntitiesFromJson([
+        userNodesFromJson([
           ...saved,
           saved.first, // The same id again.
           {'id': 'Not An Id'},
@@ -289,7 +294,7 @@ void main() {
           run: (run) async => null,
         ),
       ];
-      const made = Entity(
+      final made = thing(
         id: 'plex',
         category: 'shortcut',
         label: 'Plex',
@@ -310,7 +315,10 @@ void main() {
         },
       );
       final form = userEntityToForm(made);
-      expect(userEntityFromForm(form, operations, was: made), made);
+      expect(
+        entityJsonOf(userEntityFromForm(form, operations, was: made)),
+        entityJsonOf(made),
+      );
       // Binding an argument takes it from what an act may say.
       final bound = userEntityFromForm(
         {

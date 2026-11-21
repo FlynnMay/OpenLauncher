@@ -18,12 +18,13 @@ import 'package:openlauncher_domain/fields/field_spec.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
+import '../support/things.dart';
 
-const _alpha = Entity(
+final _alpha = thing(
   id: 'system:app/a',
   category: appCategory,
   label: 'Alpha',
-  placed: true,
+  inbox: true,
 );
 
 void main() {
@@ -34,7 +35,7 @@ void main() {
     final tv = FakeTv(
       TvState(
         packs: [systemPack],
-        entities: const [_alpha],
+        nodes: [_alpha],
         config: config ?? LauncherConfig(layout: homeLayout(['system:app/a'])),
         visuals: const [
           (module: 'text', label: 'Text', w: 2, h: 1, values: {}),

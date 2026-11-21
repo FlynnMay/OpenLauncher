@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/main.dart';
@@ -15,14 +14,15 @@ import 'package:openlauncher_domain/slice/slice.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
+import '../support/things.dart';
 
-const _entities = [
-  Entity(id: 'system:app/a', category: appCategory, label: 'Alpha'),
-  Entity(id: 'system:app/b', category: appCategory, label: 'Beta'),
+final _entities = [
+  thing(id: 'system:app/a', category: appCategory, label: 'Alpha'),
+  thing(id: 'system:app/b', category: appCategory, label: 'Beta'),
 ];
 
 TvState _state() => TvState(
-  entities: _entities,
+  nodes: _entities,
   config: LauncherConfig(layout: homeLayout(['system:app/a', 'system:app/b'])),
   visuals: const [],
 );

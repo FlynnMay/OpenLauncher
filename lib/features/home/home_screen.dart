@@ -38,7 +38,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = ref.watch(layoutViewProvider);
-    final entities = ref.watch(entityShapesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodeShapesProvider).value ?? const <Node>[];
     final overlays = ref.watch(overlaysProvider);
     final current = ref.watch(currentScreenProvider);
     final keys = ref.watch(_dockKeysProvider);
@@ -234,7 +234,7 @@ class HomeScreen extends ConsumerWidget {
   );
 
   /// Whether something placed opens the settings.
-  static bool _hasSettings(Layout layout, List<Entity> entities) {
+  static bool _hasSettings(Layout layout, List<Node> entities) {
     final opening = {
       for (final entity in entities)
         if (entity.actions.values.any((action) => action.run == _settings))

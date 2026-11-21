@@ -41,9 +41,9 @@ bool isProper(Act act, Iterable<Node> nodes) {
 }
 
 /// Every entity's, first of each name, when [target] is known only as it runs.
-Map<String, EntityAction> actionsOf(String? target, Iterable<Entity> entities) {
-  if (entities.byId(target) case final entity?) return entity.actions;
-  final everyAction = entities.expand((entity) => entity.actions.entries);
+Map<String, EntityAction> actionsOf(String? target, Iterable<Node> nodes) {
+  if (nodes.byId(target) case final node?) return node.actions;
+  final everyAction = nodes.expand((node) => node.actions.entries);
   final firstOfEach = <String, EntityAction>{};
   for (final MapEntry(key: name, value: action) in everyAction) {
     firstOfEach.putIfAbsent(name, () => action);

@@ -5,12 +5,14 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/nodes.dart';
 
 void main() {
   testWidgets("the user's entities are made in the form, actions and all", (
     tester,
   ) async {
-    var entities = <Entity>[];
+    var entities = <Node>[];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -53,7 +55,7 @@ void main() {
     await name('Add entity', 'Plex Shortcut');
     // Its id comes from its name; until told otherwise it asks an address.
     expect(entities.single.id, 'plex-shortcut');
-    expect(entities.single.label, 'Plex Shortcut');
+    expect(entities.single.name, 'Plex Shortcut');
     expect(entities.single.feed?.inline, containsPair('every', 60));
 
     await name('Add action', 'open');

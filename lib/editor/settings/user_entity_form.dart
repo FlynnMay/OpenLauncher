@@ -1,6 +1,8 @@
 import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher_domain/entities/entities.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/field.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/sources/http_feed.dart';
 
 // Form values of `kind`.
@@ -96,9 +98,9 @@ Map<String, List<String>> _argsOf(
     const {};
 
 /// [entity] as a row of the form.
-Map<String, Object?> userEntityToForm(Entity entity) => {
+Map<String, Object?> userEntityToForm(Node entity) => {
   'id': entity.id,
-  'name': entity.label,
+  'name': entity.name,
   'kind': switch (entity.feed) {
     null => _text,
     Feed(:final inline?) when inline['url'] is String => _web,
@@ -124,40 +126,42 @@ Map<String, Object?> _actionToForm(String name, EntityAction action) => {
     '$_with$key': value,
 };
 
-/// The entity a form row describes. What the form does not show is kept
-/// from [was], the entity the row was made from.
-Entity userEntityFromForm(
+/// The node a form row describes. What the form does not show is kept from
+/// [was], the node the row was made from.
+Node userEntityFromForm(
   Map<String, Object?> one,
   Iterable<Operation> operations, {
-  Entity? was,
+  Node? was,
 }) {
   final kind = _kind(one);
   final name = '${one['name'] ?? ''}'.trim();
-  return Entity(
-    id: '${one['id']}',
-    category: was?.category ?? userCategory,
-    label: name.isEmpty ? '${one['id']}' : name,
-    data: {
-      for (final MapEntry(:key, :value) in (was?.data ?? const {}).entries)
-        if (key != _text) key: value,
-      if (kind == _text) _text: '${one['text'] ?? ''}',
-    },
-    feed: switch (kind) {
-      _text => null,
-      _web => Feed.inline({
-        'url': '${one['url'] ?? ''}',
-        'every': switch (one['every']) {
-          final num every => every.toInt().clamp(
-            HttpFeed.minEvery,
-            HttpFeed.maxEvery,
-          ),
-          _ => 60,
-        },
-      }),
-      _ => was?.feed,
-    },
-    actions: _actionsFromForm(one['actions'], operations),
-    placed: was?.placed ?? false,
+  return nodeOfEntity(
+    Entity(
+      id: '${one['id']}',
+      category: was?.category ?? userCategory,
+      label: name.isEmpty ? '${one['id']}' : name,
+      data: {
+        for (final MapEntry(:key, :value) in (was?.data ?? const {}).entries)
+          if (key != _text) key: value,
+        if (kind == _text) _text: '${one['text'] ?? ''}',
+      },
+      feed: switch (kind) {
+        _text => null,
+        _web => Feed.inline({
+          'url': '${one['url'] ?? ''}',
+          'every': switch (one['every']) {
+            final num every => every.toInt().clamp(
+              HttpFeed.minEvery,
+              HttpFeed.maxEvery,
+            ),
+            _ => 60,
+          },
+        }),
+        _ => was?.feed,
+      },
+      actions: _actionsFromForm(one['actions'], operations),
+      placed: was?.inbox ?? false,
+    ),
   );
 }
 

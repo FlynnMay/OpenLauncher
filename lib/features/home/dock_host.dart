@@ -9,10 +9,10 @@ import 'package:openlauncher/features/modules/drawers.dart';
 
 /// The entity [container]'s entity-typed variables hold, [runtime] values
 /// first.
-Entity? _subject(
+Node? _subject(
   Node container,
   Map<String, Object?>? runtime,
-  Iterable<Entity> entities,
+  Iterable<Node> entities,
 ) => container
     .handedWith(runtime ?? const {})
     .map(entities.byId)
@@ -20,7 +20,7 @@ Entity? _subject(
     .firstOrNull;
 
 /// The entity the menu [id] was opened for.
-Entity? subjectOf(WidgetRef ref, String id) {
+Node? subjectOf(WidgetRef ref, String id) {
   final container = ref.watch(
     layoutViewProvider.select((layout) => layout.value?.container(id)),
   );
@@ -28,7 +28,7 @@ Entity? subjectOf(WidgetRef ref, String id) {
   return _subject(
     container,
     ref.watch(runtimeVarsProvider.select((all) => all[id])),
-    ref.watch(entityShapesProvider).value ?? const [],
+    ref.watch(nodeShapesProvider).value ?? const [],
   );
 }
 
@@ -59,8 +59,7 @@ class _DockHostState extends ConsumerState<DockHost> {
       if (open == (_was[id] ?? false)) continue;
       // A menu with no applicable actions is not shown.
       if (open) {
-        final entities =
-            ref.read(entityShapesProvider).value ?? const <Entity>[];
+        final entities = ref.read(nodeShapesProvider).value ?? const <Node>[];
         final shapes = ref.read(nodeShapesProvider).value ?? const <Node>[];
         if (_subject(container, all[id], entities) != null &&
             offeredFor(container, ref.read, shapes).isEmpty) {

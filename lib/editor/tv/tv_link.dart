@@ -29,10 +29,7 @@ final List<Override> tvOverrides = [
     (ref) => TvConfigStore(ref.watch(tvStateProvider.future)),
   ),
   nodesProvider.overrideWith(
-    (ref) async => [
-      for (final entity in (await ref.watch(tvStateProvider.future)).entities)
-        nodeOfEntity(entity),
-    ],
+    (ref) async => (await ref.watch(tvStateProvider.future)).nodes,
   ),
   packsProvider.overrideWith(
     (ref) async => (await ref.watch(tvStateProvider.future)).packs,

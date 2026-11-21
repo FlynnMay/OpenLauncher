@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/features/home/entity_art.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
 
 /// Lets the user choose one of [entities]; null if they choose none.
-Future<Entity?> pickEntity(
+Future<Node?> pickEntity(
   BuildContext context, {
   required String title,
-  required List<Entity> entities,
-}) => showDialog<Entity>(
+  required List<Node> entities,
+}) => showDialog<Node>(
   context: context,
   builder: (_) => _EntityPicker(title: title, entities: entities),
 );
@@ -17,7 +17,7 @@ class _EntityPicker extends StatefulWidget {
   const _EntityPicker({required this.title, required this.entities});
 
   final String title;
-  final List<Entity> entities;
+  final List<Node> entities;
 
   @override
   State<_EntityPicker> createState() => _EntityPickerState();
@@ -31,7 +31,7 @@ class _EntityPickerState extends State<_EntityPicker> {
     final query = _query.trim().toLowerCase();
     final entities = [
       for (final entity in widget.entities)
-        if (entity.label.toLowerCase().contains(query)) entity,
+        if (entity.name.toLowerCase().contains(query)) entity,
     ];
     return AlertDialog(
       title: Text(widget.title),
@@ -56,7 +56,7 @@ class _EntityPickerState extends State<_EntityPicker> {
                 children: [
                   for (final entity in entities)
                     PictureTile(
-                      label: entity.label,
+                      label: entity.name,
                       picture: EntityArt(entity: entity, padding: 4),
                       backed: !EntityArt.isBare(entity),
                       onTap: () => Navigator.pop(context, entity),

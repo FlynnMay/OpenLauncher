@@ -13,6 +13,8 @@ import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 import 'package:openlauncher/core/values/values.dart';
 
+import '../support/things.dart';
+
 void main() {
   final hub = Pack.fromJson({
     'id': 'hub',
@@ -27,7 +29,7 @@ void main() {
       },
     },
   })!;
-  final toggle = Entity(
+  final toggle = thing(
     id: 'hub:light/desk',
     category: 'light',
     label: 'Desk',
@@ -95,7 +97,7 @@ void main() {
           sent.add(http.Request(feed.method, feed.address));
           return const <String, Object?>{};
         }),
-        nodesProvider.overrideWith((ref) async => [nodeOfEntity(toggle)]),
+        nodesProvider.overrideWith((ref) async => [toggle]),
       ],
     );
     addTearDown(container.dispose);

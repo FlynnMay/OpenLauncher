@@ -6,11 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/editor/main.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 
 class _Tv extends TvApi {
   final files = <MediaFile>[];
@@ -49,8 +49,8 @@ void main() {
           tvStateProvider.overrideWith(
             (ref) => Stream.value(
               TvState(
-                entities: const [
-                  Entity(
+                nodes: [
+                  thing(
                     id: 'system:app/a',
                     category: appCategory,
                     label: 'Alpha',

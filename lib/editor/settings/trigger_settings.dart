@@ -6,6 +6,7 @@ import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
@@ -69,7 +70,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
   /// What an act can be aimed at, under headings: entity variables in scope,
   /// then every entity with an action, by pack, with the categories packs
   /// name and hold several of on their own. Saved targets are kept.
-  Map<String, Map<String, String>> _targets(List<Entity> entities) {
+  Map<String, Map<String, String>> _targets(List<Node> entities) {
     final acting = [
       for (final entity in entities)
         if (entity.actions.isNotEmpty) entity,
@@ -83,23 +84,23 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     for (final entity in acting) {
       sizes[entity.category] = (sizes[entity.category] ?? 0) + 1;
     }
-    bool alone(Entity entity) =>
+    bool alone(Node entity) =>
         !named.containsKey(entity.category) || sizes[entity.category] == 1;
     final groups = <String, Map<String, String>>{
       'Variables': {
         for (final MapEntry(key: name, value: variable) in widget.scope.entries)
           if (variable.type == VarType.entity)
             '{{$name.id}}': switch (entities.byId(_entityOf('{{$name.id}}'))) {
-              final entity? => '$name (${entity.label})',
+              final entity? => '$name (${entity.name})',
               _ => name,
             },
       },
     };
-    void add(String heading, Iterable<Entity> which) {
+    void add(String heading, Iterable<Node> which) {
       if (which.isEmpty) return;
       groups[heading] = {
         ...?groups[heading],
-        for (final entity in which) entity.id: entity.label,
+        for (final entity in which) entity.id: entity.name,
       };
     }
 
@@ -144,7 +145,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   /// [from] aimed at [target], an entity or an area: the same action or
   /// operation where it has one, else its first. Null if it has none.
-  Act? _aimed(String target, Act? from, List<Entity> entities) {
+  Act? _aimed(String target, Act? from, List<Node> entities) {
     if (target.contains('://')) {
       final there = ref.read(operationsRegistryProvider).inArea(target);
       if (there.isEmpty) return null;
@@ -234,7 +235,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
   Widget _row(
     Trigger trigger,
     int index,
-    List<Entity> entities,
+    List<Node> entities,
     Map<String, Map<String, String>> targets,
   ) {
     final acts = _acts(trigger);
@@ -320,7 +321,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
   /// first action.
   Widget _draft(
     Trigger trigger,
-    List<Entity> entities,
+    List<Node> entities,
     Map<String, Map<String, String>> targets,
   ) => _act([
     _pair(
@@ -347,7 +348,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   List<Widget> _trigger(
     Trigger trigger,
-    List<Entity> entities,
+    List<Node> entities,
     Map<String, Map<String, String>> targets,
   ) {
     final theme = Theme.of(context);
@@ -399,7 +400,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
     final targets = _targets(entities);
     final shown = [
       for (final trigger in widget.triggers)

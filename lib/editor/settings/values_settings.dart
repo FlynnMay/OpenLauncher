@@ -17,8 +17,8 @@ class ValuesSettings extends ConsumerWidget {
     required this.onEntities,
   });
 
-  final List<Entity> entities;
-  final void Function(List<Entity> entities) onEntities;
+  final List<Node> entities;
+  final void Function(List<Node> entities) onEntities;
 
   /// Most fields listed per value.
   static const _mostParts = 12;
@@ -55,8 +55,7 @@ class ValuesSettings extends ConsumerWidget {
           'Use a value in any text field as {{name}}; it updates live.',
         ),
       ),
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
+      for (final entity in ref.watch(nodesProvider).value ?? const <Node>[])
         if (entity.feed != null && entities.byId(entity.id) == null)
           reading(entity.id, ref.watch(valueProvider(entity.id))),
       const SizedBox(height: 12),

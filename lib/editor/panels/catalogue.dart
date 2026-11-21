@@ -51,8 +51,7 @@ class _CatalogueState extends ConsumerState<Catalogue> {
     final counts = placedCounts(config.layout);
     // Only an entity some prefab is the card of can be placed.
     final all = [
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
+      for (final entity in ref.watch(nodesProvider).value ?? const <Node>[])
         if (cardFor(prefabs, entity.category) != null) entity,
     ];
     final own = {for (final entity in config.entities) entity.id};
@@ -119,17 +118,17 @@ class _CatalogueState extends ConsumerState<Catalogue> {
         prefab.card != null || prefab.root.edge != null
         ? dockedOffer(prefab)
         : prefabOffer(prefab);
-    _Offer? entity(Entity entity) => switch (instanceFor(
+    _Offer? entity(Node entity) => switch (instanceFor(
       entity.id,
       entity.category,
-      entity.name,
+      entity.deviceName,
       layout,
       prefabs,
     )) {
       final item? => _Offer(
         Dragged(
           item: item,
-          label: entity.label,
+          label: entity.name,
           picture: EntityArt(entity: entity, padding: 4),
         ),
         backed: !EntityArt.isBare(entity),
@@ -137,7 +136,7 @@ class _CatalogueState extends ConsumerState<Catalogue> {
       ),
       null => null,
     };
-    List<_Offer> entities(Iterable<Entity> which) {
+    List<_Offer> entities(Iterable<Node> which) {
       final offers = [for (final one in which) ?entity(one)];
       // Unplaced first.
       return [

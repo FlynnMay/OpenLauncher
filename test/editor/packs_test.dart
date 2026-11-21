@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
@@ -14,6 +13,7 @@ import 'package:openlauncher/editor/main.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 
 const _mdi = Pack(
   id: 'mdi',
@@ -178,8 +178,8 @@ void main() {
                 tvStateProvider.overrideWith(
                   (ref) => Stream.value(
                     TvState(
-                      entities: const [
-                        Entity(
+                      nodes: [
+                        thing(
                           id: 'system:app/a',
                           category: appCategory,
                           label: 'A',
@@ -238,7 +238,7 @@ void main() {
           tvStateProvider.overrideWith(
             (ref) => Stream.value(
               TvState(
-                entities: const [],
+                nodes: const [],
                 config: LauncherConfig(layout: homeLayout()),
                 visuals: const [],
                 packs: const [materialPack],

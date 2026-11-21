@@ -19,6 +19,7 @@ import 'package:openlauncher_domain/slice/slice.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
+import '../support/things.dart';
 
 class _Tv extends TvApi {
   final sent = <String>[];
@@ -39,7 +40,7 @@ class _Tv extends TvApi {
   }
 }
 
-const _entity = Entity(
+final _entity = thing(
   id: 'system:app/a',
   category: appCategory,
   label: 'Alpha',
@@ -59,9 +60,9 @@ const _entity = Entity(
 );
 
 TvState _state() => TvState(
-  entities: [
+  nodes: [
     _entity,
-    const Entity(
+    thing(
       id: 'system:device',
       category: 'device',
       label: 'Device',
@@ -169,7 +170,7 @@ void main() {
 
       states.add(
         TvState(
-          entities: const [_entity],
+          nodes: [_entity],
           config: LauncherConfig(layout: homeLayout(['system:app/a'])),
           visuals: const [],
           nowPlaying: NowPlaying(
@@ -300,7 +301,7 @@ void main() {
         tvStateProvider.overrideWith(
           (ref) => Stream.value(
             TvState(
-              entities: const [_entity],
+              nodes: [_entity],
               config: LauncherConfig(layout: homeLayout(['system:app/a'])),
               visuals: const [],
               access: const {Access.homeButton: false},

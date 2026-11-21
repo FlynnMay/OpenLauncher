@@ -3,10 +3,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 
 /// An instance of the prefab a card is, handed what [ref] names; or with
 /// a [kind], a primitive of that kind.
@@ -22,11 +22,11 @@ Node _item(
     ? cardOf(ref ?? id, id: id, w: w, h: h, x: x, y: y)
     : drawn(id, kind, w: w, h: h, x: x, y: y);
 
-Entity _entity(String name) => Entity(
+Node _entity(String name) => thing(
   id: 'system:app/$name',
   category: appCategory,
   label: name,
-  placed: true,
+  inbox: true,
 );
 
 Screen _home(Node root) => Screen(id: 'home', root: root);
@@ -564,7 +564,7 @@ void main() {
       // As the launcher draws it, with what docks resolved.
       final view = layoutWith(
         withDockedInstances(config.layout, systemPrefabMap),
-        [for (final entity in entities) nodeOfEntity(entity)],
+        entities,
         systemPrefabMap,
       );
       final [folder, clock, container, games] = view.start.root.children;
@@ -605,9 +605,11 @@ void main() {
           ],
         ).normalised(),
       );
-      final entries = layoutWith(config.layout, [
-        for (final entity in entities) nodeOfEntity(entity),
-      ], systemPrefabMap).start.root.children.where((e) => e.isInstance);
+      final entries = layoutWith(
+        config.layout,
+        entities,
+        systemPrefabMap,
+      ).start.root.children.where((e) => e.isInstance);
       expect(entries.map((e) => e.handed.firstOrNull), [
         'system:app/a',
         'system:app/a',
@@ -800,11 +802,7 @@ void main() {
             ),
           ],
         ),
-        [
-          nodeOfEntity(
-            const Entity(id: 'system:app/a', category: appCategory, label: 'A'),
-          ),
-        ],
+        [thing(id: 'system:app/a', category: appCategory, label: 'A')],
         systemPrefabMap,
       );
       expect(view.start.root.shown.first.variant, 'row');

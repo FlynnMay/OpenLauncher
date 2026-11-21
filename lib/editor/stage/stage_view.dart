@@ -149,10 +149,10 @@ class _StageState extends ConsumerState<Stage> {
       );
     }
     final source = item.handed.firstOrNull ?? '';
-    final entity = ref.read(entitiesProvider).value?.byId(source);
+    final entity = ref.read(nodesProvider).value?.byId(source);
     return boxed(
       entity != null
-          ? handle(entity.label, EntityArt(entity: entity, padding: 4), still)
+          ? handle(entity.name, EntityArt(entity: entity, padding: 4), still)
           : handle(
               source.isEmpty ? 'Prefab' : source,
               NodeArt(node: source),

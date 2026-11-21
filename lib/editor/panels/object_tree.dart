@@ -27,13 +27,13 @@ String containerName(Node container) {
 String objectName(
   Node item,
   Layout? layout,
-  List<Entity> entities, {
+  List<Node> entities, {
   Map<String, Prefab> prefabs = const {},
 }) {
   if (item.isInstance) {
     if (item.name.isNotEmpty && !item.name.contains('{{')) return item.name;
     final handed = item.handed.firstOrNull;
-    if (entities.byId(handed)?.label case final label?) return label;
+    if (entities.byId(handed)?.name case final label?) return label;
     if (layout?.node(handed ?? '') case final node? when node.id != item.id) {
       return objectName(node, layout, entities, prefabs: prefabs);
     }
@@ -77,7 +77,7 @@ class ObjectTree extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = ref.watch(editedLayoutProvider);
     if (layout == null) return const SizedBox.shrink();
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
     final selection = ref.watch(selectionProvider);
     final prefab = ref.watch(editedPrefabProvider);
     final prefabs = ref.watch(prefabsProvider);

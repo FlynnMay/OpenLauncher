@@ -4,6 +4,8 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/variables/variables.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
 
 /// A template text field with a value picker and a live preview. Committed on
 /// Enter or blur.
@@ -96,14 +98,13 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
       configProvider.select((config) => config.value?.entities ?? const []),
     );
     final fed = [
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
+      for (final entity in ref.watch(nodesProvider).value ?? const <Node>[])
         if (entity.feed != null && own.byId(entity.id) == null) entity,
     ];
     // Watched so each value's current fields can be offered.
     final values = {
       for (final entity in [...fed, ...own])
-        entity.label: [
+        entity.name: [
           entity.id,
           ...valuePaths(
             entity.id,

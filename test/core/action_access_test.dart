@@ -8,6 +8,7 @@ import 'package:openlauncher/platform/launcher_platform.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 
 class _Say extends OperationsManager {
   _Say(this.said) {
@@ -44,8 +45,8 @@ void main() {
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(
             LauncherConfig(
-              entities: const [
-                Entity(
+              entities: [
+                thing(
                   id: 'desk',
                   category: 'lamp',
                   label: 'Desk',

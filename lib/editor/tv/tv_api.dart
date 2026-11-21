@@ -33,7 +33,7 @@ typedef MediaFile = ({String id, String url, int bytes, bool used});
 /// The TV's state, with every picture as a URL.
 class TvState {
   const TvState({
-    required this.entities,
+    required this.nodes,
     required this.config,
     required this.visuals,
     this.packs = const [],
@@ -46,7 +46,7 @@ class TvState {
   });
 
   /// With the user's names and pictures applied.
-  final List<Entity> entities;
+  final List<Node> nodes;
 
   final LauncherConfig config;
   final List<VisualOffer> visuals;
@@ -194,8 +194,8 @@ class TvApi {
       'layout': json['layout'],
     }).copyWith(ownLayout: json['ownLayout'] != false);
     return TvState(
-      entities: await Future.wait([
-        for (final Map entity in json['entities'] as List) _entity(entity),
+      nodes: await Future.wait([
+        for (final Map entity in json['entities'] as List) _node(entity),
       ]),
       // Files arrive as ids.
       config: config.copyWith(
@@ -265,13 +265,13 @@ class TvApi {
     );
   }
 
-  Future<Entity> _entity(Map<Object?, Object?> json) async {
-    final entity = Entity.fromJson(json)!;
-    final icon = entity.data[Entity.icon];
-    if (icon is! String) return entity;
+  Future<Node> _node(Map<Object?, Object?> json) async {
+    final node = nodeFromEntityJson(json)!;
+    final icon = node.data[Entity.icon];
+    if (icon is! String) return node;
     // The icon arrives as a URL; line art is fetched as markup.
-    return entity.withData({
-      Entity.icon: entity.data[Entity.shape] == Entity.lineArt
+    return node.withData({
+      Entity.icon: node.data[Entity.shape] == Entity.lineArt
           ? await _drawings.putIfAbsent(
               icon,
               () async => (await _client.get(_at(icon))).body,

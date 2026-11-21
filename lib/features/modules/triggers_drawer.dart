@@ -122,7 +122,7 @@ class TileActions {
         );
       } on Object catch (error) {
         final entity = _ref
-            .read(entitiesProvider)
+            .read(nodesProvider)
             .value
             ?.byId(told.arg(entityArg));
         final what = switch (entity?.actions[act.name]?.label) {
@@ -131,7 +131,7 @@ class TileActions {
         };
         message = [
           'Could not $what',
-          if (entity != null) ' ${entity.label}',
+          if (entity != null) ' ${entity.name}',
           ': ${error is FormatException ? error.message : error}',
         ].join();
       }

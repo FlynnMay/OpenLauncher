@@ -92,7 +92,7 @@ void openPrefab(WidgetRef ref, String prefabId, {Node? from}) {
   // One already on the trail is gone back to.
   final at = trail.indexWhere((mode) => mode.id == prefabId);
   if (nested && at >= 0) return backPrefab(ref, at + 1);
-  final entities = ref.read(entitiesProvider).value ?? const <Entity>[];
+  final entities = ref.read(nodesProvider).value ?? const <Node>[];
   final placed = ref.read(configProvider).value?.layout.all ?? const [];
   final prefabs = ref.read(prefabsProvider);
   // A card that opens instances of a prefab is shown with one of them.
@@ -110,7 +110,7 @@ void openPrefab(WidgetRef ref, String prefabId, {Node? from}) {
                 )
                 .firstOrNull
                 ?.id
-          : entities.where((entity) => entity.placed).firstOrNull?.id);
+          : entities.where((entity) => entity.inbox).firstOrNull?.id);
   // What [from] was handed, read through the prefab around it.
   String? held(String name) => switch (from?.vars[name]?.value) {
     final String value when !value.contains('{{') && value.isNotEmpty => value,

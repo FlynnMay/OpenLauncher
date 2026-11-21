@@ -6,6 +6,7 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher_domain/fields/field_spec.dart';
 import 'package:openlauncher_domain/nodes/field.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
 /// A component's variables, generated from [variableOptions].
@@ -61,7 +62,7 @@ class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
     final premade = ref.watch(premadeFieldsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,7 +74,7 @@ class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
           ),
         ListField(
           option: variableOptions(
-            entities: {for (final entity in entities) entity.id: entity.label},
+            entities: {for (final entity in entities) entity.id: entity.name},
             premade: {
               for (final MapEntry(:key, :value) in premade.entries)
                 key: value.label.isEmpty ? key : value.label,
@@ -187,9 +188,8 @@ class InstanceVariables extends ConsumerWidget {
     final names = shown(declared, own);
     if (names.isEmpty) return const SizedBox.shrink();
     final entities = {
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
-        entity.id: entity.label,
+      for (final entity in ref.watch(nodesProvider).value ?? const <Node>[])
+        entity.id: entity.name,
     };
     final premade = ref.watch(premadeFieldsProvider);
     final api = ref.read(tvApiProvider);

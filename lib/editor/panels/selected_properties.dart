@@ -28,7 +28,7 @@ class SelectedProperties extends ConsumerWidget {
     final ids = {for (final one in found) one.item.id};
     final items = [for (final one in found) one.item];
     final single = items.length == 1 ? items.single : null;
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
     void edit(List<SliceOp> ops) =>
         editNodes(context, ref, {for (final id in ids) id: ops});
 
@@ -65,7 +65,7 @@ class SelectedProperties extends ConsumerWidget {
         // Name and picture apply to auto-placed entities (apps, inputs) only.
         if (single != null &&
             single.isInstance &&
-            (entities.byId(single.handed.firstOrNull)?.placed ?? false))
+            (entities.byId(single.handed.firstOrNull)?.inbox ?? false))
           _EntityDetails(entityId: single.handed.firstOrNull ?? ''),
         if (single != null && handed.length == 1)
           _HandedNode(
@@ -198,7 +198,7 @@ class _EntityDetailsState extends ConsumerState<_EntityDetails>
   @override
   Widget build(BuildContext context) {
     final api = ref.watch(tvApiProvider);
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
     final entity = entities.byId(widget.entityId);
     if (entity == null) return const SizedBox.shrink();
     final config = ref.watch(configProvider).value;
@@ -210,7 +210,7 @@ class _EntityDetailsState extends ConsumerState<_EntityDetails>
     return Section('Source', [
       CommitField(
         label: 'Name',
-        value: entity.label,
+        value: entity.name,
         // Empty restores the device's name.
         onChanged: (name) =>
             change(() => setName(context, ref, entity.id, name)),
@@ -248,7 +248,7 @@ class _EntityDetailsState extends ConsumerState<_EntityDetails>
                     entities: [
                       for (final other in entities)
                         // Only entities that have pictures.
-                        if (other.id != entity.id && other.placed) other,
+                        if (other.id != entity.id && other.inbox) other,
                     ],
                   );
                   if (from != null) {
@@ -261,7 +261,7 @@ class _EntityDetailsState extends ConsumerState<_EntityDetails>
           label: Text(
             borrowed == null
                 ? 'Use picture from…'
-                : 'Picture from ${borrowed.label}',
+                : 'Picture from ${borrowed.name}',
           ),
         ),
       ),

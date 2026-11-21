@@ -10,13 +10,13 @@ import 'package:openlauncher/features/home/picture.dart';
 class EntityArt extends StatelessWidget {
   const EntityArt({super.key, required this.entity, this.padding = 14});
 
-  final Entity entity;
+  final Node entity;
 
   /// Padding around a square icon.
   final double padding;
 
   /// Whether [entity] is line art.
-  static bool isBare(Entity entity) =>
+  static bool isBare(Node entity) =>
       entity.data[Entity.shape] == Entity.lineArt;
 
   @override
@@ -25,7 +25,7 @@ class EntityArt extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Text(
-          entity.label,
+          entity.name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
@@ -81,7 +81,7 @@ class NodeArt extends ConsumerWidget {
         errorBuilder: (_, _, _) => SvgPicture.string(_outline),
       );
     }
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
     final preview = [
       for (final item
           in ref.watch(layoutViewProvider).value?.node(node)?.contents ??

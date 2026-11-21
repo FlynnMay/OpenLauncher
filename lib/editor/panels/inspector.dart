@@ -32,7 +32,7 @@ class Inspector extends ConsumerWidget {
         : objectName(
             one.item,
             ref.watch(configProvider).value?.layout,
-            ref.watch(entitiesProvider).value ?? const [],
+            ref.watch(nodesProvider).value ?? const [],
             prefabs: ref.watch(prefabsProvider),
           );
 

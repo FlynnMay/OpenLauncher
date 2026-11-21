@@ -13,8 +13,9 @@ import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 
-Entity _entity(String name, {String? icon}) => Entity(
+Node _entity(String name, {String? icon}) => thing(
   id: 'system:app/$name',
   category: appCategory,
   label: name,
@@ -24,8 +25,7 @@ Entity _entity(String name, {String? icon}) => Entity(
   },
 );
 
-Node _node(String name, {String? icon}) =>
-    nodeOfEntity(_entity(name, icon: icon));
+Node _node(String name, {String? icon}) => _entity(name, icon: icon);
 
 /// Operations that record what they were told.
 class _Manager extends OperationsManager {
@@ -54,13 +54,13 @@ class _Manager extends OperationsManager {
 void main() {
   group('arrangeNodes', () {
     test('sorts inputs first, then apps, each alphabetically', () {
-      const hdmi = Entity(
+      final hdmi = thing(
         id: 'system:input/x/HW1',
         category: inputCategory,
         label: 'HDMI 1',
       );
       final entities = arrangeNodes(
-        [_node('Plex'), _node('alpha'), nodeOfEntity(hdmi), _node('Zed')],
+        [_node('Plex'), _node('alpha'), hdmi, _node('Zed')],
         LauncherConfig(),
         order: systemPack.categories.keys,
       );
@@ -377,7 +377,7 @@ void main() {
   });
 
   group('what an entity can do', () {
-    ProviderContainer container(List<Entity> own) {
+    ProviderContainer container(List<Node> own) {
       final container = ProviderContainer(
         overrides: [
           ...launcherOverrides,
@@ -478,7 +478,7 @@ void main() {
         bound: {'of': 'lamps'},
       );
       final c = container([
-        Entity(
+        thing(
           id: 'desk',
           category: 'lamp',
           label: 'Desk',
@@ -492,7 +492,7 @@ void main() {
             ),
           },
         ),
-        const Entity(
+        thing(
           id: 'hall',
           category: 'lamp',
           label: 'Hall',
@@ -500,7 +500,6 @@ void main() {
         ),
       ]);
       final all = await c.read(nodesProvider.future);
-      final entities = await c.read(entitiesProvider.future);
       const dim = Act('dim', {'entity': 'desk', 'value': 40, 'var': 'other'});
       expect(isProper(dim, all), isTrue);
       expect(
@@ -509,20 +508,12 @@ void main() {
       );
       // The editor offers an entity's own actions; every one there is for
       // a target only known as it runs.
-      expect(actionsOf('desk', entities).keys, ['toggle', 'dim']);
-      expect(actionsOf('hall', entities).keys, ['toggle']);
-      expect(
-        actionsOf(sourceEntity, entities).keys,
-        containsAll(['dim', 'open']),
-      );
+      expect(actionsOf('desk', all).keys, ['toggle', 'dim']);
+      expect(actionsOf('hall', all).keys, ['toggle']);
+      expect(actionsOf(sourceEntity, all).keys, containsAll(['dim', 'open']));
       // Aimed elsewhere, an act keeps only what the new action lets it add.
       expect(
-        retargeted(
-          dim,
-          'hall',
-          'toggle',
-          actionsOf('hall', entities)['toggle'],
-        ),
+        retargeted(dim, 'hall', 'toggle', actionsOf('hall', all)['toggle']),
         const Act('toggle', {'entity': 'hall'}),
       );
       // An act adds only what the action lets it: `var` stays as bound.
@@ -546,8 +537,8 @@ void main() {
           configStoreProvider.overrideWithValue(
             MemoryConfigStore(
               LauncherConfig(
-                entities: const [
-                  Entity(
+                entities: [
+                  thing(
                     id: 'plex',
                     category: 'shortcut',
                     label: 'Plex',
@@ -585,14 +576,14 @@ void main() {
     });
 
     test('an entity is one shape, saved or sent', () {
-      const made = Entity(
+      final made = thing(
         id: 'desk',
         category: 'lamp',
         label: 'Desk',
         name: 'Desk lamp',
         data: {'room': 'study'},
         feed: Feed.inline({'url': 'http://ha/desk', 'every': 30}),
-        placed: true,
+        inbox: true,
         actions: {
           'dim': EntityAction(
             run: 'launcher://variables/set',
@@ -605,8 +596,11 @@ void main() {
           ),
         },
       );
-      expect(Entity.fromJson(made.toJson()), made);
-      expect(made.toJson()['actions'], {
+      expect(
+        entityJsonOf(nodeFromEntityJson(entityJsonOf(made))!),
+        entityJsonOf(made),
+      );
+      expect(entityJsonOf(made)['actions'], {
         'dim': {
           'run': 'launcher://variables/set',
           'with': {'var': 'desk'},
@@ -619,10 +613,10 @@ void main() {
       });
       // The least there is to say.
       expect(
-        Entity.fromJson(const {'id': 'x'}),
-        const Entity(id: 'x', category: userCategory, label: 'x'),
+        entityJsonOf(nodeFromEntityJson(const {'id': 'x'})!),
+        entityJsonOf(thing(id: 'x', category: userCategory, label: 'x')),
       );
-      expect(Entity.fromJson(const {'label': 'No id'}), isNull);
+      expect(nodeFromEntityJson(const {'label': 'No id'}), isNull);
     });
 
     test('operations come from managers, and none twice', () {
@@ -668,13 +662,13 @@ void main() {
                     ),
                   ),
                 ],
-                entities: const [
-                  Entity(
+                entities: [
+                  thing(
                     id: 'desk',
                     category: 'lamp',
                     label: 'Desk',
                     data: {'room': 'study', 'on': true, 'brightness': 40},
-                    placed: true,
+                    inbox: true,
                     actions: {
                       'toggle': EntityAction(
                         run: 'launcher://test/say',
