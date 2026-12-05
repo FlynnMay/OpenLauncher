@@ -76,90 +76,51 @@
       },
       "additionalProperties": false
     },
-    "act": {
-      "anyOf": [
-        {
-          "type": "object",
-          "description": "Calls an address.",
-          "properties": {
-            "$schema": {
-              "type": "string",
-              "description": "Where this file is checked."
-            },
-            "$comment": {
-              "type": "string",
-              "description": "A note for readers."
-            },
-            "$defs": {
-              "type": "object",
-              "description": "Chunks the objects inside this one can reuse with $use."
-            },
-            "$use": {
-              "type": "string",
-              "description": "The name of a chunk to put here; keys beside it win."
-            },
-            "run": {
-              "type": "string",
-              "description": "An address such as launcher://screen/open."
-            },
-            "with": {
-              "type": "object"
-            }
-          },
-          "additionalProperties": false,
-          "if": {
-            "not": {
-              "required": [
-                "$use"
-              ]
-            }
-          },
-          "then": {
-            "required": [
-              "run"
-            ]
-          }
+    "step": {
+      "type": "object",
+      "description": "One thing to do.",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "description": "Where this file is checked."
         },
-        {
+        "$comment": {
+          "type": "string",
+          "description": "A note for readers."
+        },
+        "$defs": {
           "type": "object",
-          "description": "Runs an action of an entity; the other keys are its input.",
-          "properties": {
-            "$schema": {
-              "type": "string",
-              "description": "Where this file is checked."
-            },
-            "$comment": {
-              "type": "string",
-              "description": "A note for readers."
-            },
-            "$defs": {
-              "type": "object",
-              "description": "Chunks the objects inside this one can reuse with $use."
-            },
-            "$use": {
-              "type": "string",
-              "description": "The name of a chunk to put here; keys beside it win."
-            },
-            "do": {
-              "type": "string",
-              "description": "The name of an entity's action."
-            }
-          },
-          "additionalProperties": true,
-          "if": {
-            "not": {
-              "required": [
-                "$use"
-              ]
-            }
-          },
-          "then": {
-            "required": [
-              "do"
-            ]
-          }
+          "description": "Chunks the objects inside this one can reuse with $use."
+        },
+        "$use": {
+          "type": "string",
+          "description": "The name of a chunk to put here; keys beside it win."
+        },
+        "do": {
+          "type": "string",
+          "description": "The name of a node's action, or an address such as launcher://screen/open."
+        },
+        "node": {
+          "type": "string",
+          "description": "The node whose action it runs."
+        },
+        "with": {
+          "type": "object"
         }
-      ]
+      },
+      "additionalProperties": false,
+      "if": {
+        "not": {
+          "required": [
+            "$use"
+          ]
+        }
+      },
+      "then": {
+        "required": [
+          "do"
+        ]
+      }
     },
     "variable": {
       "description": "A value, or an object with a value or a condition and a type.",
@@ -449,7 +410,7 @@
         ]
       }
     },
-    "entityAction": {
+    "action": {
       "type": "object",
       "description": "What an entity can be told to do.",
       "properties": {
@@ -469,7 +430,7 @@
           "type": "string",
           "description": "The name of a chunk to put here; keys beside it win."
         },
-        "run": {
+        "do": {
           "type": "string",
           "description": "The operation to run."
         },
@@ -500,17 +461,10 @@
           "description": "Who can tell it to run. Public unless said."
         },
         "then": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/entityAction"
-            },
-            {
-              "type": "array",
-              "items": {
-                "$ref": "common.schema.json#/$defs/entityAction"
-              }
-            }
-          ]
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/step"
+          }
         }
       },
       "additionalProperties": false,
@@ -523,7 +477,7 @@
       },
       "then": {
         "required": [
-          "run"
+          "do"
         ]
       }
     },
@@ -655,7 +609,7 @@
         "actions": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "common.schema.json#/$defs/entityAction"
+            "$ref": "common.schema.json#/$defs/action"
           }
         },
         "prefab": {
@@ -2549,7 +2503,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "common.schema.json#/$defs/act"
+                "$ref": "common.schema.json#/$defs/step"
               },
               {
                 "$ref": "common.schema.json#/$defs/spread"
@@ -2563,7 +2517,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "common.schema.json#/$defs/act"
+                "$ref": "common.schema.json#/$defs/step"
               },
               {
                 "$ref": "common.schema.json#/$defs/spread"
@@ -2577,7 +2531,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "common.schema.json#/$defs/act"
+                "$ref": "common.schema.json#/$defs/step"
               },
               {
                 "$ref": "common.schema.json#/$defs/spread"
@@ -2591,7 +2545,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "common.schema.json#/$defs/act"
+                "$ref": "common.schema.json#/$defs/step"
               },
               {
                 "$ref": "common.schema.json#/$defs/spread"
@@ -2605,7 +2559,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "common.schema.json#/$defs/act"
+                "$ref": "common.schema.json#/$defs/step"
               },
               {
                 "$ref": "common.schema.json#/$defs/spread"
@@ -2619,7 +2573,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "common.schema.json#/$defs/act"
+                "$ref": "common.schema.json#/$defs/step"
               },
               {
                 "$ref": "common.schema.json#/$defs/spread"
@@ -2741,7 +2695,7 @@
         }
       },
       "additionalProperties": {
-        "$ref": "common.schema.json#/$defs/entityAction"
+        "$ref": "common.schema.json#/$defs/action"
       }
     },
     "module_wallpaper": {

@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/actions/node_action.dart';
+import 'package:openlauncher_domain/actions/action.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';

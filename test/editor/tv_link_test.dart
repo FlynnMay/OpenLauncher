@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/access/access.dart';
@@ -33,9 +33,9 @@ class _Tv extends TvApi {
   final answers = <String, String>{};
 
   @override
-  Future<String?> act(Act act) async {
-    sent.add('${act.toJson()}');
-    return answers[act.name];
+  Future<String?> step(Step step) async {
+    sent.add('${step.toJson()}');
+    return answers[step.name];
   }
 }
 
@@ -45,13 +45,13 @@ final _entity = thing(
   label: 'Alpha',
   data: {'package': 'a'},
   actions: {
-    'open': NodeAction(
-      run: 'os://apps/launch',
+    'open': Action(
+      operation: 'os://apps/launch',
       bound: {'package': '{{self.package}}'},
       label: 'Open',
     ),
-    'uninstall': NodeAction(
-      run: 'os://apps/uninstall',
+    'uninstall': Action(
+      operation: 'os://apps/uninstall',
       bound: {'package': '{{self.package}}'},
       label: 'Uninstall',
     ),
@@ -66,7 +66,7 @@ TvState _state() => TvState(
       category: 'device',
       label: 'Device',
       actions: {
-        'access': NodeAction(run: 'os://access/change', args: {'access': []}),
+        'access': Action(operation: 'os://access/change', args: {'access': []}),
       },
     ),
   ],
@@ -145,7 +145,7 @@ void main() {
 
     await tester.tap(find.text('Alpha').last);
     await tester.pumpAndSettle();
-    expect(tv.sent, ['{do: open, entity: system:app/a}']);
+    expect(tv.sent, ['{do: open, node: system:app/a}']);
   });
 
   test(
@@ -202,45 +202,45 @@ void main() {
       container.listen(nodesProvider, (_, _) {});
       final actions = container.read(actionRunnerProvider);
 
-      // The TV is sent the act as written, entity and all.
+      // The TV is sent the step as written, entity and all.
       expect(
-        await actions.run(const Act('uninstall', {'entity': 'system:app/a'})),
+        await actions.run(const Step('uninstall', node: 'system:app/a')),
         'Asked on the TV.',
       );
       await actions.run(
-        const Act('access', {
-          'entity': 'system:device',
-          'access': 'homeButton',
-        }),
+        const Step(
+          'access',
+          node: 'system:device',
+          args: {'access': 'homeButton'},
+        ),
       );
       expect(tv.sent, [
-        '{do: uninstall, entity: system:app/a}',
-        '{do: access, entity: system:device, access: homeButton}',
+        '{do: uninstall, node: system:app/a}',
+        '{do: access, node: system:device, with: {access: homeButton}}',
       ]);
       // So is an address the TV answers, and the TV's own updater.
-      await actions.run(const Act('os://apps/launch', {'package': 'a'}));
-      await actions.run(const Act('launcher://updates/check'));
+      await actions.run(const Step('os://apps/launch', args: {'package': 'a'}));
+      await actions.run(const Step('launcher://updates/check'));
       expect(tv.sent.skip(2), [
-        '{run: os://apps/launch, with: {package: a}}',
-        '{run: launcher://updates/check}',
+        '{do: os://apps/launch, with: {package: a}}',
+        '{do: launcher://updates/check}',
       ]);
       tv.sent.removeRange(2, 4);
       // One that names no entity is declined here and never sent.
-      expect(actions.run(const Act('access')), throwsA(isA<ImproperAct>()));
+      expect(actions.run(const Step('access')), throwsA(isA<ImproperStep>()));
 
       // Setting a variable is the page's own business.
       await actions.run(
-        const Act('launcher://variables/set', {
-          'of': 'x',
-          'var': 'on',
-          'value': 2,
-        }),
+        const Step(
+          'launcher://variables/set',
+          args: {'of': 'x', 'var': 'on', 'value': 2},
+        ),
       );
       expect(tv.sent, hasLength(2));
     },
   );
 
-  group('where an act goes depends on the mode', () {
+  group('where a step goes depends on the mode', () {
     late _Tv tv;
     late ProviderContainer container;
 
@@ -258,35 +258,34 @@ void main() {
       container.listen(nodesProvider, (_, _) {});
     });
 
-    Future<String?> run(Act act) =>
-        container.read(actionRunnerProvider).run(act);
+    Future<String?> run(Step step) =>
+        container.read(actionRunnerProvider).run(step);
 
     test('testing says what only the TV could do and sends nothing', () async {
       container.read(editorModeProvider.notifier).choose(EditorMode.test);
       expect(
-        await run(const Act('os://apps/launch', {'package': 'a'})),
+        await run(const Step('os://apps/launch', args: {'package': 'a'})),
         'Test: would open an app (package: a)',
       );
       expect(
-        await run(const Act('launcher://updates/check')),
+        await run(const Step('launcher://updates/check')),
         'Test: would check for an update of the launcher',
       );
       expect(tv.sent, isEmpty);
     });
 
-    test('remote sends every act to the TV', () async {
+    test('remote sends every step to the TV', () async {
       container.read(editorModeProvider.notifier).choose(EditorMode.remote);
-      await run(const Act('os://apps/launch', {'package': 'a'}));
+      await run(const Step('os://apps/launch', args: {'package': 'a'}));
       await run(
-        const Act('launcher://variables/set', {
-          'of': 'x',
-          'var': 'on',
-          'value': 2,
-        }),
+        const Step(
+          'launcher://variables/set',
+          args: {'of': 'x', 'var': 'on', 'value': 2},
+        ),
       );
       expect(tv.sent, [
-        '{run: os://apps/launch, with: {package: a}}',
-        '{run: launcher://variables/set, with: {of: x, var: on, value: 2}}',
+        '{do: os://apps/launch, with: {package: a}}',
+        '{do: launcher://variables/set, with: {of: x, var: on, value: 2}}',
       ]);
     });
   });

@@ -20,12 +20,12 @@
         "press": [
           {
             "do": "open",
-            "entity": "{{source.id}}"
+            "node": "{{source.id}}"
           }
         ],
         "hold": [
           {
-            "run": "launcher://variables/set",
+            "do": "launcher://variables/set",
             "with": {
               "of": "quick-actions",
               "var": "source",
@@ -33,7 +33,7 @@
             }
           },
           {
-            "run": "launcher://variables/set",
+            "do": "launcher://variables/set",
             "with": {
               "of": "quick-actions",
               "var": "open",

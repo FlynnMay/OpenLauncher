@@ -51,7 +51,7 @@ void main() {
   });
 
   test('every address a pack runs is an operation', () {
-    final run = RegExp(r'"run"\s*:\s*"([a-z]+://[^"{]+)"');
+    final run = RegExp(r'"do"\s*:\s*"([a-z]+://[^"{]+)"');
     final missing = <String>[];
     for (final file in Directory('packs').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.json')) continue;

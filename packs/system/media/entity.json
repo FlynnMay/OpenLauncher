@@ -6,7 +6,7 @@
   "feed": "os://media",
   "actions": {
     "playPause": {
-      "run": "os://media/command",
+      "do": "os://media/command",
       "with": {
         "command": "playPause"
       },
@@ -14,7 +14,7 @@
       "icon": "material:pause_circle"
     },
     "next": {
-      "run": "os://media/command",
+      "do": "os://media/command",
       "with": {
         "command": "next"
       },
@@ -22,7 +22,7 @@
       "icon": "material:skip_next"
     },
     "previous": {
-      "run": "os://media/command",
+      "do": "os://media/command",
       "with": {
         "command": "previous"
       },

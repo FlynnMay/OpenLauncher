@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
@@ -299,14 +299,14 @@ void main() {
         label: 'Plex',
         data: {'text': 'Plex', 'colour': 'orange'},
         actions: {
-          'open': NodeAction(
-            run: 'os://apps/launch',
+          'open': Action(
+            operation: 'os://apps/launch',
             bound: {'package': 'com.plexapp'},
             label: 'Open',
             icon: 'play',
           ),
-          'tell': NodeAction(
-            run: 'os://media/command',
+          'tell': Action(
+            operation: 'os://media/command',
             args: {
               'command': ['next', 'previous'],
             },
@@ -318,7 +318,7 @@ void main() {
         entityJsonOf(userNodeFromForm(form, operations, was: made)),
         entityJsonOf(made),
       );
-      // Binding an argument takes it from what an act may say.
+      // Binding an argument takes it from what a step may say.
       final bound = userNodeFromForm(
         {
           ...form,
@@ -327,19 +327,19 @@ void main() {
           'actions': [
             {
               'name': 'skip',
-              'run': 'os://media/command',
+              'operation': 'os://media/command',
               'with:command': 'next',
             },
-            {'name': 'skip', 'run': 'os://apps/launch'},
-            {'name': '', 'run': 'os://apps/launch'},
+            {'name': 'skip', 'operation': 'os://apps/launch'},
+            {'name': '', 'operation': 'os://apps/launch'},
           ],
         },
         operations,
         was: made,
       );
       expect(bound.actions, const {
-        'skip': NodeAction(
-          run: 'os://media/command',
+        'skip': Action(
+          operation: 'os://media/command',
           bound: {'command': 'next'},
         ),
       });

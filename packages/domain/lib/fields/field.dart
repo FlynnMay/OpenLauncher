@@ -1006,7 +1006,7 @@ Map<String, String> labelledAsThemselves(Iterable<String> choices) => {
   for (final choice in choices) choice: choice,
 };
 
-/// The editor's fields for [args], what an act may say: an action's, or an
+/// The editor's fields for [args], what a step may say: an action's, or an
 /// operation's. Each key starts with [keyPrefix]; an argument without
 /// choices gets a [free] field.
 List<Field> argFields(

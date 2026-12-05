@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
@@ -78,9 +78,7 @@ void main() {
     await tester.tap(find.text('Media Player').last);
     await tester.pumpAndSettle();
     expect(on, {
-      Trigger.press: [
-        const Act('playPause', {'entity': 'system:media'}),
-      ],
+      Trigger.press: [const Step('playPause', node: 'system:media')],
     });
 
     // The entity's own actions, and no other's.
@@ -90,15 +88,11 @@ void main() {
     expect(find.text('Set a variable'), findsNothing);
     await tester.tap(find.text('Next').last);
     await tester.pumpAndSettle();
-    expect(on[Trigger.press], [
-      const Act('next', {'entity': 'system:media'}),
-    ]);
+    expect(on[Trigger.press], [const Step('next', node: 'system:media')]);
 
     // Aimed at another entity, it takes that one's first action.
     await choose(tester, find.byType(SearchBox), 'Updates');
-    expect(on[Trigger.press], [
-      const Act('check', {'entity': 'system:updates'}),
-    ]);
+    expect(on[Trigger.press], [const Step('check', node: 'system:updates')]);
 
     await tester.tap(find.byTooltip('Remove action'));
     await tester.pumpAndSettle();
@@ -109,7 +103,7 @@ void main() {
   testWidgets("a prefab's chain shows as its own until changed", (
     tester,
   ) async {
-    const open = Act('open', {'entity': sourceNode});
+    const open = Step('open', node: sourceNode);
     await show(
       tester,
       defaults: const {
@@ -125,9 +119,7 @@ void main() {
     // Only that app's actions are offered.
     await choose(tester, find.text('Open'), 'App info');
     expect(on, {
-      Trigger.press: [
-        const Act('info', {'entity': sourceNode}),
-      ],
+      Trigger.press: [const Step('info', node: sourceNode)],
     });
     expect(find.text('From prefab'), findsNothing);
 
@@ -138,7 +130,7 @@ void main() {
     // Removed, the prefab's is switched off, not forgotten.
     await tester.tap(find.byTooltip('Remove trigger'));
     await tester.pumpAndSettle();
-    expect(on, {Trigger.press: <Act>[]});
+    expect(on, {Trigger.press: <Step>[]});
     expect(find.text('Prefab actions disabled'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -216,7 +208,7 @@ void main() {
     await show(
       tester,
       set: const {
-        Trigger.press: [Act('os://nothing/here')],
+        Trigger.press: [Step('os://nothing/here')],
       },
     );
     expect(
@@ -243,13 +235,13 @@ void main() {
     await tester.tap(find.text('launcher://overlay').last);
     await tester.pumpAndSettle();
     // The area's first operation, then any of the others there.
-    expect(on[Trigger.press], [const Act('launcher://overlay/open')]);
+    expect(on[Trigger.press], [const Step('launcher://overlay/open')]);
     await choose(
       tester,
       find.text('Open a node over the screen'),
       'Close a node over the screen',
     );
-    expect(on[Trigger.press], [const Act('launcher://overlay/close')]);
+    expect(on[Trigger.press], [const Step('launcher://overlay/close')]);
     expect(find.text('of (component ID)'), findsOneWidget);
 
     // Aimed at an entity, it is that entity's action again.
@@ -264,9 +256,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Media Player').last);
     await tester.pumpAndSettle();
-    expect(on[Trigger.press], [
-      const Act('playPause', {'entity': 'system:media'}),
-    ]);
+    expect(on[Trigger.press], [const Step('playPause', node: 'system:media')]);
     expect(tester.takeException(), isNull);
   });
 }

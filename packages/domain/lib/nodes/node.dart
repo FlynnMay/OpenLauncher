@@ -1,5 +1,5 @@
 import 'package:meta/meta.dart';
-import 'package:openlauncher_domain/actions/act.dart';
+import 'package:openlauncher_domain/actions/trigger.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/layout/layout_mode.dart';
 import 'package:openlauncher_domain/modules/modules.dart';

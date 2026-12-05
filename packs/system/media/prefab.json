@@ -45,7 +45,7 @@
         "press": [
           {
             "do": "playPause",
-            "entity": "{{source.id}}"
+            "node": "{{source.id}}"
           }
         ]
       },

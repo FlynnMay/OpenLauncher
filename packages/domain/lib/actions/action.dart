@@ -1,15 +1,16 @@
 import 'package:meta/meta.dart';
+import 'package:openlauncher_domain/actions/step.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/json/shallow_equality.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-/// An action an entity defines: the operation it runs and the arguments it
-/// binds from the entity's own values.
+/// What a node offers to be told to do: the operation it runs, what it gives
+/// it, and the steps that follow. Saved as `{"do", "with", "then", ...}`.
 @immutable
-class NodeAction {
-  const NodeAction({
-    required this.run,
+class Action {
+  const Action({
+    required this.operation,
     this.bound = const {},
     this.args = const {},
     this.label = '',
@@ -18,15 +19,13 @@ class NodeAction {
     this.access = NodeAccess.public,
   });
 
-  /// The `OperationsRegistry` name.
-  final String run;
+  /// The operation's address; saved as `do`.
+  final String operation;
 
-  /// Arguments it gives the operation, saved as `with`. A template reads the
-  /// entity as `self`, e.g. `{{self.package}}`.
+  /// Saved as `with`. A template reads the node as `self`.
   final Map<String, Object?> bound;
 
-  /// Arguments an act may add, each with its allowed values (empty =
-  /// anything).
+  /// Arguments a step may add, each with its allowed values; empty is any.
   final Map<String, List<String>> args;
 
   /// Display name; empty for the name it goes by.
@@ -35,16 +34,15 @@ class NodeAction {
   /// Default icon for a button that does this.
   final String icon;
 
-  /// What is done next, in order, once this has succeeded: each is an address
-  /// and its `with`, filled like this one's. Not run if this fails.
-  final List<NodeAction> then;
+  /// Done next, in order, once this has succeeded.
+  final List<Step> then;
 
   /// Who can tell it to run.
   final NodeAccess access;
 
-  static NodeAction? fromJson(Object? json) => switch (json) {
-    {'run': final String run} => NodeAction(
-      run: run,
+  static Action? fromJson(Object? json) => switch (json) {
+    {'do': final String operation} => Action(
+      operation: operation,
       bound: jsonStringKeyed(json['with']),
       args: _choicesFrom(json['args']),
       label: switch (json['label']) {
@@ -56,12 +54,10 @@ class NodeAction {
         _ => '',
       },
       access: NodeAccess.named(json['access'], NodeAccess.public),
-      then: switch (json['then']) {
-        final List<Object?> several => [
-          for (final one in several) ?NodeAction.fromJson(one),
-        ],
-        final one => [?NodeAction.fromJson(one)],
-      },
+      then: [
+        if (json['then'] case final List<Object?> steps)
+          for (final step in steps) ?Step.fromJson(step),
+      ],
     ),
     _ => null,
   };
@@ -77,20 +73,19 @@ class NodeAction {
   ];
 
   Map<String, Object?> toJson() => {
-    'run': run,
+    'do': operation,
     if (bound.isNotEmpty) 'with': bound,
     if (args.isNotEmpty) 'args': args,
     if (label.isNotEmpty) 'label': label,
     if (icon.isNotEmpty) 'icon': icon,
     if (access != NodeAccess.public) 'access': access.name,
-    if (then.length == 1) 'then': then.single.toJson(),
-    if (then.length > 1) 'then': [for (final one in then) one.toJson()],
+    if (then.isNotEmpty) 'then': [for (final step in then) step.toJson()],
   };
 
   @override
   bool operator ==(Object other) =>
-      other is NodeAction &&
-      other.run == run &&
+      other is Action &&
+      other.operation == operation &&
       other.label == label &&
       other.icon == icon &&
       other.access == access &&
@@ -100,7 +95,7 @@ class NodeAction {
       args.entries.every((arg) => listsEqual(other.args[arg.key], arg.value));
 
   @override
-  int get hashCode => Object.hash(run, label, icon);
+  int get hashCode => Object.hash(operation, label, icon);
 }
 
 /// Where an entity's live values come from: one source, written as an

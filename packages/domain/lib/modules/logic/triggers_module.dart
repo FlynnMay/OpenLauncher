@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/actions/act.dart';
+import 'package:openlauncher_domain/actions/trigger.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 

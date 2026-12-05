@@ -54,7 +54,7 @@ Field userNodeOptions(Iterable<Operation> operations) => Field(
       FieldType.list,
       heading: 'name',
       asks: 'Action name',
-      blank: {'name': 'do', 'run': operations.firstOrNull?.address},
+      blank: {'name': 'do', 'operation': operations.firstOrNull?.address},
       fields: (action) => _actionFields(action, operations),
     ),
   ],
@@ -65,20 +65,20 @@ List<Field> _actionFields(
   Iterable<Operation> operations,
 ) => [
   Field(
-    'run',
+    'operation',
     'Operation',
     FieldType.choice,
     choices: {
       // Keeps one this build does not know.
-      if (action['run'] case final String run) run: run,
+      if (action['operation'] case final String operation) operation: operation,
       for (final operation in operations) operation.address: operation.label,
     },
   ),
   const Field('label', 'Label', FieldType.text),
   const Field('icon', 'Icon', FieldType.icon),
-  // What is left empty, the act may say.
+  // What is left empty, the step may say.
   ...argFields(
-    _argsOf(operations, action['run']),
+    _argsOf(operations, action['operation']),
     keyPrefix: _with,
     free: FieldType.template,
     unset: 'Set by the action',
@@ -115,9 +115,9 @@ Map<String, Object?> userNodeToForm(Node node) => {
   ],
 };
 
-Map<String, Object?> _actionToForm(String name, NodeAction action) => {
+Map<String, Object?> _actionToForm(String name, Action action) => {
   'name': name,
-  'run': action.run,
+  'operation': action.operation,
   if (action.label.isNotEmpty) 'label': action.label,
   if (action.icon.isNotEmpty) 'icon': action.icon,
   for (final MapEntry(:key, :value) in action.bound.entries)
@@ -163,11 +163,11 @@ Node userNodeFromForm(
       .withActions(_actionsFromForm(one['actions'], operations));
 }
 
-Map<String, NodeAction> _actionsFromForm(
+Map<String, Action> _actionsFromForm(
   Object? rows,
   Iterable<Operation> operations,
 ) {
-  final actions = <String, NodeAction>{};
+  final actions = <String, Action>{};
   for (final row in rows is List<Object?> ? rows : const []) {
     if (row is! Map) continue;
     final called = '${row['name'] ?? ''}'.replaceAll(
@@ -182,9 +182,9 @@ Map<String, NodeAction> _actionsFromForm(
   return actions;
 }
 
-NodeAction? _actionFromRow(Map row, Iterable<Operation> operations) {
-  final run = row['run'];
-  if (run is! String) return null;
+Action? _actionFromRow(Map row, Iterable<Operation> operations) {
+  final operation = row['operation'];
+  if (operation is! String) return null;
   final bound = {
     for (final MapEntry(:key, :value) in row.entries)
       if (key is String &&
@@ -193,11 +193,14 @@ NodeAction? _actionFromRow(Map row, Iterable<Operation> operations) {
           value != '')
         key.substring(_with.length): value,
   };
-  return NodeAction(
-    run: run,
+  return Action(
+    operation: operation,
     bound: bound,
     args: {
-      for (final MapEntry(:key, :value) in _argsOf(operations, run).entries)
+      for (final MapEntry(:key, :value) in _argsOf(
+        operations,
+        operation,
+      ).entries)
         if (!bound.containsKey(key)) key: value,
     },
     label: '${row['label'] ?? ''}',

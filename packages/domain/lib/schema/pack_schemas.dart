@@ -76,13 +76,13 @@ Schema _commonSchema() => _document(commonFile, 'Shared pieces', {
       'description': 'The items of a list chunk, put here.',
     },
     'transform': _transform(),
-    'act': _act(),
+    'step': _step(),
     'variable': _variable(),
     'overrides': _overrides(),
     'nodeOverride': _nodeOverride(),
     'modules': _modules(),
     'node': _node(),
-    'entityAction': _entityAction(),
+    'action': _action(),
     'source': _source(),
     'entity': _entity(),
     'fieldSpec': _fieldSpec(),
@@ -275,27 +275,22 @@ Schema _node() => objectOf(
 );
 
 // ---------------------------------------------------------------------------
-// Private: acts and variables
+// Private: steps and variables
 // ---------------------------------------------------------------------------
 
-Schema _act() => {
-  'anyOf': [
-    objectOf(
-      {
-        'run': text(description: 'An address such as launcher://screen/open.'),
-        'with': {'type': 'object'},
-      },
-      required: ['run'],
-      description: 'Calls an address.',
+Schema _step() => objectOf(
+  {
+    'do': text(
+      description:
+          'The name of a node\'s action, or an address such as '
+          'launcher://screen/open.',
     ),
-    objectOf(
-      {'do': text(description: "The name of an entity's action.")},
-      required: ['do'],
-      additional: true,
-      description: 'Runs an action of an entity; the other keys are its input.',
-    ),
-  ],
-};
+    'node': text(description: 'The node whose action it runs.'),
+    'with': {'type': 'object'},
+  },
+  required: ['do'],
+  description: 'One thing to do.',
+);
 
 Schema _variable() => {
   'description':
@@ -343,9 +338,9 @@ Schema _variable() => {
 // Private: entities and sources
 // ---------------------------------------------------------------------------
 
-Schema _entityAction() => objectOf(
+Schema _action() => objectOf(
   {
-    'run': text(description: 'The operation to run.'),
+    'do': text(description: 'The operation to run.'),
     'with': {'type': 'object'},
     'args': mapOf({
       'type': 'array',
@@ -357,14 +352,9 @@ Schema _entityAction() => objectOf(
       NodeAccess.values.map((access) => access.name),
       description: 'Who can tell it to run. Public unless said.',
     ),
-    'then': {
-      'anyOf': [
-        common('entityAction'),
-        {'type': 'array', 'items': common('entityAction')},
-      ],
-    },
+    'then': {'type': 'array', 'items': common('step')},
   },
-  required: ['run'],
+  required: ['do'],
   description: 'What an entity can be told to do.',
 );
 
@@ -405,7 +395,7 @@ Schema _entity() => objectOf(
     'feed': {
       'anyOf': [text(), common('source')],
     },
-    'actions': mapOf(common('entityAction')),
+    'actions': mapOf(common('action')),
     'prefab': text(),
     'placed': toggle(),
   },

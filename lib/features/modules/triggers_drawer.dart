@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/layout/layout.dart';
@@ -8,20 +8,30 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/focus_drawer.dart';
 import 'package:openlauncher/features/settings/settings_screen.dart';
 
-/// [act] with the templates in its arguments read in [scope].
-Act actIn(Act act, Watch watch, Map<String, Object?> scope) => Act(act.name, {
-  for (final MapEntry(:key, :value) in act.args.entries)
-    key: value is String && value.contains('{{')
-        ? readTemplate(watch, value, scope)
-        : value,
-});
+/// [step] with the templates in its node and arguments read in [scope].
+Step filledStep(Step step, Watch watch, Map<String, Object?> scope) {
+  Object? filled(Object? value) => value is String && value.contains('{{')
+      ? readTemplate(watch, value, scope)
+      : value;
+  return Step(
+    step.name,
+    node: switch (filled(step.node)) {
+      final String node when node.isNotEmpty => node,
+      _ => null,
+    },
+    args: {
+      for (final MapEntry(:key, :value) in step.args.entries)
+        key: filled(value),
+    },
+  );
+}
 
 /// [container] without the nodes in it whose press cannot be done as its
 /// variables stand.
 Node offeredIn(Node container, Watch watch, Iterable<Node> nodes) {
   final scope = scopeOf(watch, container.id, container.vars, const {}).inner;
   bool proper(Node node) => (node.on[Trigger.press] ?? const []).every(
-    (act) => isProper(actIn(act, watch, scope), nodes),
+    (step) => isProper(filledStep(step, watch, scope), nodes),
   );
   Node pruned(Node node) => node.copyWith(
     children: [
@@ -38,21 +48,21 @@ List<Node> offeredFor(Node container, Watch watch, Iterable<Node> nodes) => [
     if (node.on[Trigger.press]?.isNotEmpty ?? false) node,
 ];
 
-/// Runs a container's chain [acts] in order; a declined one is reported.
+/// Runs a container's chain [steps] in order; a declined one is reported.
 Future<void> runChain(
   BuildContext context,
   WidgetRef ref,
-  List<Act> acts,
+  List<Step> steps,
   String component,
 ) async {
-  if (acts.isEmpty) return;
+  if (steps.isEmpty) return;
   final actions = ref.read(actionRunnerProvider);
   final messenger = ScaffoldMessenger.maybeOf(context);
-  for (final act in acts) {
+  for (final step in steps) {
     if (!context.mounted) return;
     try {
-      await actions.run(act, component: component);
-    } on ImproperAct catch (error) {
+      await actions.run(step, component: component);
+    } on ImproperStep catch (error) {
       messenger?.showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
@@ -96,8 +106,8 @@ class TileActions {
   );
 
   Future<void> fire(Trigger trigger, {bool held = false}) async {
-    final acts = triggers[trigger] ?? const [];
-    if (acts.isEmpty || !_context.mounted) return;
+    final steps = triggers[trigger] ?? const [];
+    if (steps.isEmpty || !_context.mounted) return;
     final messenger = ScaffoldMessenger.of(_context);
     final navigator = Navigator.of(_context);
     final actions = _ref.read(actionRunnerProvider);
@@ -110,8 +120,8 @@ class TileActions {
 
     if (closed) close();
     final screen = _Screen(navigator);
-    for (final act in acts) {
-      final told = actIn(act, _ref.read, scope);
+    for (final step in steps) {
+      final told = filledStep(step, _ref.read, scope);
       String? message;
       try {
         message = await actions.run(
@@ -121,10 +131,10 @@ class TileActions {
           component: component,
         );
       } on Object catch (error) {
-        final node = _ref.read(nodesProvider).value?.byId(told.arg(nodeArg));
-        final what = switch (node?.actions[act.name]?.label) {
+        final node = _ref.read(nodesProvider).value?.byId(told.node);
+        final what = switch (node?.actions[step.name]?.label) {
           final String label when label.isNotEmpty => label.toLowerCase(),
-          _ => act.name,
+          _ => step.name,
         };
         message = [
           'Could not $what',

@@ -25,7 +25,7 @@ class NodeRoutes implements ApiRoutes {
       ..get('/api/icon', _nodePicture)
       ..get('/api/playing/art', _nowPlayingCover)
       ..get('/api/feed', _feedValueFetchedByTv)
-      ..post('/api/act', _runAct);
+      ..post('/api/act', _runStep);
   }
 
   Future<Response> _nodePicture(Request request) async {
@@ -102,17 +102,17 @@ class NodeRoutes implements ApiRoutes {
   /// Runs the action in the body and answers `{message}`; 400 if it names no
   /// entity that can do it. There is no screen, so screen-only actions do
   /// nothing.
-  Future<Response> _runAct(Request request) async {
-    final act = Act.fromJson(await readJsonObject(request));
-    if (act == null) {
+  Future<Response> _runStep(Request request) async {
+    final step = Step.fromJson(await readJsonObject(request));
+    if (step == null) {
       throw const FormatException(
         '"do" must name an action, or "run" an address',
       );
     }
     try {
-      final message = await _ref.read(actionRunnerProvider).run(act);
+      final message = await _ref.read(actionRunnerProvider).run(step);
       return jsonResponse({'message': message});
-    } on ImproperAct {
+    } on ImproperStep {
       rethrow;
     } on Exception catch (e) {
       return errorResponse(502, 'The TV could not do that: $e');

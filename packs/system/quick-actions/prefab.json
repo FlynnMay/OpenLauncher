@@ -78,7 +78,7 @@
                 "press": [
                   {
                     "do": "open",
-                    "entity": "{{source.id}}"
+                    "node": "{{source.id}}"
                   }
                 ]
               }
@@ -96,7 +96,7 @@
                 "press": [
                   {
                     "do": "info",
-                    "entity": "{{source.id}}"
+                    "node": "{{source.id}}"
                   }
                 ]
               }
@@ -114,7 +114,7 @@
                 "press": [
                   {
                     "do": "uninstall",
-                    "entity": "{{source.id}}"
+                    "node": "{{source.id}}"
                   }
                 ]
               }
@@ -131,7 +131,7 @@
               "triggers": {
                 "press": [
                   {
-                    "run": "launcher://layout/remove",
+                    "do": "launcher://layout/remove",
                     "with": {
                       "layer": "home",
                       "what": "{{source.id}}"

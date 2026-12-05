@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/actions/actions.dart';
@@ -14,7 +14,7 @@ class AccessNote extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final said = await ref
         .read(actionRunnerProvider)
-        .run(Act('os://access/change', {'access': access.name}));
+        .run(Step('os://access/change', args: {'access': access.name}));
     messenger.showSnackBar(
       SnackBar(
         content: Text(

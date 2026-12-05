@@ -24,8 +24,8 @@ class OperationRun {
     this.followUps = const [],
   });
 
-  /// What the entity's action bound and what the act passed, or what an
-  /// act that calls the address says.
+  /// What the entity's action bound and what the step passed, or what an
+  /// step that calls the address says.
   final Map<String, Object?> args;
   final ActionScreen? screen;
   final bool held;

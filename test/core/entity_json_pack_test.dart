@@ -53,7 +53,7 @@ Map<String, Object?> _filledIn(Map<String, Object?> json) {
     if (actions.isNotEmpty)
       'actions': {
         for (final MapEntry(:key, :value) in actions.entries)
-          key: NodeAction.fromJson(value)!.toJson(),
+          key: Action.fromJson(value)!.toJson(),
       },
     if (json['placed'] == true) 'placed': true,
   };

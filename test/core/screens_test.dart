@@ -275,7 +275,7 @@ void main() {
                 },
                 'triggers': {
                   'press': {
-                    'run': 'launcher://overlay/open',
+                    'do': 'launcher://overlay/open',
                     'with': {'of': 'menu'},
                   },
                 },

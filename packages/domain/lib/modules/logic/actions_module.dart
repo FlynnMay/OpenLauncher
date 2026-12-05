@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/actions/node_action.dart';
+import 'package:openlauncher_domain/actions/action.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
@@ -10,19 +10,19 @@ const actionsModule = ModuleType(
   use: ModuleUse.generated,
 );
 
-final _parsed = Expando<Map<String, NodeAction>>();
+final _parsed = Expando<Map<String, Action>>();
 
 extension NodeActions on Node {
-  Map<String, NodeAction> get actions => switch (values(actionsModule.name)) {
+  Map<String, Action> get actions => switch (values(actionsModule.name)) {
     final values? => _parsed[values] ??= {
       for (final MapEntry(:key, :value) in values.entries)
-        key: ?NodeAction.fromJson(value),
+        key: ?Action.fromJson(value),
     },
     null => const {},
   };
 
   /// With [actions] as its actions.
-  Node withActions(Map<String, NodeAction> actions) => withModule(
+  Node withActions(Map<String, Action> actions) => withModule(
     actionsModule.name,
     actions.isEmpty
         ? null

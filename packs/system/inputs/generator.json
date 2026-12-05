@@ -14,7 +14,7 @@
     },
     "actions": {
       "open": {
-        "run": "os://inputs/switch",
+        "do": "os://inputs/switch",
         "with": { "input": "{{self.input}}" },
         "label": "Open",
         "icon": "material:play_arrow"

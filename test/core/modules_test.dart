@@ -45,9 +45,7 @@ void main() {
       final on = styled.withValue('focus', enabledKey, null);
       expect(on.focusScale, 1.04);
       final pressed = withPressable(off, {
-        Trigger.press: [
-          const Act('open', {'entity': 'x'}),
-        ],
+        Trigger.press: [const Step('open', node: 'x')],
       });
       expect(pressed.isOff('focus'), isTrue, reason: 'not switched on');
     });

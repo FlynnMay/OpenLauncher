@@ -11,7 +11,7 @@ Node thing({
   String? name,
   Map<String, Object?> data = const {},
   Feed? feed,
-  Map<String, NodeAction> actions = const {},
+  Map<String, Action> actions = const {},
   bool inbox = false,
 }) => Node(id: id, name: label, category: category, inbox: inbox)
     .withVars({

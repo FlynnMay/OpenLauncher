@@ -419,14 +419,14 @@ class _Glue {
   );
 
   /// [json] with its prefabs (named as instances, cards, templates or in
-  /// rules), entity variables, act entities and template roots in full.
+  /// rules), entity variables, step nodes and template roots in full.
   Object? _tree(Object? json) => walkJson(
     json,
     onText: _text,
     onEntry: (key, value, walk) => switch ((key, value)) {
       ('prefab' || 'card' || 'template', final String prefab) => _ref(prefab),
       ('variables', final Map<Object?, Object?> vars) => _variablesInFull(vars),
-      ('entity', final String node) => _ref(node),
+      ('node', final String node) => _ref(node),
       ('prefabRules', final Map<Object?, Object?> rules) => _rulesInFull(rules),
       _ => walk(value),
     },

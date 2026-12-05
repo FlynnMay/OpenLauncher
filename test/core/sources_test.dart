@@ -37,7 +37,7 @@ const _apps = {
     },
     'actions': {
       'open': {
-        'run': 'os://apps/launch',
+        'do': 'os://apps/launch',
         'with': {'package': '{{row.package}}', 'from': '{{self.id}}'},
       },
     },
@@ -142,8 +142,12 @@ void main() {
       expect(app.actions.keys, ['open', 'info', 'uninstall']);
       expect(
         app.actions['open'],
-        isA<NodeAction>()
-            .having((action) => action.run, 'run', 'os://apps/launch')
+        isA<Action>()
+            .having(
+              (action) => action.operation,
+              'operation',
+              'os://apps/launch',
+            )
             .having((action) => action.bound, 'bound', {
               'package': '{{self.package}}',
             }),
@@ -173,7 +177,7 @@ void main() {
 
       await c
           .read(actionRunnerProvider)
-          .run(Act('open', {nodeArg: inputId('hw2')}));
+          .run(Step('open', node: inputId('hw2')));
       expect(platform.launched, ['hw2']);
     });
 
@@ -279,28 +283,15 @@ void main() {
   });
 
   group('a feed', () {
-    test('an action\'s follow ups are an address, or a list of them', () {
-      final one = NodeAction.fromJson({
-        'run': 'launcher://sources/fetch',
-        'with': {'source': 'states'},
+    test('an action\'s follow ups are a list of steps', () {
+      const next = Step('launcher://sources/fetch', args: {'source': 'states'});
+      final action = Action.fromJson({
+        'do': 'https://x.test/a',
+        'then': [next.toJson(), next.toJson()],
       })!;
-      final single = NodeAction.fromJson({
-        'run': 'https://x.test/a',
-        'then': {
-          'run': 'launcher://sources/fetch',
-          'with': {'source': 'states'},
-        },
-      })!;
-      expect(single.then, [one]);
-      final several = NodeAction.fromJson({
-        'run': 'https://x.test/a',
-        'then': [one.toJson(), one.toJson()],
-      })!;
-      expect(several.then, hasLength(2));
-      for (final action in [single, several]) {
-        expect(NodeAction.fromJson(action.toJson()), action);
-      }
-      expect(NodeAction.fromJson({'run': 'https://x.test/a'})!.then, isEmpty);
+      expect(action.then, [next, next]);
+      expect(Action.fromJson(action.toJson()), action);
+      expect(Action.fromJson({'do': 'https://x.test/a'})!.then, isEmpty);
     });
 
     test('is only a pack\'s own when the launcher says so', () {
@@ -492,7 +483,7 @@ void main() {
       // Its names given its own id.
       final app = nodes.byId('sys:app/a.b')!;
       expect(app.data, {'package': 'a.b', 'icon': '/a.png', 'shape': 'banner'});
-      expect(app.actions['open']!.run, 'os://apps/launch');
+      expect(app.actions['open']!.operation, 'os://apps/launch');
       expect(nodes.byId('sys:app/skip.me'), isNull);
 
       // A pack's picture is given as its file; one it does not have, not
@@ -711,8 +702,8 @@ void main() {
                   },
                   'triggers': {
                     'press': [
-                      {'do': 'toggle', 'entity': 'lounge'},
-                      {'do': 'open', 'entity': '{{source.id}}'},
+                      {'do': 'toggle', 'node': 'lounge'},
+                      {'do': 'open', 'node': '{{source.id}}'},
                     ],
                   },
                 },
@@ -739,8 +730,8 @@ void main() {
       final tile = prefabs['ha:tile']!.root;
       expect(tile.vars['source']?.value, 'ha:lounge');
       expect(tile.on[Trigger.press], [
-        const Act('toggle', {'entity': 'ha:lounge'}),
-        const Act('open', {'entity': '{{source.id}}'}),
+        const Step('toggle', node: 'ha:lounge'),
+        const Step('open', node: '{{source.id}}'),
       ]);
       // A root is its entity's only where it names one; a variable is not.
       expect(

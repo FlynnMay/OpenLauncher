@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/actions/node_action.dart';
+import 'package:openlauncher_domain/actions/action.dart';
 import 'package:openlauncher_domain/modules/logic/actions_module.dart';
 import 'package:openlauncher_domain/modules/logic/feed_module.dart';
 import 'package:openlauncher_domain/modules/logic/variables_module.dart';
@@ -97,8 +97,7 @@ Node? nodeFromEntityJson(Object? json) {
         .withActions({
           if (json['actions'] case final Map<Object?, Object?> actions)
             for (final MapEntry(:key, :value) in actions.entries)
-              if (key is String && key.isNotEmpty)
-                key: ?NodeAction.fromJson(value),
+              if (key is String && key.isNotEmpty) key: ?Action.fromJson(value),
         });
   }
   return null;

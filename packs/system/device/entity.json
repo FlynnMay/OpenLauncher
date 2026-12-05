@@ -5,7 +5,7 @@
   "label": "Device",
   "actions": {
     "access": {
-      "run": "os://access/change",
+      "do": "os://access/change",
       "args": {
         "access": [
           "homeButton",
@@ -16,7 +16,7 @@
       "icon": "material:lock"
     },
     "tvSettings": {
-      "run": "os://settings/open",
+      "do": "os://settings/open",
       "label": "TV settings",
       "icon": "material:tv"
     }

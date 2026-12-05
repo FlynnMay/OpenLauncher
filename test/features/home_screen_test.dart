@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,9 +171,7 @@ void main() {
         modules: {
           variablesModule.name: {'label': label},
           triggersModule.name: triggersToJson({
-            Trigger.press: [
-              Act(action, {'entity': '{{target.id}}'}),
-            ],
+            Trigger.press: [Step(action, node: '{{target.id}}')],
           }),
         },
       );
@@ -880,9 +878,7 @@ void main() {
         textModule.name,
         values: {'text': id},
         on: {
-          Trigger.press: const [
-            Act('open', {'entity': 'system:app/pkg.a'}),
-          ],
+          Trigger.press: const [Step('open', node: 'system:app/pkg.a')],
         },
       );
       Future<void> pump(Map<String, Object?> rules) => pumpApp(

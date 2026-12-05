@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
@@ -9,7 +9,7 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// Action chains per trigger. An act is an entity and one of that entity's
+/// Action chains per trigger. A step is an entity and one of that entity's
 /// actions, or an address; chains equal to [defaults] are not stored.
 class TriggerSettings extends ConsumerStatefulWidget {
   const TriggerSettings({
@@ -45,12 +45,12 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   static final _variable = RegExp(r'^\{\{(\w+)\.id\}\}$');
 
-  List<Act> _acts(Trigger trigger) =>
+  List<Step> _stepsOf(Trigger trigger) =>
       widget.set[trigger] ?? widget.defaults[trigger] ?? const [];
 
-  void _change(Trigger trigger, List<Act> acts) {
-    final next = {...widget.set, trigger: acts};
-    if (listEquals(acts, widget.defaults[trigger] ?? const [])) {
+  void _change(Trigger trigger, List<Step> steps) {
+    final next = {...widget.set, trigger: steps};
+    if (listEquals(steps, widget.defaults[trigger] ?? const [])) {
       next.remove(trigger);
     }
     widget.onChanged(next);
@@ -66,7 +66,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     };
   }
 
-  /// What an act can be aimed at, under headings: entity variables in scope,
+  /// What a step can be aimed at, under headings: entity variables in scope,
   /// then every entity with an action, by pack, with the categories packs
   /// name and hold several of on their own. Saved targets are kept.
   Map<String, Map<String, String>> _targets(List<Node> nodes) {
@@ -122,9 +122,9 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     };
     groups['TV'] = {...?groups['TV'], ..._areas(Operation.device)};
     for (final trigger in widget.triggers) {
-      for (final act in _acts(trigger)) {
-        final target = act.arg(nodeArg);
-        if (act.isAddress ||
+      for (final step in _stepsOf(trigger)) {
+        final target = step.node;
+        if (step.isAddress ||
             target == null ||
             groups.values.any((choices) => choices.containsKey(target))) {
           continue;
@@ -144,17 +144,20 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   /// [from] aimed at [target], an entity or an area: the same action or
   /// operation where it has one, else its first. Null if it has none.
-  Act? _aimed(String target, Act? from, List<Node> nodes) {
+  Step? _aimed(String target, Step? from, List<Node> nodes) {
     if (target.contains('://')) {
       final there = ref.read(operationsRegistryProvider).inArea(target);
       if (there.isEmpty) return null;
       final operation =
           there.where((one) => one.address == from?.name).firstOrNull ??
           there.first;
-      return Act(operation.address, {
-        for (final MapEntry(:key, :value) in from?.args.entries ?? const [])
-          if (operation.args.containsKey(key)) key: value,
-      });
+      return Step(
+        operation.address,
+        args: {
+          for (final MapEntry(:key, :value) in from?.args.entries ?? const [])
+            if (operation.args.containsKey(key)) key: value,
+        },
+      );
     }
     final offered = actionsOf(_nodeOf(target), nodes);
     if (offered.isEmpty) return null;
@@ -162,7 +165,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         ? from!.name
         : offered.keys.first;
     return from == null || from.isAddress
-        ? Act(name, {nodeArg: target})
+        ? Step(name, node: target)
         : retargeted(from, target, name, offered[name]);
   }
 
@@ -173,7 +176,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     onPressed: onPressed,
   );
 
-  /// An act's two dropdowns: side by side where there is room, else the
+  /// A step's two dropdowns: side by side where there is room, else the
   /// action under the entity.
   Widget _pair(Widget node, Widget action, VoidCallback onRemoved) =>
       LayoutBuilder(
@@ -207,8 +210,8 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         },
       );
 
-  /// Sets one act's fields apart from the next.
-  Widget _act(List<Widget> children) => Padding(
+  /// Sets one step's fields apart from the next.
+  Widget _stepRow(List<Widget> children) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: DecoratedBox(
       decoration: BoxDecoration(
@@ -229,7 +232,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     ),
   );
 
-  /// One saved act: its entity and that entity's action, or an area and the
+  /// One saved step: its entity and that entity's action, or an area and the
   /// operation there; then its arguments.
   Widget _row(
     Trigger trigger,
@@ -237,65 +240,66 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     List<Node> nodes,
     Map<String, Map<String, String>> targets,
   ) {
-    final acts = _acts(trigger);
-    final act = acts[index];
-    void put(Act? next) => _change(trigger, [
-      for (final (i, one) in acts.indexed)
+    final steps = _stepsOf(trigger);
+    final step = steps[index];
+    void put(Step? next) => _change(trigger, [
+      for (final (i, one) in steps.indexed)
         if (i != index) one else ?next,
     ]);
     final registry = ref.watch(operationsRegistryProvider);
-    final target = act.isAddress
-        ? Operation.areaOf(act.name)
-        : act.arg(nodeArg);
-    final actions = act.isAddress
-        ? const <String, NodeAction>{}
+    final target = step.isAddress ? Operation.areaOf(step.name) : step.node;
+    final actions = step.isAddress
+        ? const <String, Action>{}
         : actionsOf(_nodeOf(target), nodes);
     // What the second box offers, and what the chosen one is told.
-    final offered = act.isAddress
+    final offered = step.isAddress
         ? {for (final one in registry.inArea(target!)) one.address: one.label}
         : {
             for (final MapEntry(key: name, value: action) in actions.entries)
               name: action.label.isEmpty ? name : action.label,
           };
-    final args = act.isAddress
-        ? registry[act.name]?.args
-        : actions[act.name]?.args;
+    final args = step.isAddress
+        ? registry[step.name]?.args
+        : actions[step.name]?.args;
     final theme = Theme.of(context);
-    return _act([
+    return _stepRow([
       _pair(
         SearchBox(
           value: target,
           groups: targets,
           hint: 'Entity',
           onChanged: (next) {
-            if (_aimed(next, act, nodes) case final aimed?) put(aimed);
+            if (_aimed(next, step, nodes) case final aimed?) put(aimed);
           },
         ),
         ChoiceBox<String>(
-          value: act.name,
+          value: step.name,
           hint: 'Action',
           choices: {
             // Keeps a saved one that is not there.
-            if (args == null) act.name: act.name,
+            if (args == null) step.name: step.name,
             ...offered,
           },
           onChanged: (name) => put(
-            act.isAddress
-                ? Act(name, {
-                    for (final MapEntry(:key, :value) in act.args.entries)
-                      if (registry[name]?.args.containsKey(key) ?? false)
-                        key: value,
-                  })
-                : retargeted(act, target ?? '', name, actions[name]),
+            step.isAddress
+                ? Step(
+                    name,
+                    args: {
+                      for (final MapEntry(:key, :value) in step.args.entries)
+                        if (registry[name]?.args.containsKey(key) ?? false)
+                          key: value,
+                    },
+                  )
+                : retargeted(step, target ?? '', name, actions[name]),
           ),
         ),
         () => put(null),
       ),
       if (args == null)
         Text(
-          act.isAddress
-              ? 'There is nothing at "${act.name}".'
-              : 'This entity has no action "${act.name}".',
+          step.isAddress
+              ? 'There is nothing at "${step.name}".'
+              : 'This entity has no action "${step.name}".',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.error,
           ),
@@ -305,24 +309,23 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         ...optionFields(
           options: argFields(args),
           values: {
-            for (final MapEntry(:key, :value) in act.args.entries)
-              if (key != nodeArg) key: value,
+            for (final MapEntry(:key, :value) in step.args.entries) key: value,
           },
           onChanged: (told) => put(
-            Act(act.name, {if (!act.isAddress) nodeArg: target, ...told}),
+            Step(step.name, node: step.isAddress ? null : target, args: told),
           ),
         ),
       ],
     ]);
   }
 
-  /// A new act with no entity yet; choosing one saves it with that entity's
+  /// A new step with no entity yet; choosing one saves it with that entity's
   /// first action.
   Widget _draft(
     Trigger trigger,
     List<Node> nodes,
     Map<String, Map<String, String>> targets,
-  ) => _act([
+  ) => _stepRow([
     _pair(
       SearchBox(
         value: null,
@@ -332,7 +335,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
           final aimed = _aimed(target, null, nodes);
           if (aimed == null) return;
           setState(() => _drafts.remove(trigger));
-          _change(trigger, [..._acts(trigger), aimed]);
+          _change(trigger, [..._stepsOf(trigger), aimed]);
         },
       ),
       const ChoiceBox<String>(
@@ -351,7 +354,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     Map<String, Map<String, String>> targets,
   ) {
     final theme = Theme.of(context);
-    final acts = _acts(trigger);
+    final steps = _stepsOf(trigger);
     final inherits = widget.defaults[trigger]?.isNotEmpty ?? false;
     final own = widget.set.containsKey(trigger);
     return [
@@ -379,9 +382,9 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
           ],
         ),
       ),
-      if (acts.isEmpty && inherits)
+      if (steps.isEmpty && inherits)
         Text('Prefab actions disabled', style: theme.textTheme.bodySmall),
-      for (final index in Iterable<int>.generate(acts.length))
+      for (final index in Iterable<int>.generate(steps.length))
         _row(trigger, index, nodes, targets),
       if (_drafts.contains(trigger)) _draft(trigger, nodes, targets),
       Align(
@@ -403,7 +406,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     final targets = _targets(nodes);
     final shown = [
       for (final trigger in widget.triggers)
-        if (_acts(trigger).isNotEmpty ||
+        if (_stepsOf(trigger).isNotEmpty ||
             widget.set.containsKey(trigger) ||
             _drafts.contains(trigger))
           trigger,

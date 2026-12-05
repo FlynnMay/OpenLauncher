@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/actions/actions.dart';
@@ -85,7 +85,9 @@ class SettingsScreen extends ConsumerWidget {
     Map<String, Object?> args = const {},
   ]) async {
     try {
-      return await ref.read(actionRunnerProvider).run(Act(address, args));
+      return await ref
+          .read(actionRunnerProvider)
+          .run(Step(address, args: args));
     } on Object catch (error) {
       return 'It could not be done\n$error';
     }

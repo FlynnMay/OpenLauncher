@@ -79,22 +79,22 @@ void main() {
     expect(drawn.all.every((part) => !part.hidden), isTrue);
     // Its variables and triggers are the prefab's, with its own over them.
     expect(drawn.handed.firstOrNull, 'system:app/a');
-    // Each act names who does it: the entity it was handed, the variables.
+    // Each step names who does it: the entity it was handed, the variables.
     expect(drawn.on, {
-      Trigger.press: [
-        const Act('open', {'entity': '{{source.id}}'}),
-      ],
+      Trigger.press: [const Step('open', node: '{{source.id}}')],
       Trigger.hold: [
-        const Act('launcher://variables/set', {
-          'of': 'quick-actions',
-          'var': 'source',
-          'value': '{{source.id}}',
-        }),
-        const Act('launcher://variables/set', {
-          'of': 'quick-actions',
-          'var': 'open',
-          'value': true,
-        }),
+        const Step(
+          'launcher://variables/set',
+          args: {
+            'of': 'quick-actions',
+            'var': 'source',
+            'value': '{{source.id}}',
+          },
+        ),
+        const Step(
+          'launcher://variables/set',
+          args: {'of': 'quick-actions', 'var': 'open', 'value': true},
+        ),
       ],
     });
     // What is not an instance is itself.
@@ -130,7 +130,7 @@ void main() {
     expect(part(item, 'picture').hidden, isTrue);
     expect(drawn.on[Trigger.hold], isEmpty);
     expect(drawn.on[Trigger.press], [
-      const Act('open', {'entity': '{{source.id}}'}),
+      const Step('open', node: '{{source.id}}'),
     ]);
 
     // The prefab changes: the instance follows, but for what it set.
@@ -195,11 +195,10 @@ void main() {
     // What it does is set the `open` of whatever it was handed: said in
     // the prefab, against its `source`, like anything else.
     expect(resolved(folder, prefabs).on[Trigger.press], [
-      const Act('launcher://variables/set', {
-        'var': 'open',
-        'value': true,
-        'of': '{{source.id}}',
-      }),
+      const Step(
+        'launcher://variables/set',
+        args: {'var': 'open', 'value': true, 'of': '{{source.id}}'},
+      ),
     ]);
     expect(folder.handed.firstOrNull, 'games');
   });

@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/actions/act.dart';
+import 'package:openlauncher_domain/actions/trigger.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/logic/actions_module.dart';
 import 'package:openlauncher_domain/modules/logic/feed_module.dart';
@@ -81,7 +81,7 @@ final _shapedModules = <String, Schema Function()>{
 Schema _triggers() => objectOf({
   enabledKey: _switch,
   for (final trigger in Trigger.values)
-    trigger.name: listOf(common('act'), description: trigger.label),
+    trigger.name: listOf(common('step'), description: trigger.label),
 }, description: 'What it does when pressed, held, focused, shown or hidden.');
 
 Schema _variables() => _namedBy(common('variable'), 'Named values, by name.');
@@ -155,6 +155,6 @@ Schema _feed() => objectOf({
 
 Schema _actions() => objectOf(
   {enabledKey: _switch},
-  additional: common('entityAction'),
+  additional: common('action'),
   description: 'What it can be told to do, by name.',
 );

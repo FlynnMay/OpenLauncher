@@ -210,14 +210,14 @@ void main() {
 
       await container
           .read(actionRunnerProvider)
-          .run(const Act('open', {'entity': 'system:input/tv/HW15'}));
+          .run(const Step('open', node: 'system:input/tv/HW15'));
       expect(platform.launched, ['tv/HW15']);
     });
 
     test('launching an app entity goes to the platform', () async {
       await container
           .read(actionRunnerProvider)
-          .run(const Act('open', {'entity': 'system:app/b'}));
+          .run(const Step('open', node: 'system:app/b'));
       expect(platform.launched, ['b']);
     });
 
@@ -248,7 +248,7 @@ void main() {
         }
 
         Future<String?> run(String name, [String? node]) =>
-            actions.run(Act(name, {'entity': ?node}));
+            actions.run(Step(name, node: node));
 
         expect(await offered(app), ['Open', 'App info', 'Uninstall', 'Remove']);
         // An input is not an app: nothing to uninstall.
@@ -259,7 +259,7 @@ void main() {
         expect(platform.appActions, ['uninstall a', 'info a']);
         // Declined: not an input's to do, no entity named, an entity that
         // is not there, an action nothing has.
-        final improper = throwsA(isA<ImproperAct>());
+        final improper = throwsA(isA<ImproperStep>());
         expect(run('uninstall', input.id), improper);
         expect(run('uninstall'), improper);
         expect(run('uninstall', ''), improper);
@@ -269,7 +269,7 @@ void main() {
         expect(run('tvSettings'), improper);
         expect(run('playPause'), improper);
         expect(
-          actions.run(const Act('remove', {'what': 'system:app/a'})),
+          actions.run(const Step('remove', args: {'what': 'system:app/a'})),
           improper,
         );
         await pumpEventQueue();
@@ -281,24 +281,26 @@ void main() {
         // Taking it off the screen is the launcher's to do, told what and
         // from which screen.
         await actions.run(
-          const Act('launcher://layout/remove', {
-            'screen': 'system:home',
-            'what': 'system:app/a',
-          }),
+          const Step(
+            'launcher://layout/remove',
+            args: {'screen': 'system:home', 'what': 'system:app/a'},
+          ),
         );
         expect(await ids(), ['system:input/tv/HW15', 'system:app/b']);
         expect(
-          actions.run(const Act('remove', {'entity': 'layout', 'what': 'x'})),
+          actions.run(
+            const Step('remove', node: 'layout', args: {'what': 'x'}),
+          ),
           improper,
         );
         // And putting it back: in the inbox, as what its category is drawn
         // as.
         expect(
           await actions.run(
-            const Act('launcher://layout/add', {
-              'screen': 'system:home',
-              'what': 'system:app/a',
-            }),
+            const Step(
+              'launcher://layout/add',
+              args: {'screen': 'system:home', 'what': 'system:app/a'},
+            ),
           ),
           contains('A'),
         );
@@ -314,11 +316,14 @@ void main() {
         expect(added.handed, ['system:app/a']);
         expect(
           await actions.run(
-            const Act('launcher://layout/add', {
-              'screen': 'system:home',
-              'what': 'system:app/b',
-              'to': 'no',
-            }),
+            const Step(
+              'launcher://layout/add',
+              args: {
+                'screen': 'system:home',
+                'what': 'system:app/b',
+                'to': 'no',
+              },
+            ),
           ),
           contains('no'),
         );
@@ -332,20 +337,20 @@ void main() {
           resolved(item, {cardPrefabId: systemPrefabs.first}).on;
       expect(node.on, isEmpty);
       expect(does(node), {
-        Trigger.press: [
-          const Act('open', {'entity': '{{source.id}}'}),
-        ],
+        Trigger.press: [const Step('open', node: '{{source.id}}')],
         Trigger.hold: [
-          const Act('launcher://variables/set', {
-            'of': 'quick-actions',
-            'var': 'source',
-            'value': '{{source.id}}',
-          }),
-          const Act('launcher://variables/set', {
-            'of': 'quick-actions',
-            'var': 'open',
-            'value': true,
-          }),
+          const Step(
+            'launcher://variables/set',
+            args: {
+              'of': 'quick-actions',
+              'var': 'source',
+              'value': '{{source.id}}',
+            },
+          ),
+          const Step(
+            'launcher://variables/set',
+            args: {'of': 'quick-actions', 'var': 'open', 'value': true},
+          ),
         ],
       });
       final quiet = Node.fromJson({
@@ -355,7 +360,10 @@ void main() {
           'triggers': {
             'hold': <Object?>[],
             'focus': [
-              {'do': 'system:media', 'command': 'pause'},
+              {
+                'do': 'system:media',
+                'with': {'command': 'pause'},
+              },
               {'no': 'name'},
             ],
             'shake': [
@@ -365,12 +373,10 @@ void main() {
         },
       });
       expect(does(quiet), {
-        Trigger.press: [
-          const Act('open', {'entity': '{{source.id}}'}),
-        ],
-        Trigger.hold: <Act>[],
+        Trigger.press: [const Step('open', node: '{{source.id}}')],
+        Trigger.hold: <Step>[],
         Trigger.focus: [
-          const Act('system:media', {'command': 'pause'}),
+          const Step('system:media', args: {'command': 'pause'}),
         ],
       });
       expect(Node.fromJson(quiet.toJson()).on, quiet.on);
@@ -406,8 +412,8 @@ void main() {
       expect(app.actions.keys, ['open', 'info', 'uninstall']);
       expect(input.actions.keys, ['open']);
       // The same name, done as each defines it.
-      expect(app.actions['open']!.run, 'os://apps/launch');
-      expect(input.actions['open']!.run, 'os://inputs/switch');
+      expect(app.actions['open']!.operation, 'os://apps/launch');
+      expect(input.actions['open']!.operation, 'os://inputs/switch');
       // None belongs to nothing: the rest are the device's, the media
       // player's...
       for (final MapEntry(key: action, value: owner) in const {
@@ -426,7 +432,7 @@ void main() {
         {for (final operation in operations.all) operation.address},
         containsAll({
           for (final node in all)
-            for (final action in node.actions.values) action.run,
+            for (final action in node.actions.values) action.operation,
         }),
       );
     });
@@ -449,34 +455,34 @@ void main() {
       ]);
     });
 
-    test('an act may call an address itself', () async {
+    test('a step may call an address itself', () async {
       final c = container(const []);
       final actions = c.read(actionRunnerProvider);
-      final act = Act.fromJson({
-        'run': 'os://apps/launch',
+      final step = Step.fromJson({
+        'do': 'os://apps/launch',
         'with': {'package': 'a'},
       })!;
-      expect(act.isAddress, isTrue);
-      expect(act.toJson(), {
-        'run': 'os://apps/launch',
+      expect(step.isAddress, isTrue);
+      expect(step.toJson(), {
+        'do': 'os://apps/launch',
         'with': {'package': 'a'},
       });
-      expect(Act.fromJson({'run': 'launchApp'}), isNull);
-      await actions.run(act);
+      expect(Step.fromJson({'run': 'launchApp'}), isNull);
+      await actions.run(step);
       expect(
         (c.read(launcherPlatformProvider) as FakeLauncherPlatform).launched,
         ['a'],
       );
-      expect(isProper(act, const []), isTrue);
+      expect(isProper(step, const []), isTrue);
       expect(
-        () => actions.run(const Act('os://apps/nothing')),
-        throwsA(isA<ImproperAct>()),
+        () => actions.run(const Step('os://apps/nothing')),
+        throwsA(isA<ImproperStep>()),
       );
     });
 
     test('two of a category need not do the same', () async {
-      const lamp = NodeAction(
-        run: 'launcher://variables/set',
+      const lamp = Action(
+        operation: 'launcher://variables/set',
         bound: {'of': 'lamps'},
       );
       final c = container([
@@ -486,8 +492,8 @@ void main() {
           label: 'Desk',
           actions: {
             'toggle': lamp,
-            'dim': NodeAction(
-              run: 'launcher://variables/set',
+            'dim': Action(
+              operation: 'launcher://variables/set',
               bound: const {'of': 'lamps', 'var': 'desk'},
               args: const {'value': []},
               label: 'Dim',
@@ -502,10 +508,14 @@ void main() {
         ),
       ]);
       final all = await c.read(nodesProvider.future);
-      const dim = Act('dim', {'entity': 'desk', 'value': 40, 'var': 'other'});
+      const dim = Step(
+        'dim',
+        node: 'desk',
+        args: {'value': 40, 'var': 'other'},
+      );
       expect(isProper(dim, all), isTrue);
       expect(
-        isProper(const Act('dim', {'entity': 'hall', 'value': 40}), all),
+        isProper(const Step('dim', node: 'hall', args: {'value': 40}), all),
         isFalse,
       );
       // The editor offers an entity's own actions; every one there is for
@@ -513,12 +523,12 @@ void main() {
       expect(actionsOf('desk', all).keys, ['toggle', 'dim']);
       expect(actionsOf('hall', all).keys, ['toggle']);
       expect(actionsOf(sourceNode, all).keys, containsAll(['dim', 'open']));
-      // Aimed elsewhere, an act keeps only what the new action lets it add.
+      // Aimed elsewhere, a step keeps only what the new action lets it add.
       expect(
         retargeted(dim, 'hall', 'toggle', actionsOf('hall', all)['toggle']),
-        const Act('toggle', {'entity': 'hall'}),
+        const Step('toggle', node: 'hall'),
       );
-      // An act adds only what the action lets it: `var` stays as bound.
+      // A step adds only what the action lets it: `var` stays as bound.
       await c.read(actionRunnerProvider).run(dim);
       expect(c.read(runtimeVarsProvider), {
         'lamps': {'desk': 40},
@@ -526,8 +536,8 @@ void main() {
       expect(
         c
             .read(actionRunnerProvider)
-            .run(const Act('dim', {'entity': 'hall', 'value': 40})),
-        throwsA(isA<ImproperAct>()),
+            .run(const Step('dim', node: 'hall', args: {'value': 40})),
+        throwsA(isA<ImproperStep>()),
       );
     });
 
@@ -546,11 +556,11 @@ void main() {
                     label: 'Plex',
                     data: {'package': 'com.plexapp'},
                     actions: {
-                      'open': NodeAction(
-                        run: 'os://apps/launch',
+                      'open': Action(
+                        operation: 'os://apps/launch',
                         bound: {'package': '{{self.package}}'},
                       ),
-                      'lost': NodeAction(run: 'teleport'),
+                      'lost': Action(operation: 'teleport'),
                     },
                   ),
                 ],
@@ -562,13 +572,15 @@ void main() {
       );
       addTearDown(c.dispose);
       final actions = c.read(actionRunnerProvider);
-      await actions.run(const Act('open', {'entity': 'plex', 'package': 'x'}));
+      await actions.run(
+        const Step('open', node: 'plex', args: {'package': 'x'}),
+      );
       expect(platform.launched, ['com.plexapp']);
       // What it runs has to be there.
       expect(
-        actions.run(const Act('lost', {'entity': 'plex'})),
+        actions.run(const Step('lost', node: 'plex')),
         throwsA(
-          isA<ImproperAct>().having(
+          isA<ImproperStep>().having(
             (e) => e.message,
             'message',
             contains('teleport'),
@@ -587,8 +599,8 @@ void main() {
         feed: Feed.inline({'url': 'http://ha/desk', 'every': 30}),
         inbox: true,
         actions: {
-          'dim': NodeAction(
-            run: 'launcher://variables/set',
+          'dim': Action(
+            operation: 'launcher://variables/set',
             bound: {'var': 'desk'},
             args: {
               'value': ['10', '50'],
@@ -604,7 +616,7 @@ void main() {
       );
       expect(entityJsonOf(made)['actions'], {
         'dim': {
-          'run': 'launcher://variables/set',
+          'do': 'launcher://variables/set',
           'with': {'var': 'desk'},
           'args': {
             'value': ['10', '50'],
@@ -672,8 +684,8 @@ void main() {
                     data: {'room': 'study', 'on': true, 'brightness': 40},
                     inbox: true,
                     actions: {
-                      'toggle': NodeAction(
-                        run: 'launcher://test/say',
+                      'toggle': Action(
+                        operation: 'launcher://test/say',
                         bound: {'what': '{{self.label}} in the {{self.room}}'},
                       ),
                     },
@@ -715,7 +727,7 @@ void main() {
       expect(
         await c
             .read(actionRunnerProvider)
-            .run(const Act('toggle', {'entity': 'desk'})),
+            .run(const Step('toggle', node: 'desk')),
         'said',
       );
       expect(said, ['Desk in the study']);
@@ -806,11 +818,11 @@ void main() {
       expect(player.actions, contains('next'));
       expect(app.actions, isNot(contains('next')));
       // There is the one player, and it is named all the same.
-      await actions.run(const Act('next', {'entity': 'system:media'}));
-      await actions.run(const Act('playPause', {'entity': 'system:media'}));
+      await actions.run(const Step('next', node: 'system:media'));
+      await actions.run(const Step('playPause', node: 'system:media'));
       expect(
-        actions.run(Act('playPause', {'entity': app.id})),
-        throwsA(isA<ImproperAct>()),
+        actions.run(Step('playPause', node: app.id)),
+        throwsA(isA<ImproperStep>()),
       );
       expect(platform.mediaCommands, [
         MediaCommand.next,

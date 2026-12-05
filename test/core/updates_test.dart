@@ -186,16 +186,16 @@ void main() {
     });
 
     UpdateState state() => container.read(updateStateProvider);
-    Future<String?> act(String action) => container
+    Future<String?> step(String action) => container
         .read(actionRunnerProvider)
-        .run(Act(action, const {nodeArg: 'system:updates'}));
+        .run(Step(action, node: 'system:updates'));
 
     test('is told of a later release when it checks', () async {
       expect(
         (state().current, state().latest, state().available),
         (appVersion, null, false),
       );
-      expect(await act('check'), startsWith('Update available'));
+      expect(await step('check'), startsWith('Update available'));
       expect(
         (state().latest, state().available, state().notes),
         (later, true, 'Fixes.'),
@@ -205,18 +205,18 @@ void main() {
 
     test('is up to date with the release it is, or with none', () async {
       source.found = release(appVersion);
-      expect(await act('check'), startsWith('Up to date'));
+      expect(await step('check'), startsWith('Up to date'));
       expect((state().latest, state().available), (appVersion, false));
       // What an earlier download left is cleared away.
       expect(source.discarded, isTrue);
       source.found = null;
-      await act('check');
+      await step('check');
       expect(state().available, isFalse);
     });
 
     test('says so when it could not ask', () async {
       source.failure = const UpdateFailure('GitHub answered 403.');
-      expect(await act('check'), contains('GitHub answered 403.'));
+      expect(await step('check'), contains('GitHub answered 403.'));
       expect(
         (state().status, state().error),
         (UpdateStatus.failed, 'GitHub answered 403.'),
@@ -230,7 +230,7 @@ void main() {
         (_, next) => seen.add(next.status),
       );
       // The fake TV does not install: the real one never answers.
-      final said = await act('install');
+      final said = await step('install');
       expect(source.downloaded, [later]);
       expect(platform.installed, ['/cache/update.apk']);
       expect(
@@ -248,26 +248,26 @@ void main() {
 
     test('installs nothing when there is nothing later', () async {
       source.found = release(appVersion);
-      expect(await act('install'), startsWith('Up to date'));
+      expect(await step('install'), startsWith('Up to date'));
       expect(source.downloaded, isEmpty);
       expect(platform.installed, isEmpty);
     });
 
     test('says why the TV did not install it', () async {
       platform.installRefusal = 'It was cancelled on the TV.';
-      expect(await act('install'), endsWith('It was cancelled on the TV.'));
+      expect(await step('install'), endsWith('It was cancelled on the TV.'));
       expect(state().status, UpdateStatus.failed);
     });
 
     test('does not hand over a download that failed', () async {
-      await act('check');
+      await step('check');
       source.failure = const UpdateFailure('The download does not match.');
-      expect(await act('install'), contains('does not match'));
+      expect(await step('install'), contains('does not match'));
       expect(platform.installed, isEmpty);
     });
 
     test('has its standing read like any entity', () async {
-      await act('check');
+      await step('check');
       await container.read(nodesProvider.future);
       final sub = container.listen(
         nodeDataProvider('system:updates'),
@@ -304,7 +304,7 @@ void main() {
     });
 
     test('tells the editor where it stands', () async {
-      await act('check');
+      await step('check');
       final sent = jsonDecode(jsonEncode(state().toJson()));
       expect(UpdateState.fromJson(sent), state());
       expect(UpdateState.fromJson(null), const UpdateState());

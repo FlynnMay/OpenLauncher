@@ -100,8 +100,8 @@ class BrowserPlatform extends FakeLauncherPlatform {
   }
 }
 
-/// Where an act goes depends on the [EditorMode]. Editing sends device
-/// operations to the TV, as the act that asked for them, and runs the rest
+/// Where a step goes depends on the [EditorMode]. Editing sends device
+/// operations to the TV, as the step that asked for them, and runs the rest
 /// here. Testing runs the rest here and says what the TV would have done.
 /// Remote sends everything to the TV.
 class TvActionRunner extends ActionRunner {
@@ -119,14 +119,14 @@ class TvActionRunner extends ActionRunner {
       isWebAddress(operation.address);
 
   @override
-  Future<String?> carryOut(Operation operation, Act act, OperationRun run) =>
+  Future<String?> carryOut(Operation operation, Step step, OperationRun run) =>
       switch (_mode()) {
-        EditorMode.remote => _api.act(act),
+        EditorMode.remote => _api.step(step),
         EditorMode.test when _onTv(operation) => Future.value(
           _wouldHaveDone(operation, run),
         ),
-        EditorMode.edit when _onTv(operation) => _api.act(act),
-        _ => super.carryOut(operation, act, run),
+        EditorMode.edit when _onTv(operation) => _api.step(step),
+        _ => super.carryOut(operation, step, run),
       };
 
   static String _wouldHaveDone(Operation operation, OperationRun run) {

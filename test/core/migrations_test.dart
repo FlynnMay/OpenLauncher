@@ -1433,6 +1433,70 @@ void main() {
     ]);
   });
 
+  test('3 to 4: a step is {do, node, with}', () {
+    final next = migrate({
+      'v': 3,
+      'entities': [
+        {
+          'id': 'x',
+          'actions': {
+            'go': {
+              'run': 'os://apps/launch',
+              'with': {'package': 'a'},
+              'then': {'run': 'launcher://sources/fetch', 'label': 'Fetch'},
+            },
+          },
+        },
+      ],
+      'layout': {
+        'v': 3,
+        'screens': [
+          {
+            'id': 'home',
+            'root': {
+              'id': 'home/root',
+              'modules': {
+                'triggers': {
+                  'press': [
+                    {'do': 'dim', 'entity': 'lamp', 'value': 40},
+                    {
+                      'run': 'launcher://overlay/open',
+                      'with': {'of': 'menu', 'entity': 'card'},
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    final [entity] = next['entities']! as List;
+    expect((entity as Map)['actions'], {
+      'go': {
+        'do': 'os://apps/launch',
+        'with': {'package': 'a'},
+        'then': [
+          {'do': 'launcher://sources/fetch'},
+        ],
+      },
+    });
+    final layout = next['layout']! as Json;
+    final [home] = layout['screens']! as List;
+    expect((home as Map)['root']['modules']['triggers']['press'], [
+      {
+        'do': 'dim',
+        'node': 'lamp',
+        'with': {'value': 40},
+      },
+      {
+        'do': 'launcher://overlay/open',
+        'node': 'card',
+        'with': {'of': 'menu'},
+      },
+    ]);
+  });
+
   test('3 to 4: closing a popup is closing an overlay', () {
     final next = migrate({
       'v': 3,
@@ -1470,16 +1534,16 @@ void main() {
     expect(next['v'], saveVersion);
     final [entity] = next['entities']! as List;
     expect((entity as Map)['actions'], {
-      'shut': {'run': 'launcher://overlay/close'},
+      'shut': {'do': 'launcher://overlay/close'},
       'open': {
-        'run': 'os://apps/launch',
+        'do': 'os://apps/launch',
         'with': {'package': 'a'},
       },
     });
     final layout = next['layout']! as Json;
     final [home] = layout['screens']! as List;
     expect((home as Map)['root']['modules']['triggers']['press'], [
-      {'run': 'launcher://overlay/close'},
+      {'do': 'launcher://overlay/close'},
     ]);
   });
 }

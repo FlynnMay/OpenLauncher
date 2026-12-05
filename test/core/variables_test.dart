@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
@@ -217,10 +217,10 @@ void main() {
         fireImmediately: true,
       );
       addTearDown(held.close);
-      const flip = Act('launcher://variables/set', {
-        'var': 'on',
-        'value': '{{lamp.on == true ? false : true}}',
-      });
+      const flip = Step(
+        'launcher://variables/set',
+        args: {'var': 'on', 'value': '{{lamp.on == true ? false : true}}'},
+      );
       final actions = c.read(actionRunnerProvider);
       await actions.run(flip, component: 'lamp');
       await pumpEventQueue();
@@ -228,11 +228,10 @@ void main() {
       await pumpEventQueue();
       // Set on another by naming it.
       await actions.run(
-        const Act('launcher://variables/set', {
-          'var': 'on',
-          'value': true,
-          'of': 'lamp',
-        }),
+        const Step(
+          'launcher://variables/set',
+          args: {'var': 'on', 'value': true, 'of': 'lamp'},
+        ),
         component: 'elsewhere',
       );
       await pumpEventQueue();
@@ -627,11 +626,10 @@ void main() {
       await c
           .read(actionRunnerProvider)
           .run(
-            const Act('launcher://variables/set', {
-              'var': 'open',
-              'value': true,
-              'of': 'games',
-            }),
+            const Step(
+              'launcher://variables/set',
+              args: {'var': 'open', 'value': true, 'of': 'games'},
+            ),
           );
       expect(reads("{{games.open == true ? 'open' : 'shut'}}"), 'open');
     });

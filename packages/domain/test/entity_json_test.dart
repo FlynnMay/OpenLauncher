@@ -16,7 +16,7 @@ void main() {
     },
     'actions': {
       'open': {
-        'run': 'os://apps/launch',
+        'do': 'os://apps/launch',
         'with': {'package': '{{self.package}}'},
         'label': 'Open',
         'access': 'protected',
@@ -49,7 +49,7 @@ void main() {
 
     test('has actions and a feed as modules', () {
       final node = nodeFromEntityJson({...app, 'feed': 'launcher://clock'})!;
-      expect(node.actions['open']!.run, 'os://apps/launch');
+      expect(node.actions['open']!.operation, 'os://apps/launch');
       expect(node.actions['open']!.access, NodeAccess.protected);
       expect(node.feed!.name, 'launcher://clock');
       expect(node.has('actions'), isTrue);

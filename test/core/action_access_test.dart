@@ -51,13 +51,13 @@ void main() {
                   category: 'lamp',
                   label: 'Desk',
                   actions: {
-                    'wave': NodeAction(run: 'launcher://test/say'),
-                    'tidy': NodeAction(
-                      run: 'launcher://test/say',
+                    'wave': Action(operation: 'launcher://test/say'),
+                    'tidy': Action(
+                      operation: 'launcher://test/say',
                       access: NodeAccess.protected,
                     ),
-                    'hide': NodeAction(
-                      run: 'launcher://test/say',
+                    'hide': Action(
+                      operation: 'launcher://test/say',
                       access: NodeAccess.private,
                     ),
                   },
@@ -77,7 +77,7 @@ void main() {
 
   Future<String?> run(String name, {String? from}) => container
       .read(actionRunnerProvider)
-      .run(Act(name, {'entity': 'desk'}), component: from);
+      .run(Step(name, node: 'desk'), component: from);
 
   test('a public action can be told to run by anyone', () async {
     expect(await run('wave'), 'said');
@@ -85,14 +85,14 @@ void main() {
   });
 
   test('a protected one is for the node and what is under it', () async {
-    expect(run('tidy'), throwsA(isA<ImproperAct>()));
-    expect(run('tidy', from: 'other'), throwsA(isA<ImproperAct>()));
+    expect(run('tidy'), throwsA(isA<ImproperStep>()));
+    expect(run('tidy', from: 'other'), throwsA(isA<ImproperStep>()));
     expect(await run('tidy', from: 'desk'), 'said');
     expect(await run('tidy', from: 'desk/icon'), 'said');
   });
 
   test('a private one is for the node alone', () async {
-    expect(run('hide', from: 'desk/icon'), throwsA(isA<ImproperAct>()));
+    expect(run('hide', from: 'desk/icon'), throwsA(isA<ImproperStep>()));
     expect(await run('hide', from: 'desk'), 'said');
   });
 }

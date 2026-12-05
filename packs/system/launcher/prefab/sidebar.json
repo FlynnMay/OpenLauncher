@@ -23,7 +23,7 @@
       "triggers": {
         "focus": [
           {
-            "run": "launcher://variables/set",
+            "do": "launcher://variables/set",
             "with": {
               "var": "open",
               "value": true
@@ -32,7 +32,7 @@
         ],
         "blur": [
           {
-            "run": "launcher://variables/set",
+            "do": "launcher://variables/set",
             "with": {
               "var": "open",
               "value": false

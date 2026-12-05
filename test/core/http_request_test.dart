@@ -35,18 +35,15 @@ void main() {
     label: 'Desk',
     data: const {'entity_id': 'light.desk'},
     actions: const {
-      'toggle': NodeAction(
-        run: '{{settings.host}}/api/services/light/toggle',
+      'toggle': Action(
+        operation: '{{settings.host}}/api/services/light/toggle',
         bound: {
           'method': 'POST',
           'auth': 'ha',
           'body': {'entity_id': '{{self.entity_id}}'},
         },
         then: [
-          NodeAction(
-            run: 'launcher://sources/fetch',
-            bound: {'source': 'states'},
-          ),
+          Step('launcher://sources/fetch', args: {'source': 'states'}),
         ],
       ),
     },
@@ -103,14 +100,14 @@ void main() {
     addTearDown(container.dispose);
   });
 
-  Future<String?> act() => container
+  Future<String?> step() => container
       .read(actionRunnerProvider)
-      .run(Act('toggle', {nodeArg: 'hub:light/desk'}));
+      .run(Step('toggle', node: 'hub:light/desk'));
 
   test(
     'an entity action posts the filled body with the pack signature',
     () async {
-      await act();
+      await step();
       expect(sent, hasLength(1));
       expect(sent.single.method, 'POST');
       expect(
@@ -134,7 +131,7 @@ void main() {
         sourceValueProvider((id: 'hub:states', source: states)).future,
       );
       expect(sent.map((r) => (r.method, r.url.path)), [('GET', '/api/states')]);
-      await act();
+      await step();
       await container.pump();
       await container.read(
         sourceValueProvider((id: 'hub:states', source: states)).future,
@@ -158,7 +155,7 @@ void main() {
       sourceValueProvider((id: 'hub:states', source: states)).future,
     );
     final before = sent.length;
-    await expectLater(act(), throwsA(isA<http.ClientException>()));
+    await expectLater(step(), throwsA(isA<http.ClientException>()));
     // The follow up is not run for an action that failed: only the POST.
     expect(sent.length, before + 1);
   });

@@ -209,7 +209,7 @@ void main() {
       // What it defines: the operation each action runs, and with what.
       'actions': {
         'open': {
-          'run': 'os://inputs/switch',
+          'do': 'os://inputs/switch',
           'with': {'input': '{{self.input}}'},
           'label': 'Open',
           'icon': 'material:play_arrow',
@@ -304,32 +304,35 @@ void main() {
   test('an action sent by the page is done on the TV', () async {
     final platform =
         container.read(launcherPlatformProvider) as FakeLauncherPlatform;
-    Future<Response> act(String what, {String? on, Map? more}) =>
-        call('POST', '/api/act', body: {'do': what, 'entity': ?on, ...?more});
+    Future<Response> step(String what, {String? on, Map? more}) => call(
+      'POST',
+      '/api/act',
+      body: {'do': what, 'node': ?on, 'with': ?more},
+    );
     Future<Object?> said(Response response) async {
       expect(response.statusCode, 200);
       return jsonDecode(await response.readAsString())['message'];
     }
 
-    await said(await act('open', on: 'system:app/a'));
-    await said(await act('open', on: 'system:input/tv/HW1'));
+    await said(await step('open', on: 'system:app/a'));
+    await said(await step('open', on: 'system:input/tv/HW1'));
     expect(platform.launched, ['a', 'tv/HW1']);
     // Settings opens on a screen, and there is none here: nothing is done.
-    await said(await act('open', on: 'system:settings'));
+    await said(await step('open', on: 'system:settings'));
     // An improper payload is declined: an entity that is not there, or none
     // named.
-    expect((await act('open', on: 'system:app/gone')).statusCode, 400);
-    expect((await act('open')).statusCode, 400);
-    expect((await act('open', on: '')).statusCode, 400);
+    expect((await step('open', on: 'system:app/gone')).statusCode, 400);
+    expect((await step('open')).statusCode, 400);
+    expect((await step('open', on: '')).statusCode, 400);
     expect(platform.launched, hasLength(2));
 
-    await said(await act('info', on: 'system:app/a'));
-    await said(await act('uninstall', on: 'system:app/b'));
+    await said(await step('info', on: 'system:app/a'));
+    await said(await step('uninstall', on: 'system:app/b'));
     expect(platform.appActions, ['info a', 'uninstall b']);
     // Only apps have these.
-    expect((await act('info', on: 'system:input/tv/HW1')).statusCode, 400);
+    expect((await step('info', on: 'system:input/tv/HW1')).statusCode, 400);
 
-    await said(await act('playPause', on: 'system:media'));
+    await said(await step('playPause', on: 'system:media'));
     expect(platform.mediaCommands, [MediaCommand.playPause]);
 
     // What the TV's settings allow is part of the state.
@@ -340,22 +343,22 @@ void main() {
       'notifications': true,
     });
     // The device's actions name it too; no owner is guessed.
-    expect((await act('access')).statusCode, 400);
-    expect((await act('playPause')).statusCode, 400);
+    expect((await step('access')).statusCode, 400);
+    expect((await step('playPause')).statusCode, 400);
     // The TV shows the screen for it; which permission has to be said.
     final change = {'access': 'homeButton'};
     expect(
-      await said(await act('access', on: 'system:device', more: change)),
+      await said(await step('access', on: 'system:device', more: change)),
       isNull,
     );
     expect(platform.accessChanged, [Access.homeButton]);
-    expect((await act('access', on: 'system:device')).statusCode, 502);
+    expect((await step('access', on: 'system:device')).statusCode, 502);
     platform.noAccessScreen = true;
     expect(
-      await said(await act('access', on: 'system:device', more: change)),
+      await said(await step('access', on: 'system:device', more: change)),
       startsWith('This TV has no screen for it\n'),
     );
-    await said(await act('tvSettings', on: 'system:device'));
+    await said(await step('tvSettings', on: 'system:device'));
     expect(platform.tvSettingsOpened, 1);
 
     // What is not the device's doing is done all the same: a variable set.
@@ -364,17 +367,17 @@ void main() {
         'POST',
         '/api/act',
         body: {
-          'run': 'launcher://variables/set',
+          'do': 'launcher://variables/set',
           'with': {'of': 'lamp', 'var': 'on', 'value': true},
         },
       ),
     );
     expect(
-      (await act('set', more: {'of': 'lamp', 'var': 'on'})).statusCode,
+      (await step('set', more: {'of': 'lamp', 'var': 'on'})).statusCode,
       400,
     );
 
-    expect((await act('dance', on: 'system:device')).statusCode, 400);
+    expect((await step('dance', on: 'system:device')).statusCode, 400);
     expect((await call('POST', '/api/act', body: {})).statusCode, 400);
   });
 
@@ -478,7 +481,7 @@ void main() {
       final checked = await call(
         'POST',
         '/api/act',
-        body: {'do': 'check', 'entity': 'system:updates'},
+        body: {'do': 'check', 'node': 'system:updates'},
       );
       expect(
         jsonDecode(await checked.readAsString())['message'],
@@ -497,7 +500,7 @@ void main() {
       await call(
         'POST',
         '/api/act',
-        body: {'do': 'install', 'entity': 'system:updates'},
+        body: {'do': 'install', 'node': 'system:updates'},
       );
       final platform =
           container.read(launcherPlatformProvider) as FakeLauncherPlatform;

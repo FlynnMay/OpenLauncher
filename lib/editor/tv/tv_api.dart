@@ -412,9 +412,9 @@ class TvApi {
   Future<Object?> feedValue(String id) async =>
       (await _ask('GET', '/api/feed${_id(id)}') as Map)['value'];
 
-  /// Runs [act] on the TV; returns its message.
-  Future<String?> act(Act act) async =>
-      (await _ask('POST', '/api/act', act.toJson()) as Map)['message']
+  /// Runs [step] on the TV; returns its message.
+  Future<String?> step(Step step) async =>
+      (await _ask('POST', '/api/act', step.toJson()) as Map)['message']
           as String?;
 
   /// Has the TV do [edit]; returns the revision it left the document at.

@@ -37,19 +37,16 @@ void main() {
 
   group('an action', () {
     test('can be told to run by anyone unless it says', () {
-      final action = NodeAction.fromJson({'run': 'os://x'})!;
+      final action = Action.fromJson({'do': 'os://x'})!;
       expect(action.access, NodeAccess.public);
-      expect(action.toJson(), {'run': 'os://x'});
+      expect(action.toJson(), {'do': 'os://x'});
     });
 
     test('keeps a level it was given', () {
-      final action = NodeAction.fromJson({
-        'run': 'os://x',
-        'access': 'private',
-      })!;
+      final action = Action.fromJson({'do': 'os://x', 'access': 'private'})!;
       expect(action.access, NodeAccess.private);
       expect(action.toJson()['access'], 'private');
-      expect(action, isNot(NodeAction.fromJson({'run': 'os://x'})));
+      expect(action, isNot(Action.fromJson({'do': 'os://x'})));
     });
   });
 }

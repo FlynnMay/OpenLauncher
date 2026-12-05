@@ -20,7 +20,7 @@ void main() {
 
   bool inTvAdapter(File file) => file.path.startsWith('lib/editor/tv/');
 
-  test('the editor does not use the services that act on the TV', () {
+  test('the editor does not use the services that step on the TV', () {
     expect(filesMatching("package:openlauncher/core/services/"), isEmpty);
   });
 

@@ -159,7 +159,7 @@ void main() {
   });
 
   testWidgets('a list is added to, set and taken from', (tester) async {
-    var acts = <Map<String, Object?>>[];
+    var steps = <Map<String, Object?>>[];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [configStoreProvider.overrideWithValue(MemoryConfigStore())],
@@ -173,12 +173,12 @@ void main() {
                     'Add action',
                     FieldType.list,
                     blank: const {'do': 'set'},
-                    // What an act may add is what the action lets it.
-                    fields: (act) =>
+                    // What a step may add is what the action lets it.
+                    fields: (step) =>
                         argFields(const {'var': [], 'value': [], 'of': []}),
                   ),
-                  records: acts,
-                  onChanged: (next) => setState(() => acts = next),
+                  records: steps,
+                  onChanged: (next) => setState(() => steps = next),
                 ),
               ),
             ),
@@ -189,7 +189,7 @@ void main() {
     expect(find.text('None'), findsOneWidget);
     await tester.tap(find.text('Add action'));
     await tester.pump();
-    expect(acts, [
+    expect(steps, [
       {'do': 'set'},
     ]);
     // What a `set` is told is offered, and typed as what it reads as.
@@ -198,11 +198,11 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'value'), 'true');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
-    expect(acts, [
+    expect(steps, [
       {'do': 'set', 'var': 'open', 'value': true},
     ]);
     await tester.tap(find.byTooltip('Remove'));
     await tester.pump();
-    expect(acts, isEmpty);
+    expect(steps, isEmpty);
   });
 }

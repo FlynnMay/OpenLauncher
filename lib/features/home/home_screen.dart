@@ -237,7 +237,7 @@ class HomeScreen extends ConsumerWidget {
   static bool _hasSettings(Layout layout, List<Node> nodes) {
     final opening = {
       for (final node in nodes)
-        if (node.actions.values.any((action) => action.run == _settings))
+        if (node.actions.values.any((action) => action.operation == _settings))
           node.id,
     };
     return layout.items.any((item) => item.handed.any(opening.contains));

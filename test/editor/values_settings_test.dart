@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
@@ -59,9 +59,9 @@ void main() {
     expect(nodes.single.feed?.inline, containsPair('every', 60));
 
     await name('Add action', 'open');
-    // The first operation there is, with nothing bound: the act says it all.
+    // The first operation there is, with nothing bound: the step says it all.
     expect(nodes.single.actions, const {
-      'open': NodeAction(run: 'os://apps/launch', args: {'package': []}),
+      'open': Action(operation: 'os://apps/launch', args: {'package': []}),
     });
     await tester.enterText(
       find.widgetWithText(TextField, 'package'),
@@ -70,8 +70,8 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(nodes.single.actions, const {
-      'open': NodeAction(
-        run: 'os://apps/launch',
+      'open': Action(
+        operation: 'os://apps/launch',
         bound: {'package': 'com.plexapp'},
       ),
     });

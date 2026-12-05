@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, Step;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
@@ -22,7 +22,7 @@ class _UpdateSettingsState extends ConsumerState<UpdateSettings> with Busy {
     final messenger = ScaffoldMessenger.of(context);
     final said = await ref
         .read(actionRunnerProvider)
-        .run(Act('${Operation.launcher}updates/$verb'));
+        .run(Step('${Operation.launcher}updates/$verb'));
     if (said == null) return;
     messenger.showSnackBar(
       SnackBar(content: Text(said.replaceAll('\n', ': '))),

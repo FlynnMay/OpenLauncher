@@ -9,7 +9,7 @@
   },
   "actions": {
     "open": {
-      "run": "launcher://settings/open",
+      "do": "launcher://settings/open",
       "label": "Open",
       "icon": "material:play_arrow"
     }
