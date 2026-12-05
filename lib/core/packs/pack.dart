@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:openlauncher/core/packs/pack_auth.dart';
 import 'package:openlauncher/core/packs/pack_setting.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 
 /// Content installed as one unit: a `.zip` holding `pack.json`, fonts in
 /// `fonts/`, icon sets in `icons/`, pictures in `images/`, and a folder for

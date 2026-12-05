@@ -14,7 +14,7 @@ import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/tv/auth.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 
 /// A node with one visual module, as the catalogue offers it.

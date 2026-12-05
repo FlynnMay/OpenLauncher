@@ -14,7 +14,6 @@ import 'package:openlauncher/editor/panels/panels.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';

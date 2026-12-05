@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:openlauncher/core/packs/pack.dart';
 import 'package:openlauncher/core/packs/pack_setting.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 
 // ---------------------------------------------------------------------------
 // Public

@@ -10,7 +10,7 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
 
 /// Runs commands on the layout this app holds, one at a time.
 class CommandRunner implements Commands {

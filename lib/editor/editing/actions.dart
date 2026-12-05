@@ -15,11 +15,10 @@ import 'package:openlauncher/editor/editing/history.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher/editor/editing/selection.dart';
 import 'package:openlauncher/editor/tv/tv_api.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
-import 'package:openlauncher_domain/editing/docked_prefabs.dart';
-import 'package:openlauncher_domain/editing/layout_edit.dart';
-import 'package:openlauncher_domain/editing/prefab_edit.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/prefab_edits.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/tree_edits.dart';
 
 /// Where node [id] is in what is being edited: on the screens, or in the open
 /// prefab as the shown variant has it.

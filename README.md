@@ -365,7 +365,7 @@ lib/
                editor
   editor/      the editor: the launcher as a web app, plus editing
 packages/
-  openlauncher_domain/
+  domain/
                pure Dart shared by the TV and the editor: nodes and modules,
                fields, variables and templates, styles, pack file reading, the
                layout rules, and the editing commands (slices) both sides run

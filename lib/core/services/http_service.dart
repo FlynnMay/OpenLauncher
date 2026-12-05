@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher_domain/sources/http_feed.dart';
+import 'package:openlauncher_domain/sources/source.dart';
 
 /// Overridden in tests.
 final httpClientProvider = Provider<http.Client>((ref) {

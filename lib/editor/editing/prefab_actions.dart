@@ -12,9 +12,9 @@ import 'package:openlauncher/editor/controls/dialogs.dart';
 import 'package:openlauncher/editor/editing/actions.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher/editor/editing/selection.dart';
-import 'package:openlauncher_domain/editing/layout_edit.dart';
-import 'package:openlauncher_domain/editing/prefab_edit.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/prefab_edits.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/tree_edits.dart';
 
 /// Marks a prefab or an instance of one wherever it is shown.
 const prefabIcon = Icons.view_in_ar_outlined;

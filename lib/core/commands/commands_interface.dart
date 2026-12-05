@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:openlauncher_domain/commands/commands.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
 
 /// Who runs commands that no editor sent.
 const launcherSession = 'launcher';

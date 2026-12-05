@@ -10,7 +10,7 @@ import 'package:openlauncher/core/packs/icon_set.dart';
 import 'package:openlauncher/core/packs/pack.dart';
 import 'package:openlauncher/core/packs/pack_contents.dart';
 import 'package:openlauncher/core/packs/pack_layout.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';

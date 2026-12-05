@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
-import 'package:openlauncher_domain/values/template.dart';
+import 'package:openlauncher_domain/expressions/template.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 
 /// How a pack signs its requests, from `auth` in its `pack.json`: headers
 /// that may hold secret settings, sent only to the address in [host].

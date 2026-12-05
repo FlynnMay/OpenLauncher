@@ -1,0 +1,24 @@
+import 'package:openlauncher_domain/nodes/address.dart';
+import 'package:openlauncher_domain/nodes/entity_json.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
+import 'package:openlauncher_domain/tree/tree_ids.dart';
+
+/// The most entities a user can make.
+const maxUserNodes = 24;
+
+/// Ids an entity the user makes may not take: the words that start an
+/// address.
+const reservedIds = reservedWords;
+
+/// The user's own nodes from a save. Skips what cannot be read, duplicate
+/// ids, ids that are not plain slugs and [reservedIds].
+List<Node> userNodesFromJson(Object? json) {
+  final used = {...reservedIds};
+  return [
+    if (json is List)
+      for (final one in json.take(maxUserNodes))
+        if (nodeFromEntityJson(one) case final node?
+            when node.id == slugOf(node.id, '') && used.add(node.id))
+          node,
+  ];
+}

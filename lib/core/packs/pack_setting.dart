@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 
 /// One thing a pack asks the user for, from `settings` in its `pack.json`: a
 /// key and the [FieldSpec] saying what is asked.

@@ -5,8 +5,8 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
 
 /// A TV for the editor's tests. It does what it is sent, as the real one does:
 /// a command is done to its layout, and the page is told the new state.

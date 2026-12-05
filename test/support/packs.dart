@@ -16,8 +16,7 @@ import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
-import 'package:openlauncher_domain/editing/docked_prefabs.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
+import 'package:openlauncher_domain/edits/prefab_edits.dart';
 
 /// The launcher's own Material set as `tool/material_pack.dart` wrote it,
 /// with no font loaded.

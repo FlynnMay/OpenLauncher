@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
-import 'package:openlauncher_domain/nodes/field.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 
 /// A form of fields written as a pack writes them.
 class _Form {

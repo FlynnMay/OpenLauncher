@@ -13,8 +13,8 @@ import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher/features/home/picture.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
 
 /// Settings of the selection. With several selected, only shared settings
 /// show and changes apply to all.

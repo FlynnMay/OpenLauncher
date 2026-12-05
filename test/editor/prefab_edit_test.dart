@@ -5,8 +5,8 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
 
 import '../support/packs.dart';
 

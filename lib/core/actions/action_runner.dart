@@ -6,8 +6,8 @@ import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher_domain/actions/act.dart';
+import 'package:openlauncher_domain/expressions/template_fill.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
-import 'package:openlauncher_domain/values/template_fill.dart';
 
 class ImproperAct extends FormatException {
   const ImproperAct(super.message);

@@ -4,8 +4,8 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
 
 /// How it arranges its children, and whether new apps go in it.
 List<Widget> layoutEditor(ModuleEdit edit) => [

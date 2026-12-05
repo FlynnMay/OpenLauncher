@@ -7,7 +7,7 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/visibility_editor.dart';
 import 'package:openlauncher/editor/settings/style_settings.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
 
 List<Field> _optionsOf(Node part) => part.visual?.fields ?? const [];
 

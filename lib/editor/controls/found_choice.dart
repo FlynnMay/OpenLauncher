@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:openlauncher/editor/controls/busy.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
-import 'package:openlauncher_domain/nodes/field.dart';
 
 /// A choice whose options are found by asking: [find] is given what was
 /// typed. What is chosen shows as chips; picking an option adds it, or

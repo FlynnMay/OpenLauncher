@@ -10,7 +10,7 @@ import 'package:yaml/yaml.dart';
 /// Every package of the sweep (#48) and the packages below it that it may use.
 const packageWalls = [
   PackageWall(
-    'packages/openlauncher_domain',
+    'packages/domain',
     'openlauncher_domain',
     uses: {},
     flutterFree: true,

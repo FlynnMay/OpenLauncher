@@ -5,7 +5,7 @@ import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
-import 'package:openlauncher_domain/nodes/field.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 
 /// What [pack] asks the user for. Plain values are saved in the config; a
 /// secret goes to the TV on its own and is never shown again.

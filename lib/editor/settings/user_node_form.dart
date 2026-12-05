@@ -1,7 +1,7 @@
 import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
-import 'package:openlauncher_domain/sources/http_feed.dart';
+import 'package:openlauncher_domain/sources/source.dart';
 
 // Form values of `kind`.
 const _text = 'text', _web = 'http';

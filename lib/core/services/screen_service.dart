@@ -4,8 +4,8 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/services/overlay_service.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
-import 'package:openlauncher_domain/slice/slice.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/slice.dart';
 
 /// Which screen is shown, and the screens there are. Where a screen is named
 /// by `id`, none means the one shown. Each returns a message for the user, or

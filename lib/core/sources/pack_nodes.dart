@@ -5,11 +5,11 @@ import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/sources/pack_settings_of.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
+import 'package:openlauncher_domain/actions/node_action.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/entity_json.dart';
-import 'package:openlauncher_domain/nodes/generator.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
-import 'package:openlauncher_domain/nodes/node_action.dart';
+import 'package:openlauncher_domain/packs/generator.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
 // ---------------------------------------------------------------------------

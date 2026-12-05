@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher/editor/editing/selection.dart';
-import 'package:openlauncher_domain/commands/commands.dart';
+import 'package:openlauncher_domain/edits/commands.dart';
 
 /// What undo puts back in the editor: the selection and the open prefabs. The
 /// change itself is undone by the TV.

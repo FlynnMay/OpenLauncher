@@ -2,7 +2,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
-import 'package:openlauncher_domain/sources/http_feed.dart';
+import 'package:openlauncher_domain/sources/source.dart';
 
 // ---------------------------------------------------------------------------
 // Public

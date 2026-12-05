@@ -4,7 +4,6 @@ import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
 /// A component's variables, generated from [variableOptions].

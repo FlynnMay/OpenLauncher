@@ -1,7 +1,6 @@
-export 'package:openlauncher_domain/editing/docked_prefabs.dart';
-export 'package:openlauncher_domain/editing/layout_edit.dart';
-export 'package:openlauncher_domain/editing/module_edit.dart';
-export 'package:openlauncher_domain/editing/prefab_edit.dart';
+export 'package:openlauncher_domain/edits/module_edits.dart';
+export 'package:openlauncher_domain/edits/prefab_edits.dart';
+export 'package:openlauncher_domain/edits/tree_edits.dart';
 
 export 'actions.dart';
 export 'dragging.dart';

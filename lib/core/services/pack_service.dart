@@ -2,10 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/source_request.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
-import 'package:openlauncher_domain/fields/field_spec.dart';
-import 'package:openlauncher_domain/nodes/field.dart';
+import 'package:openlauncher_domain/expressions/template.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/sources/source.dart';
-import 'package:openlauncher_domain/values/template.dart';
 
 /// Installed packs, as the user's config sees them.
 class PackService {

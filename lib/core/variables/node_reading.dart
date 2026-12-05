@@ -3,8 +3,8 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/node_data.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/scope.dart';
-import 'package:openlauncher_domain/layout/layout.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
+import 'package:openlauncher_domain/tree/tree.dart';
 
 // ---------------------------------------------------------------------------
 // Public

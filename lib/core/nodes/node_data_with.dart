@@ -6,7 +6,7 @@ import 'package:openlauncher/core/packs/pack_contents.dart';
 import 'package:openlauncher/core/sources/asked_source_id.dart';
 import 'package:openlauncher/core/sources/pack_settings_of.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
-import 'package:openlauncher_domain/nodes/generator.dart';
+import 'package:openlauncher_domain/packs/generator.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
 // ---------------------------------------------------------------------------

@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
-import 'package:openlauncher_domain/layout/layout.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/tree/tree.dart';
 
 /// [layout] with missing entities dropped and unplaced auto-placed ones in
 /// the inbox, as instances of their prefabs.

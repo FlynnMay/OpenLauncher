@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:openlauncher/editor/controls/busy.dart';
 import 'package:openlauncher/editor/controls/dialogs.dart';
-import 'package:openlauncher_domain/nodes/field.dart';
+import 'package:openlauncher_domain/fields/field.dart';
 
 /// Any field kept apart and never shown again. It only says whether it is
 /// set: a hidden box for text and numbers, or its own control for anything

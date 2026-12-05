@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
-import 'package:openlauncher_domain/sources/http_feed.dart';
+import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/sources/source.dart';
-import 'package:openlauncher_domain/values/template.dart';
 
 /// Said when a pack's source cannot be fetched yet, and why.
 class SourceNotReady implements Exception {
