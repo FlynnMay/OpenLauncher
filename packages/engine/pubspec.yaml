@@ -1,0 +1,11 @@
+name: openlauncher_engine
+description: Runs nodes, packs and areas on every client, without knowing the device or where its host is.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter

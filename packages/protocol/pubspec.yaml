@@ -1,0 +1,7 @@
+name: openlauncher_protocol
+description: The messages a link carries between a host and its clients. Plain Dart, no Flutter.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace

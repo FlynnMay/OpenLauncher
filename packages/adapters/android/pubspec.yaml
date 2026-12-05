@@ -1,0 +1,11 @@
+name: openlauncher_adapters_android
+description: Android capabilities, through the Pigeon bridge.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter

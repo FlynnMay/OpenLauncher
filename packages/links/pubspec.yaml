@@ -1,0 +1,11 @@
+name: openlauncher_links
+description: "How a client reaches its host: in the same app, or over the network."
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter

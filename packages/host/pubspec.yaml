@@ -1,0 +1,7 @@
+name: openlauncher_host
+description: Keeps the Save, packs and secrets, takes every edit and tells each client. Plain Dart, no Flutter.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace

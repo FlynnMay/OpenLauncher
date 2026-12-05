@@ -1,0 +1,7 @@
+name: openlauncher_adapters_fake
+description: Fake capabilities for tests and the desktop.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace

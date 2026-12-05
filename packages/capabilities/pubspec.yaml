@@ -1,0 +1,7 @@
+name: openlauncher_capabilities
+description: What a device may offer, written as interfaces.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
