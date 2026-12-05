@@ -129,15 +129,15 @@ void main() {
     }
 
     test('makes the apps, as the launcher always has', () async {
-      final entities = await container().read(entitiesProvider.future);
+      final entities = await container().read(nodesProvider.future);
       final app = entities.byId(appId('a.b'))!;
       expect(app.category, appCategory);
-      expect(app.label, 'AB');
-      expect(app.placed, isTrue);
+      expect(app.name, 'AB');
+      expect(app.inbox, isTrue);
       expect(app.data, {
         'package': 'a.b',
-        Entity.icon: '/a.png',
-        Entity.shape: Entity.banner,
+        NodePicture.icon: '/a.png',
+        NodePicture.shape: NodePicture.banner,
       });
       expect(app.actions.keys, ['open', 'info', 'uninstall']);
       expect(
@@ -148,28 +148,28 @@ void main() {
               'package': '{{self.package}}',
             }),
       );
-      expect(entities.byId(appId('c.d'))!.data[Entity.shape], 'icon');
+      expect(entities.byId(appId('c.d'))!.data[NodePicture.shape], 'icon');
       expect(
-        entities.byId(appId('e.f'))!.data.containsKey(Entity.icon),
+        entities.byId(appId('e.f'))!.data.containsKey(NodePicture.icon),
         isFalse,
       );
     });
 
     test('makes the inputs, numbered, with a picture of each kind', () async {
       final c = container();
-      final entities = await c.read(entitiesProvider.future);
+      final entities = await c.read(nodesProvider.future);
       final hdmi = entities.byId(inputId('hw2'))!;
       expect(hdmi.category, inputCategory);
       expect(hdmi.data['input'], 'hw2');
       expect(hdmi.data['number'], '2');
-      expect(hdmi.data[Entity.shape], Entity.lineArt);
+      expect(hdmi.data[NodePicture.shape], NodePicture.lineArt);
       expect(
-        File(hdmi.data[Entity.icon]! as String).readAsStringSync(),
+        File(hdmi.data[NodePicture.icon]! as String).readAsStringSync(),
         File('packs/system/images/input-hdmi.svg').readAsStringSync(),
       );
       final tuner = entities.byId(inputId('tuner'))!;
       expect(tuner.data.containsKey('number'), isFalse);
-      expect(tuner.data[Entity.icon], endsWith('input-tuner.svg'));
+      expect(tuner.data[NodePicture.icon], endsWith('input-tuner.svg'));
 
       await c
           .read(actionRunnerProvider)
@@ -488,7 +488,7 @@ void main() {
 
     test('a built-in pack makes entities from the device', () async {
       final c = container({'sys': system});
-      final entities = await c.read(entitiesProvider.future);
+      final entities = await c.read(nodesProvider.future);
       // Its names given its own id.
       final app = entities.byId('sys:app/a.b')!;
       expect(app.data, {'package': 'a.b', 'icon': '/a.png', 'shape': 'banner'});
@@ -507,12 +507,9 @@ void main() {
 
     test('a watched source is read again when the device says', () async {
       final c = container({'sys': system});
-      final held = c.listen(entitiesProvider, (_, _) {});
+      final held = c.listen(nodesProvider, (_, _) {});
       addTearDown(held.close);
-      expect(
-        (await c.read(entitiesProvider.future)).byId('sys:app/c.d'),
-        isNull,
-      );
+      expect((await c.read(nodesProvider.future)).byId('sys:app/c.d'), isNull);
 
       platform.apps = [
         ...platform.apps,
@@ -521,7 +518,7 @@ void main() {
       platform.notifyAppsChanged();
       await pumpEventQueue();
       expect(
-        (await c.read(entitiesProvider.future)).byId('sys:app/c.d'),
+        (await c.read(nodesProvider.future)).byId('sys:app/c.d'),
         isNotNull,
       );
     });
@@ -546,14 +543,14 @@ void main() {
           }),
         ),
       );
-      final lounge = (await c.read(entitiesProvider.future)).byId('ha:lounge')!;
+      final lounge = (await c.read(nodesProvider.future)).byId('ha:lounge')!;
       expect(lounge.feed?.at(lounge.id)?.id, 'ha:time');
-      final held = c.listen(entityDataProvider('ha:lounge'), (_, _) {});
+      final held = c.listen(nodeDataProvider('ha:lounge'), (_, _) {});
       addTearDown(held.close);
       await pumpEventQueue();
       expect(held.read(), containsPair('time', isA<String>()));
       // Sent and saved as it was written.
-      expect(lounge.toJson()['feed'], 'time');
+      expect(entityJsonOf(lounge)['feed'], 'time');
     });
 
     test('a pack file may be JSONC, a .json one may not', () async {
@@ -735,8 +732,8 @@ void main() {
           }),
         ),
       );
-      final lounge = (await c.read(entitiesProvider.future)).byId('ha:lounge')!;
-      expect(lounge.label, 'Lounge');
+      final lounge = (await c.read(nodesProvider.future)).byId('ha:lounge')!;
+      expect(lounge.name, 'Lounge');
       final prefabs = c.read(prefabsProvider);
       expect(cardFor(prefabs, lounge.category)?.id, 'ha:tile');
       final tile = prefabs['ha:tile']!.root;

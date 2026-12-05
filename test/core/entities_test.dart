@@ -21,7 +21,7 @@ Node _entity(String name, {String? icon}) => thing(
   label: name,
   data: {
     'package': name,
-    if (icon != null) ...{Entity.icon: icon, Entity.shape: 'icon'},
+    if (icon != null) ...{NodePicture.icon: icon, NodePicture.shape: 'icon'},
   },
 );
 
@@ -71,8 +71,8 @@ void main() {
       final entities = arrangeNodes([
         _node('Plex', icon: '/auto.png'),
       ], LauncherConfig(iconOverrides: {'system:app/Plex': '/custom.png'}));
-      expect(entities.single.data[Entity.icon], '/custom.png');
-      expect(entities.single.data[Entity.shape], Entity.banner);
+      expect(entities.single.data[NodePicture.icon], '/custom.png');
+      expect(entities.single.data[NodePicture.shape], NodePicture.banner);
     });
 
     test('an entity can show the picture of another', () {
@@ -89,18 +89,20 @@ void main() {
         ),
       );
       final shim = entities.firstWhere((c) => c.id == 'system:app/Shim');
-      expect(shim.data[Entity.icon], '/custom.png');
-      expect(shim.data[Entity.shape], Entity.banner);
+      expect(shim.data[NodePicture.icon], '/custom.png');
+      expect(shim.data[NodePicture.shape], NodePicture.banner);
       expect(shim.name, 'Shim');
       expect(
-        entities.firstWhere((c) => c.id == 'system:app/Plex').data[Entity.icon],
+        entities
+            .firstWhere((c) => c.id == 'system:app/Plex')
+            .data[NodePicture.icon],
         '/shim.png',
       );
 
       final alone = arrangeNodes([
         _node('Shim', icon: '/shim.png'),
       ], LauncherConfig(iconSources: {'system:app/Shim': 'system:app/Gone'}));
-      expect(alone.single.data[Entity.icon], '/shim.png');
+      expect(alone.single.data[NodePicture.icon], '/shim.png');
     });
 
     test('a custom name replaces the label and decides the order', () {
@@ -140,8 +142,8 @@ void main() {
 
     /// The apps and inputs on the home screen, in order. The launcher's
     /// own Settings entity is there too, after them.
-    Future<List<Entity>> entities() async {
-      final all = await container.read(entitiesProvider.future);
+    Future<List<Node>> entities() async {
+      final all = await container.read(nodesProvider.future);
       return [
         for (final item in (await container.read(
           layoutViewProvider.future,
@@ -230,7 +232,7 @@ void main() {
         final actions = container.read(actionRunnerProvider);
         final [input, app, _] = await entities();
         // As when the menu is opened for it: its `source` is set.
-        Future<List<String>> offered(Entity entity) async {
+        Future<List<String>> offered(Node entity) async {
           final view = await container.read(layoutViewProvider.future);
           container
               .read(runtimeVarsProvider.notifier)
@@ -398,7 +400,7 @@ void main() {
 
     test('is its own to define, by the names actions go by', () async {
       final c = container(const []);
-      final all = await c.read(entitiesProvider.future);
+      final all = await c.read(nodesProvider.future);
       final app = all.byId('system:app/a')!,
           input = all.byId('system:input/x')!;
       expect(app.actions.keys, ['open', 'info', 'uninstall']);
@@ -690,7 +692,7 @@ void main() {
         ],
       );
       addTearDown(c.dispose);
-      final all = await c.read(entitiesProvider.future);
+      final all = await c.read(nodesProvider.future);
       // Listed after what the launcher has, and placed like any.
       expect(all.last.id, 'desk');
       final view = await c.read(layoutViewProvider.future);
@@ -701,7 +703,7 @@ void main() {
       // What it holds is read like anything else's.
       final read = c.listen(templateProvider('{{desk}}'), (_, _) {});
       addTearDown(read.close);
-      expect(c.read(entityDataProvider('desk')), {
+      expect(c.read(nodeDataProvider('desk')), {
         'text': 'Desk',
         'id': 'desk',
         'label': 'Desk',
@@ -739,16 +741,16 @@ void main() {
     }
 
     Future<Map<Object?, Object?>> data(ProviderContainer c, String id) async {
-      final held = c.listen(entityDataProvider(id), (_, _) {});
+      final held = c.listen(nodeDataProvider(id), (_, _) {});
       addTearDown(held.close);
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       await pumpEventQueue();
-      return c.read(entityDataProvider(id))! as Map;
+      return c.read(nodeDataProvider(id))! as Map;
     }
 
     test('the launcher has its own, which are not put on the screen', () async {
       final c = container();
-      final all = await c.read(entitiesProvider.future);
+      final all = await c.read(nodesProvider.future);
       // The System pack's, the rest in the order its files are.
       expect(all.map((entity) => entity.id), [
         'system:app/a',
@@ -797,7 +799,7 @@ void main() {
         ('Song', 'Player', 'Song'),
       );
       // Its commands are actions it presents, and no other entity's.
-      final all = await c.read(entitiesProvider.future);
+      final all = await c.read(nodesProvider.future);
       final player = all.firstWhere((entity) => entity.id == 'system:media');
       final app = all.first;
       final actions = c.read(actionRunnerProvider);

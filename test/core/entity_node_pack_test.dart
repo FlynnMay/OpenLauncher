@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher_domain/entities/entity.dart';
-import 'package:openlauncher_domain/entities/entity_node.dart';
+import 'package:openlauncher_domain/entities/entities.dart';
 
 void main() {
   // Every entity the System pack writes, and the entities its generators
@@ -29,11 +28,33 @@ void main() {
   test('a node writes back the entity JSON it was read from', () {
     for (final json in written()) {
       final node = nodeFromEntityJson(json)!;
-      expect(
-        entityJsonOf(node),
-        Entity.fromJson(json)!.toJson(),
-        reason: '${json['id']}',
-      );
+      expect(entityJsonOf(node), _filledIn(json), reason: '${json['id']}');
     }
   });
+}
+
+/// [json] with what a reader fills in for what it leaves out, and without
+/// what it writes only when set.
+Map<String, Object?> _filledIn(Map<String, Object?> json) {
+  String? nonEmpty(Object? value) =>
+      value is String && value.isNotEmpty ? value : null;
+  final id = json['id']! as String;
+  final label = nonEmpty(json['label']) ?? id;
+  final name = nonEmpty(json['name']) ?? label;
+  final data = json['data'] as Map<String, Object?>? ?? const {};
+  final actions = json['actions'] as Map<String, Object?>? ?? const {};
+  return {
+    'id': id,
+    'category': nonEmpty(json['category']) ?? userCategory,
+    'label': label,
+    if (name != label) 'name': name,
+    if (data.isNotEmpty) 'data': data,
+    'feed': ?Feed.fromJson(json['feed'])?.toJson(),
+    if (actions.isNotEmpty)
+      'actions': {
+        for (final MapEntry(:key, :value) in actions.entries)
+          key: EntityAction.fromJson(value)!.toJson(),
+      },
+    if (json['placed'] == true) 'placed': true,
+  };
 }

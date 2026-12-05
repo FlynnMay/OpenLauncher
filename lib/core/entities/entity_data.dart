@@ -1,40 +1,42 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/entities/entities_provider.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
-import 'package:openlauncher_domain/entities/entity.dart';
+import 'package:openlauncher_domain/entities/entity_node.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
 
-/// What `{{<id>...}}` reads for an entity: its label, id, category and
-/// [Entity.data], with what its feed reads on top. Null if unknown.
-final entityDataProvider = Provider.autoDispose.family<Object?, String>((
+/// What `{{<id>...}}` reads for a registry node: its label, id, category
+/// and static values, with what its feed reads on top. Null if unknown.
+final nodeDataProvider = Provider.autoDispose.family<Object?, String>((
   ref,
   id,
 ) {
-  final entity = ref.watch(
-    entitiesProvider.select((entities) => entities.value?.byId(id)),
+  final node = ref.watch(
+    nodesProvider.select((nodes) => nodes.value?.byId(id)),
   );
-  if (entity == null) return null;
-  final own = switch (entity.feed?.at(entity.id)) {
+  if (node == null) return null;
+  final own = switch (node.feed?.at(node.id)) {
     null => null,
     final at => ref.watch(sourceValueProvider(at)).value,
   };
-  return entityDataFrom(entity, own);
+  return nodeDataFrom(node, own);
 });
 
-/// What `{{<id>...}}` reads for [entity] whose feed answered [own].
-Object? entityDataFrom(Entity entity, Object? own) => switch (own) {
+/// What `{{<id>...}}` reads for [node] whose feed answered [own].
+Object? nodeDataFrom(Node node, Object? own) => switch (own) {
   null => {
-    'text': entity.label,
-    'id': entity.id,
-    'label': entity.label,
-    'category': entity.category,
-    ...entity.data,
+    'text': node.name,
+    'id': node.id,
+    'label': node.name,
+    'category': node.category,
+    ...node.data,
   },
   final Map<Object?, Object?> parts => {
-    'text': entity.label,
-    'id': entity.id,
-    'label': entity.label,
-    'category': entity.category,
-    ...entity.data,
+    'text': node.name,
+    'id': node.id,
+    'label': node.name,
+    'category': node.category,
+    ...node.data,
     ...parts,
   },
   // A user value can be any JSON.

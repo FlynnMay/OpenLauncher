@@ -6,7 +6,6 @@ import 'package:openlauncher/core/packs/pack_contents.dart';
 import 'package:openlauncher/core/sources/asked_source_id.dart';
 import 'package:openlauncher/core/sources/pack_settings_of.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
-import 'package:openlauncher_domain/entities/entity_node.dart';
 import 'package:openlauncher_domain/entities/generator.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
@@ -47,13 +46,7 @@ final entityDataWithProvider = Provider.autoDispose.family<Object?, EntityWith>(
         source: asked.request,
       )),
     );
-    return _dataOfMadeEntity(
-      generator,
-      rows.value,
-      plain,
-      asked.params,
-      call.id,
-    );
+    return _dataOfMadeNode(generator, rows.value, plain, asked.params, call.id);
   },
 );
 
@@ -90,7 +83,7 @@ String _fetchIdOf(
     ? '$pack:$source'
     : AskedSourceId(pack, source, asked.params).text;
 
-Object? _dataOfMadeEntity(
+Object? _dataOfMadeNode(
   Generator generator,
   List<Object?>? rows,
   Map<String, Object?> settings,
@@ -100,5 +93,5 @@ Object? _dataOfMadeEntity(
   if (rows == null) return null;
   final made = generator.nodesFrom(rows, settings: settings, params: params);
   final node = made.where((one) => one.id == id).firstOrNull;
-  return node == null ? null : entityDataFrom(entityOfNode(node), null);
+  return node == null ? null : nodeDataFrom(node, null);
 }

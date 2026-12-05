@@ -18,7 +18,7 @@ final nodeValueProvider = Provider.autoDispose
     .family<Object?, ({String root, String? reader})>((ref, ask) {
       final path = NodePath.parse(ask.root);
       if (path.isWholeId) {
-        return ref.watch(entityDataProvider(ask.root)) ??
+        return ref.watch(nodeDataProvider(ask.root)) ??
             ref.watch(componentDataProvider(ask.root));
       }
       final layout = ref.watch(
@@ -72,7 +72,7 @@ class _NodeReading {
   }
 
   Object? _entityOrNothing(NodePath path) => path.module == null
-      ? _watch(entityDataProvider(path.idOf(path.segments.length)))
+      ? _watch(nodeDataProvider(path.idOf(path.segments.length)))
       : null;
 
   Node? _followed(Node start, List<String> children) {

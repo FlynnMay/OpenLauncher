@@ -32,11 +32,11 @@ class EntityRoutes implements ApiRoutes {
   Future<Response> _entityPicture(Request request) async {
     final entity = await _existingEntity(request);
     if (entity == null) return errorResponse(404, 'Unknown entity');
-    final path = entity.data[Entity.icon] as String?;
+    final path = entity.data[NodePicture.icon] as String?;
     // Line art may be SVG markup rather than a file.
     if (path != null &&
         path.startsWith('<') &&
-        entity.data[Entity.shape] == Entity.lineArt) {
+        entity.data[NodePicture.shape] == NodePicture.lineArt) {
       return svgResponse(path);
     }
     return serveImmutableFile(request, path, 'No icon');

@@ -188,7 +188,7 @@ void main() {
 
   /// The ids of the entities on the TV's home screen, in order.
   Future<List<String>> onTv() async {
-    final all = await container.read(entitiesProvider.future);
+    final all = await container.read(nodesProvider.future);
     return [
       for (final item in (await container.read(
         layoutViewProvider.future,

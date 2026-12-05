@@ -135,17 +135,20 @@ Node userEntityFromForm(
 }) {
   final kind = _kind(one);
   final name = '${one['name'] ?? ''}'.trim();
-  return nodeOfEntity(
-    Entity(
-      id: '${one['id']}',
-      category: was?.category ?? userCategory,
-      label: name.isEmpty ? '${one['id']}' : name,
-      data: {
+  final label = name.isEmpty ? '${one['id']}' : name;
+  return Node(
+        id: '${one['id']}',
+        name: label,
+        category: was?.category ?? userCategory,
+        inbox: was?.inbox ?? false,
+      )
+      .withData({
         for (final MapEntry(:key, :value) in (was?.data ?? const {}).entries)
           if (key != _text) key: value,
         if (kind == _text) _text: '${one['text'] ?? ''}',
-      },
-      feed: switch (kind) {
+        deviceNameKey: label,
+      })
+      .withFeed(switch (kind) {
         _text => null,
         _web => Feed.inline({
           'url': '${one['url'] ?? ''}',
@@ -158,11 +161,8 @@ Node userEntityFromForm(
           },
         }),
         _ => was?.feed,
-      },
-      actions: _actionsFromForm(one['actions'], operations),
-      placed: was?.inbox ?? false,
-    ),
-  );
+      })
+      .withActions(_actionsFromForm(one['actions'], operations));
 }
 
 Map<String, EntityAction> _actionsFromForm(

@@ -593,14 +593,14 @@ void main() {
             },
           ),
         );
-        final held = c.listen(entitiesProvider, (_, _) {});
+        final held = c.listen(nodesProvider, (_, _) {});
         addTearDown(held.close);
         expect(await reads(c, '{{system:weather.location}}'), 'Perth');
         await c.read(configProvider.notifier).patch({
           'packSettings': {'system': <String, Object?>{}},
         });
         final entities = await c
-            .read(entitiesProvider.future)
+            .read(nodesProvider.future)
             .timeout(const Duration(seconds: 5));
         expect(
           entities.where((entity) => entity.id == 'system:weather'),
@@ -637,7 +637,7 @@ void main() {
             feed.address.queryParameters['latitude'],
       ];
       // The setting's own location is fetched for the weather entity.
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       await pumpEventQueue();
       expect(latitudes(), ['-31.95']);
       await ask({'location': broome});
@@ -653,11 +653,11 @@ void main() {
       answerAfter = const Duration(milliseconds: 300);
       addTearDown(() => answerAfter = Duration.zero);
       final c = container(LauncherConfig());
-      final held = c.listen(entitiesProvider, (_, _) {});
+      final held = c.listen(nodesProvider, (_, _) {});
       addTearDown(held.close);
-      final card = c.listen(entityDataProvider('system:weather'), (_, _) {});
+      final card = c.listen(nodeDataProvider('system:weather'), (_, _) {});
       addTearDown(card.close);
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       await c.read(configProvider.notifier).patch({
         'packSettings': {
           'system': {
@@ -670,7 +670,7 @@ void main() {
         },
       });
       final entities = await c
-          .read(entitiesProvider.future)
+          .read(nodesProvider.future)
           .timeout(const Duration(seconds: 5));
       expect(
         entities.where((entity) => entity.id == 'system:weather'),

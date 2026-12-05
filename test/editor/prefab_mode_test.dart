@@ -435,7 +435,7 @@ void main() {
     var own = const <String, Variable>{};
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [entitiesProvider.overrideWith((ref) async => const [])],
+        overrides: [nodesProvider.overrideWith((ref) async => const [])],
         child: MaterialApp(
           home: Scaffold(
             body: StatefulBuilder(
@@ -479,7 +479,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          entitiesProvider.overrideWith((ref) async => const []),
+          nodesProvider.overrideWith((ref) async => const []),
           premadeFieldsProvider.overrideWithValue({
             'system:location': location,
           }),

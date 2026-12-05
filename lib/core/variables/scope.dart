@@ -111,7 +111,7 @@ Scope scopeOf(
       final String text
           when text.isNotEmpty && variable.type == VarType.entity =>
         _entityGiven(watch, text, variable.args, own) ??
-            watch(entityDataProvider(text)) ??
+            watch(nodeDataProvider(text)) ??
             watch(componentDataProvider(text)) ??
             // One asked with arguments is not the id it was asked by.
             (variable.args.isEmpty ? raw : null),

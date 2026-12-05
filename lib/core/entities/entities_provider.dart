@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/entities/entity_generators.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher_domain/entities/entity.dart';
 import 'package:openlauncher_domain/entities/entity_node.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
@@ -23,15 +21,6 @@ final nodesProvider = FutureProvider<List<Node>>((ref) async {
     order: Pack.categoriesOf(await packs).keys,
   );
 });
-
-// The registry as entities, for what has not yet moved to nodes. This goes
-// with `Entity`, in the last step of the node merge.
-final entitiesProvider = FutureProvider<List<Entity>>(
-  (ref) async => [
-    for (final node in await ref.watch(nodesProvider.future))
-      entityOfNode(node),
-  ],
-);
 
 List<Node> _firstWithEachId(List<List<Node>> generated) {
   final known = <String>{};
@@ -66,8 +55,8 @@ Map<String, Node> _withCustomPictures(
       null => node,
       // Custom art is treated as full-frame.
       final path => node.withData({
-        Entity.icon: path,
-        Entity.shape: Entity.banner,
+        NodePicture.icon: path,
+        NodePicture.shape: NodePicture.banner,
       }),
     },
 };
@@ -85,8 +74,8 @@ Node _withBorrowedPicture(
   LauncherConfig config,
 ) => switch (pictured[config.iconSources[node.id]]) {
   final source? => node.withData({
-    Entity.icon: source.data[Entity.icon],
-    Entity.shape: source.data[Entity.shape],
+    NodePicture.icon: source.data[NodePicture.icon],
+    NodePicture.shape: source.data[NodePicture.shape],
   }),
   null => node,
 };
@@ -109,25 +98,6 @@ void _sortByCategoryThenName(
     }
     return a.name.toLowerCase().compareTo(b.name.toLowerCase());
   });
-}
-
-/// The entities without their values: what the screen is laid out from. The
-/// same list while only values change, so a light's state changing does not
-/// lay the whole screen out again.
-final entityShapesProvider = AsyncNotifierProvider<EntityShapes, List<Entity>>(
-  EntityShapes.new,
-);
-
-class EntityShapes extends AsyncNotifier<List<Entity>> {
-  @override
-  Future<List<Entity>> build() async {
-    final shapes = [
-      for (final entity in await ref.watch(entitiesProvider.future))
-        entity.copyWith(data: const {}),
-    ];
-    final before = state.value;
-    return before != null && listEquals(before, shapes) ? before : shapes;
-  }
 }
 
 /// The nodes without their values, for what only needs what they can do.

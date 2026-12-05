@@ -154,7 +154,7 @@ void main() {
         },
       );
       final c = container(layout([item]));
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       final held = c.listen(componentDataProvider('box'), (_, _) {});
       addTearDown(held.close);
       final scope = scopeOf(c.read, 'box', item.vars, const {'outer': 1});
@@ -209,7 +209,7 @@ void main() {
         vars: const {'on': Variable(false, access: NodeAccess.public)},
       );
       final c = container(layout([item]));
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       final seen = <String>[];
       final held = c.listen(
         templateProvider("{{lamp.on == true ? 'lit' : 'dark'}}"),
@@ -293,7 +293,7 @@ void main() {
                   height: 80,
                   child: Consumer(
                     builder: (context, ref, _) => switch (ref
-                        .watch(entitiesProvider)
+                        .watch(nodesProvider)
                         .value
                         ?.where((entity) => entity.id == 'system:media')
                         .firstOrNull) {
@@ -538,7 +538,7 @@ void main() {
                     height: 80,
                     child: Consumer(
                       builder: (context, ref, _) => switch (ref
-                          .watch(entitiesProvider)
+                          .watch(nodesProvider)
                           .value
                           ?.where((entity) => entity.id == 'system:media')
                           .firstOrNull) {
@@ -602,7 +602,7 @@ void main() {
           ],
         ),
       );
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       final held = [
         for (final id in ['main', 'games'])
           c.listen(componentDataProvider(id), (_, _) {}),

@@ -17,7 +17,7 @@ class EntityArt extends StatelessWidget {
 
   /// Whether [entity] is line art.
   static bool isBare(Node entity) =>
-      entity.data[Entity.shape] == Entity.lineArt;
+      entity.data[NodePicture.shape] == NodePicture.lineArt;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +33,10 @@ class EntityArt extends StatelessWidget {
         ),
       ),
     );
-    final path = entity.data[Entity.icon];
+    final path = entity.data[NodePicture.icon];
     if (path is! String) return fallback;
     if (isBare(entity)) return svgPicture(path);
-    final wide = entity.data[Entity.shape] == Entity.banner;
+    final wide = entity.data[NodePicture.shape] == NodePicture.banner;
     final image = Image(
       image: pictureAt(path),
       fit: wide ? BoxFit.cover : BoxFit.contain,

@@ -267,11 +267,11 @@ class TvApi {
 
   Future<Node> _node(Map<Object?, Object?> json) async {
     final node = nodeFromEntityJson(json)!;
-    final icon = node.data[Entity.icon];
+    final icon = node.data[NodePicture.icon];
     if (icon is! String) return node;
     // The icon arrives as a URL; line art is fetched as markup.
     return node.withData({
-      Entity.icon: node.data[Entity.shape] == Entity.lineArt
+      NodePicture.icon: node.data[NodePicture.shape] == NodePicture.lineArt
           ? await _drawings.putIfAbsent(
               icon,
               () async => (await _client.get(_at(icon))).body,

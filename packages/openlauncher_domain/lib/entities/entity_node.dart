@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/entities/entity.dart';
+import 'package:openlauncher_domain/entities/entity_action.dart';
 import 'package:openlauncher_domain/modules/logic/actions_module.dart';
 import 'package:openlauncher_domain/modules/logic/feed_module.dart';
 import 'package:openlauncher_domain/modules/logic/variables_module.dart';
@@ -12,6 +12,21 @@ import 'package:openlauncher_domain/variables/variable.dart';
 
 /// The key of the variable holding the device's own name.
 const deviceNameKey = 'name';
+
+/// The category of a node the user made, unless it says another.
+const userCategory = 'value';
+
+/// The keys of a node's picture in its data, and the shapes it can take.
+abstract final class NodePicture {
+  /// A file path or SVG markup.
+  static const icon = 'icon';
+
+  static const shape = 'shape';
+
+  /// Values of [shape]: full frame artwork, or line art with no frame.
+  /// Anything else is a padded icon.
+  static const banner = 'banner', lineArt = 'line';
+}
 
 /// What a node that stands for a thing holds. Its static values are public
 /// variables, the device's own name apart.
@@ -59,48 +74,55 @@ bool sameNodes(List<Node> a, List<Node> b) =>
         [for (var i = 0; i < b.length; i++) b[i].toJson()].toString();
 
 /// A node from entity JSON; null unless it has an id.
-Node? nodeFromEntityJson(Object? json) => switch (Entity.fromJson(json)) {
-  final entity? => nodeOfEntity(entity),
-  null => null,
-};
+Node? nodeFromEntityJson(Object? json) {
+  if (json case {'id': final String id} when id.isNotEmpty) {
+    final label = _nonEmpty(json['label']) ?? id;
+    final data = <String, Object?>{
+      if (json['data'] case final Map<Object?, Object?> data)
+        for (final MapEntry(:key, :value) in data.entries)
+          if (key is String) key: value,
+    };
+    return Node(
+          id: id,
+          name: label,
+          category: _nonEmpty(json['category']) ?? userCategory,
+          inbox: json['placed'] == true,
+        )
+        .withData({
+          ...data,
+          deviceNameKey:
+              data[deviceNameKey] ?? _nonEmpty(json['name']) ?? label,
+        })
+        .withFeed(Feed.fromJson(json['feed']))
+        .withActions({
+          if (json['actions'] case final Map<Object?, Object?> actions)
+            for (final MapEntry(:key, :value) in actions.entries)
+              if (key is String && key.isNotEmpty)
+                key: ?EntityAction.fromJson(value),
+        });
+  }
+  return null;
+}
 
 /// The entity JSON of [node].
-Map<String, Object?> entityJsonOf(Node node) => entityOfNode(node).toJson();
+Map<String, Object?> entityJsonOf(Node node) => {
+  'id': node.id,
+  'category': node.category,
+  'label': node.name,
+  if (node.deviceName != node.name) 'name': node.deviceName,
+  if (node.data case final data when data.isNotEmpty) 'data': data,
+  'feed': ?node.feed?.toJson(),
+  if (node.actions case final actions when actions.isNotEmpty)
+    'actions': {
+      for (final MapEntry(key: name, value: action) in actions.entries)
+        name: action.toJson(),
+    },
+  if (node.inbox) 'placed': true,
+};
 
 // ---------------------------------------------------------------------------
-// Temporary
+// Private
 // ---------------------------------------------------------------------------
 
-// Until `Entity` is deleted (the last step of the node merge), the entity
-// list is made of nodes and handed on as entities. Nothing new should use
-// these two.
-
-/// [entity] as a node.
-Node nodeOfEntity(Entity entity) =>
-    Node(
-          id: entity.id,
-          name: entity.label,
-          category: entity.category,
-          inbox: entity.placed,
-        )
-        .withVars({
-          for (final MapEntry(:key, :value) in {
-            ...entity.data,
-            deviceNameKey: entity.data[deviceNameKey] ?? entity.name,
-          }.entries)
-            key: Variable(value, access: NodeAccess.public),
-        })
-        .withFeed(entity.feed)
-        .withActions(entity.actions);
-
-/// [node] as an entity.
-Entity entityOfNode(Node node) => Entity(
-  id: node.id,
-  category: node.category,
-  label: node.name,
-  name: node.deviceName,
-  data: node.data,
-  feed: node.feed,
-  actions: node.actions,
-  placed: node.inbox,
-);
+String? _nonEmpty(Object? value) =>
+    value is String && value.isNotEmpty ? value : null;

@@ -1,4 +1,3 @@
-import 'package:openlauncher_domain/entities/entity.dart';
 import 'package:openlauncher_domain/entities/entity_node.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
@@ -70,18 +69,29 @@ void main() {
       for (final json in [
         app,
         {...app, 'feed': 'launcher://clock'},
-        {'id': 'x', 'label': 'Lamp'},
         {
           'id': 'y',
+          'category': 'value',
+          'label': 'y',
           'feed': {'url': 'https://x.test'},
           'data': {'text': 'hi'},
         },
       ]) {
-        expect(
-          entityJsonOf(nodeFromEntityJson(json)!),
-          Entity.fromJson(json)!.toJson(),
-        );
+        expect(entityJsonOf(nodeFromEntityJson(json)!), json);
       }
+    });
+
+    test('writes what it filled in for what the JSON left out', () {
+      expect(entityJsonOf(nodeFromEntityJson({'id': 'x', 'name': ''})!), {
+        'id': 'x',
+        'category': userCategory,
+        'label': 'x',
+      });
+      expect(entityJsonOf(nodeFromEntityJson({'id': 'x', 'label': 'Lamp'})!), {
+        'id': 'x',
+        'category': userCategory,
+        'label': 'Lamp',
+      });
     });
 
     test('is nothing without an id', () {

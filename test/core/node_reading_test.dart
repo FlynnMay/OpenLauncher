@@ -68,7 +68,7 @@ void main() {
 
   Future<String> reads(String template, {String? as}) async {
     final c = container();
-    await c.read(entitiesProvider.future);
+    await c.read(nodesProvider.future);
     final scope = {readerKey: ?as};
     // Providers are kept alive by a listener while read.
     final roots = Template.parse(template).roots;

@@ -200,7 +200,7 @@ void main() {
       );
       addTearDown(container.dispose);
       // As the screen does: nothing is read from the TV for no one.
-      container.listen(entitiesProvider, (_, _) {});
+      container.listen(nodesProvider, (_, _) {});
       final actions = container.read(actionRunnerProvider);
 
       // The TV is sent the act as written, entity and all.
@@ -256,7 +256,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      container.listen(entitiesProvider, (_, _) {});
+      container.listen(nodesProvider, (_, _) {});
     });
 
     Future<String?> run(Act act) =>

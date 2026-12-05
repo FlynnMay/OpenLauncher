@@ -268,9 +268,9 @@ void main() {
 
     test('has its standing read like any entity', () async {
       await act('check');
-      await container.read(entitiesProvider.future);
+      await container.read(nodesProvider.future);
       final sub = container.listen(
-        entityDataProvider('system:updates'),
+        nodeDataProvider('system:updates'),
         (_, _) {},
       );
       // Its values come through its source, a moment later.

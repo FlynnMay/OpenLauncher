@@ -7,7 +7,7 @@ import 'package:openlauncher_domain/values/values.dart';
 /// variables.
 final valueProvider = Provider.autoDispose.family<Object?, String>(
   (ref, root) =>
-      ref.watch(entityDataProvider(root)) ??
+      ref.watch(nodeDataProvider(root)) ??
       ref.watch(componentDataProvider(root)),
 );
 

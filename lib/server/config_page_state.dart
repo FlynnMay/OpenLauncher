@@ -35,8 +35,8 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
           // The icon is sent as a URL.
           'data': {
             ...node.data,
-            if (node.data[Entity.icon] case final String source)
-              Entity.icon: _iconUrl(node.id, source),
+            if (node.data[NodePicture.icon] case final String source)
+              NodePicture.icon: _iconUrl(node.id, source),
           },
         },
     ],
