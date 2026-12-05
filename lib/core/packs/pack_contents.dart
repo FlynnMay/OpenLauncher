@@ -154,7 +154,7 @@ class _Reading {
       _read(type, item);
     }
     _requireNamedPacksListed();
-    _requireSourcesOfFeeds();
+    _requireNamedSources();
     _requireSourcesOfGenerators();
     return PackContents(
       pack,
@@ -272,16 +272,16 @@ class _Reading {
     }
   }
 
-  void _requireSourcesOfFeeds() {
+  void _requireNamedSources() {
     final generated = generators.values.map(
       (generator) => nodeFromEntityJson(generator.node),
     );
     for (final node in [...nodes, ...generated.nonNulls]) {
-      if (node.feed case final feed?
-          when !feed.isAddress && feed.name != null) {
-        if (!sources.containsKey(feed.name)) {
+      if (node.source case final named?
+          when !named.isAddress && named.name != null) {
+        if (!sources.containsKey(named.name)) {
           throw FormatException(
-            '"${node.id}" is fed by "${feed.name}", which is not a source of '
+            '"${node.id}" reads "${named.name}", which is not a source of '
             'this pack',
           );
         }

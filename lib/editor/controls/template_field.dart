@@ -98,7 +98,7 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
     );
     final fed = [
       for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
-        if (node.feed != null && own.byId(node.id) == null) node,
+        if (node.source != null && own.byId(node.id) == null) node,
     ];
     // Watched so each value's current fields can be offered.
     final values = {

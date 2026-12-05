@@ -257,7 +257,7 @@ void main() {
       expect(apps.every, isNull);
       expect(
         Source.fromJson({'url': 'https://x.test/a', 'every': 1})!.every,
-        HttpFeed.minEvery,
+        WebFetch.minEvery,
       );
       for (final not in ['file:///etc', 'os://', 'x.test', 4]) {
         expect(Source.fromJson({'url': not}), isNull);
@@ -282,7 +282,7 @@ void main() {
     });
   });
 
-  group('a feed', () {
+  group('a node source', () {
     test('an action\'s follow ups are a list of steps', () {
       const next = Step('launcher://sources/fetch', args: {'source': 'states'});
       final action = Action.fromJson({
@@ -295,43 +295,46 @@ void main() {
     });
 
     test('is only a pack\'s own when the launcher says so', () {
-      // Whatever a feed claims in its JSON, whose settings it reads is not
+      // Whatever a source claims in its JSON, whose settings it reads is not
       // its to say.
-      final claiming = Feed.fromJson({
+      final claiming = NodeSource.fromJson({
         'url': 'https://x.test/a',
         'pack': 'ha',
         'auth': 'ha',
       })!;
-      expect(claiming.source!.pack, isNull);
-      final named = Feed(
+      expect(claiming.resolved!.pack, isNull);
+      final named = NodeSource(
         'states',
         inline: const {'url': 'https://x.test/a'},
         shared: 'ha:states',
       );
-      expect(named.source!.pack, 'ha');
+      expect(named.resolved!.pack, 'ha');
     });
 
     test('is an address, a source of its pack by name, or one in place', () {
-      final address = Feed.fromJson('launcher://clock')!;
+      final address = NodeSource.fromJson('launcher://clock')!;
       expect(address.isAddress, isTrue);
       expect(address.at('clock'), (
         id: 'launcher://clock',
         source: Source('launcher://clock', watch: true),
       ));
-      final named = Feed.fromJson('states')!;
+      final named = NodeSource.fromJson('states')!;
       expect((named.isAddress, named.at('lounge')), (false, null));
-      final inline = Feed.fromJson({'url': 'https://x.test/a', 'every': 30})!;
+      final inline = NodeSource.fromJson({
+        'url': 'https://x.test/a',
+        'every': 30,
+      })!;
       expect(inline.at('lounge')?.id, 'lounge');
       expect(inline.at('lounge')?.source.every, 30);
       // Kept as written, even before it can be read.
-      final typing = Feed.fromJson({'url': 'https://'})!;
-      expect(typing.source, isNull);
+      final typing = NodeSource.fromJson({'url': 'https://'})!;
+      expect(typing.resolved, isNull);
       expect(typing.toJson(), {'url': 'https://'});
-      for (final feed in [address, named, inline]) {
-        expect(Feed.fromJson(feed.toJson()), feed);
+      for (final source in [address, named, inline]) {
+        expect(NodeSource.fromJson(source.toJson()), source);
       }
-      expect(Feed.fromJson(''), isNull);
-      expect(Feed.fromJson(4), isNull);
+      expect(NodeSource.fromJson(''), isNull);
+      expect(NodeSource.fromJson(4), isNull);
     });
 
     test("the launcher's own answer at their addresses", () async {
@@ -342,7 +345,7 @@ void main() {
         ],
       );
       addTearDown(c.dispose);
-      final at = Feed('launcher://clock').at('clock')!;
+      final at = NodeSource('launcher://clock').at('clock')!;
       final held = c.listen(sourceValueProvider(at), (_, _) {});
       addTearDown(held.close);
       expect(
@@ -351,7 +354,7 @@ void main() {
       );
       expect(
         () => c.read(
-          sourceValueProvider(Feed('launcher://nothing').at('x')!).future,
+          sourceValueProvider(NodeSource('launcher://nothing').at('x')!).future,
         ),
         throwsA(isA<UnsupportedError>()),
       );
@@ -521,7 +524,7 @@ void main() {
         (await refused(
           store,
           _pack('ha', {
-            'x/entity.json': {'id': 'x', 'feed': 'nowhere'},
+            'x/entity.json': {'id': 'x', 'source': 'nowhere'},
           }),
         )).message,
         contains('not a source'),
@@ -530,18 +533,18 @@ void main() {
         Stream.value(
           _pack('ha', {
             'time/source.json': {'url': 'launcher://clock'},
-            'lounge/entity.json': {'id': 'lounge', 'feed': 'time'},
+            'lounge/entity.json': {'id': 'lounge', 'source': 'time'},
           }),
         ),
       );
       final lounge = (await c.read(nodesProvider.future)).byId('ha:lounge')!;
-      expect(lounge.feed?.at(lounge.id)?.id, 'ha:time');
+      expect(lounge.source?.at(lounge.id)?.id, 'ha:time');
       final held = c.listen(nodeDataProvider('ha:lounge'), (_, _) {});
       addTearDown(held.close);
       await pumpEventQueue();
       expect(held.read(), containsPair('time', isA<String>()));
       // Sent and saved as it was written.
-      expect(entityJsonOf(lounge)['feed'], 'time');
+      expect(entityJsonOf(lounge)['source'], 'time');
     });
 
     test('a pack file may be JSONC, a .json one may not', () async {

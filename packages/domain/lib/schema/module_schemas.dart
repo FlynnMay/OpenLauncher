@@ -1,8 +1,8 @@
 import 'package:openlauncher_domain/actions/trigger.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/logic/actions_module.dart';
-import 'package:openlauncher_domain/modules/logic/feed_module.dart';
 import 'package:openlauncher_domain/modules/logic/prefab_rules_module.dart';
+import 'package:openlauncher_domain/modules/logic/source_module.dart';
 import 'package:openlauncher_domain/modules/logic/triggers_module.dart';
 import 'package:openlauncher_domain/modules/logic/variables_module.dart';
 import 'package:openlauncher_domain/modules/module.dart';
@@ -74,7 +74,7 @@ final _shapedModules = <String, Schema Function()>{
   triggersModule.name: _triggers,
   variablesModule.name: _variables,
   prefabRulesModule.name: _prefabRules,
-  feedModule.name: _feed,
+  sourceModule.name: _source,
   actionsModule.name: _actions,
 };
 
@@ -147,9 +147,9 @@ final _gradient = objectOf({
 
 bool _isJson(Object? value) => value is String || value is num || value is bool;
 
-Schema _feed() => objectOf({
+Schema _source() => objectOf({
   enabledKey: _switch,
-  'source': text(description: 'An address, or a source of the same pack.'),
+  'from': text(description: 'An address, or a source of the same pack.'),
   'inline': {'type': 'object'},
 }, description: 'Where its live values come from.');
 

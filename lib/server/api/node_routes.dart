@@ -12,7 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
-/// What the TV knows about its entities: pictures, feed values, actions, and
+/// What the TV knows about its entities: pictures, source values, actions, and
 /// what is playing.
 class NodeRoutes implements ApiRoutes {
   NodeRoutes(this._ref);
@@ -24,7 +24,7 @@ class NodeRoutes implements ApiRoutes {
     router
       ..get('/api/icon', _nodePicture)
       ..get('/api/playing/art', _nowPlayingCover)
-      ..get('/api/feed', _feedValueFetchedByTv)
+      ..get('/api/fetch', _sourceValueFetchedByTv)
       ..post('/api/act', _runStep);
   }
 
@@ -52,15 +52,15 @@ class NodeRoutes implements ApiRoutes {
     );
   }
 
-  /// What the feed `id` reads, fetched by the TV because the page cannot
+  /// What the source `id` reads, fetched by the TV because the page cannot
   /// make cross-site requests. `id` is an entity's, or a pack source asked
   /// with arguments (see [AskedSourceId]).
-  Future<Response> _feedValueFetchedByTv(Request request) async {
+  Future<Response> _sourceValueFetchedByTv(Request request) async {
     final id = request.url.queryParameters['id'];
-    final at = await (id == null ? null : _feedOf(id));
+    final at = await (id == null ? null : _sourceOf(id));
     // Only the web's: the editor reads the rest itself.
     if (at == null || at.source.answeredHere) {
-      return errorResponse(404, 'No such feed');
+      return errorResponse(404, 'No such fetch');
     }
     // Reuse the value if the TV already shows it; otherwise wait for one.
     final provider = sourceValueProvider(at);
@@ -75,20 +75,20 @@ class NodeRoutes implements ApiRoutes {
     }
   }
 
-  Future<SourceAt?> _feedOf(String id) async {
+  Future<SourceAt?> _sourceOf(String id) async {
     final asked = AskedSourceId.parse(id);
-    return asked == null ? _nodesFeed(id) : _askedFeed(asked);
+    return asked == null ? _nodesSource(id) : _askedSource(asked);
   }
 
-  Future<SourceAt?> _nodesFeed(String id) async {
+  Future<SourceAt?> _nodesSource(String id) async {
     final nodes = await _ref.read(nodesProvider.future);
     final node = nodes.byId(id);
-    return node?.feed?.at(node.id);
+    return node?.source?.at(node.id);
   }
 
   /// The pack source asked as [asked] says. Only what the source declares is
   /// filled, so the page cannot choose the address.
-  Future<SourceAt?> _askedFeed(AskedSourceId asked) async {
+  Future<SourceAt?> _askedSource(AskedSourceId asked) async {
     final contents = await _ref.read(packContentsProvider.future);
     final source = contents
         .where((one) => one.pack.id == asked.pack)

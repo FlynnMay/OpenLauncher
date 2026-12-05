@@ -49,8 +49,8 @@ void main() {
             ),
           ],
         ),
-        feedFetcherProvider.overrideWithValue(
-          (feed) async => [
+        webFetcherProvider.overrideWithValue(
+          (fetch) async => [
             if (++asked > 0) {'id': 'a', 'name': 'Lamp'},
           ],
         ),

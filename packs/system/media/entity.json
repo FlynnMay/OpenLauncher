@@ -3,7 +3,7 @@
   "id": "media",
   "category": "media",
   "label": "Media Player",
-  "feed": "os://media",
+  "source": "os://media",
   "actions": {
     "playPause": {
       "do": "os://media/command",

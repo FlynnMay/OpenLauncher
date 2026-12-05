@@ -99,10 +99,10 @@ void main() {
         updateSourceProvider.overrideWithValue(
           FakeUpdateSource(release(later)),
         ),
-        feedFetcherProvider.overrideWithValue((feed) async {
-          if (feed.address.host == 'broken') throw Exception('No answer');
-          if (feed.address.host == 'rooms.test') {
-            fetched.add(feed.address);
+        webFetcherProvider.overrideWithValue((fetch) async {
+          if (fetch.address.host == 'broken') throw Exception('No answer');
+          if (fetch.address.host == 'rooms.test') {
+            fetched.add(fetch.address);
             return {
               'rooms': [
                 {'name': 'Lounge', 'floor': 'Up'},
@@ -111,8 +111,8 @@ void main() {
               ],
             };
           }
-          if (feed.address.host == 'geocoding-api.open-meteo.com') {
-            fetched.add(feed.address);
+          if (fetch.address.host == 'geocoding-api.open-meteo.com') {
+            fetched.add(fetch.address);
             return {
               'results': [
                 {
@@ -125,7 +125,7 @@ void main() {
               ],
             };
           }
-          return {'state': 'on', 'asked': '${feed.address}'};
+          return {'state': 'on', 'asked': '${fetch.address}'};
         }),
       ],
     );
@@ -768,7 +768,7 @@ void main() {
             {
               'id': 'lamp',
               'label': 'Lamp',
-              'feed': {'url': 'http://ha/x'},
+              'source': {'url': 'http://ha/x'},
             },
             {
               'id': 'motto',
@@ -776,7 +776,7 @@ void main() {
             },
             {
               'id': 'broken',
-              'feed': {'from': 'http', 'url': 'http://broken/x'},
+              'source': {'from': 'http', 'url': 'http://broken/x'},
             },
           ],
         },
@@ -792,7 +792,7 @@ void main() {
         'id': 'lamp',
         'category': 'value',
         'label': 'Lamp',
-        'feed': {'url': 'http://ha/x'},
+        'source': {'url': 'http://ha/x'},
       });
       // They are entities like the rest.
       expect([
@@ -804,7 +804,7 @@ void main() {
       ], containsAll(['text', 'picture', 'meter']));
 
       Future<(int, Object?)> value(String id) async {
-        final response = await call('GET', '/api/feed?id=$id');
+        final response = await call('GET', '/api/fetch?id=$id');
         final said = jsonDecode(await response.readAsString()) as Map;
         return (response.statusCode, said['value']);
       }
@@ -840,7 +840,7 @@ void main() {
     Future<(int, Object?)> value(String id) async {
       final response = await call(
         'GET',
-        '/api/feed?id=${Uri.encodeQueryComponent(id)}',
+        '/api/fetch?id=${Uri.encodeQueryComponent(id)}',
       );
       final said = jsonDecode(await response.readAsString()) as Map;
       return (response.statusCode, said['value']);
@@ -852,7 +852,7 @@ void main() {
     expect(asked.$1, 200);
     expect((asked.$2 as Map)['asked'], contains('latitude=-17.96'));
     // Without a location there is nothing to ask; a source that is not there,
-    // a pack that is not there and a broken id are no feeds either.
+    // a pack that is not there and a broken id are no sources either.
     expect((await value('system:weather#{}')).$1, 404);
     expect((await value('system:nowhere#$broome')).$1, 404);
     expect((await value('nopack:weather#$broome')).$1, 404);

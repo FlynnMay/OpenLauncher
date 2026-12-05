@@ -27,22 +27,22 @@ final tickProvider = Provider.autoDispose.family<DateTime, bool>((
   return now;
 });
 
-final feedFetcherProvider = Provider<Future<Object?> Function(HttpFeed)>(
+final webFetcherProvider = Provider<Future<Object?> Function(WebFetch)>(
   (ref) =>
-      (feed) => _fetchFromWeb(feed).timeout(_longestFetch),
+      (fetch) => _fetchFromWeb(fetch).timeout(_longestFetch),
 );
 
-const maxFeedBytes = 512 * 1024;
+const maxFetchBytes = 512 * 1024;
 
 const retryAfterFailure = Duration(seconds: 30);
 
-final feedValueProvider = FutureProvider.autoDispose.family<Object?, HttpFeed>((
+final webValueProvider = FutureProvider.autoDispose.family<Object?, WebFetch>((
   ref,
-  feed,
+  fetch,
 ) async {
-  final interval = Duration(seconds: feed.every);
+  final interval = Duration(seconds: fetch.every);
   try {
-    final value = await ref.watch(feedFetcherProvider)(feed);
+    final value = await ref.watch(webFetcherProvider)(fetch);
     _fetchAgainAfter(ref, interval);
     return value;
   } on Object {
@@ -60,20 +60,20 @@ final feedValueProvider = FutureProvider.autoDispose.family<Object?, HttpFeed>((
 
 const _longestFetch = Duration(seconds: 15);
 
-Future<Object?> _fetchFromWeb(HttpFeed feed) async {
-  final address = feed.address;
-  final request = http.Request(feed.method, address)
+Future<Object?> _fetchFromWeb(WebFetch fetch) async {
+  final address = fetch.address;
+  final request = http.Request(fetch.method, address)
     ..headers.addAll({
       'accept': 'application/json',
-      if (feed.body != null) 'content-type': 'application/json',
-      ...feed.headers,
+      if (fetch.body != null) 'content-type': 'application/json',
+      ...fetch.headers,
     });
-  if (feed.body case final body?) request.body = body;
+  if (fetch.body case final body?) request.body = body;
   final response = await http.Response.fromStream(await request.send());
   if (response.statusCode != 200) {
     throw http.ClientException('Status ${response.statusCode}', address);
   }
-  if (response.bodyBytes.length > maxFeedBytes) {
+  if (response.bodyBytes.length > maxFetchBytes) {
     throw http.ClientException('Too much to take in', address);
   }
   final body = utf8.decode(response.bodyBytes, allowMalformed: true);
@@ -84,7 +84,7 @@ Future<Object?> _fetchFromWeb(HttpFeed feed) async {
   }
 }
 
-Object? _decodeJson(String body) => decodeJson(body, source: 'feed reply');
+Object? _decodeJson(String body) => decodeJson(body, source: 'fetch reply');
 
 void _fetchAgainAfter(Ref ref, Duration delay) {
   if (!ref.mounted) return;

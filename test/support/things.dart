@@ -10,7 +10,7 @@ Node thing({
   required String label,
   String? name,
   Map<String, Object?> data = const {},
-  Feed? feed,
+  NodeSource? fetch,
   Map<String, Action> actions = const {},
   bool inbox = false,
 }) => Node(id: id, name: label, category: category, inbox: inbox)
@@ -19,5 +19,5 @@ Node thing({
       for (final MapEntry(:key, :value) in data.entries)
         key: Variable(value, access: NodeAccess.public),
     })
-    .withFeed(feed)
+    .withSource(fetch)
     .withActions(actions);

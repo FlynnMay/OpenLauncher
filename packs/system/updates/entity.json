@@ -3,7 +3,7 @@
   "id": "updates",
   "category": "updates",
   "label": "Updates",
-  "feed": "launcher://updates",
+  "source": "launcher://updates",
   "actions": {
     "check": {
       "do": "launcher://updates/check",

@@ -47,32 +47,32 @@ void main() {
       expect(node.vars[deviceNameKey]!.value, 'Lamp');
     });
 
-    test('has actions and a feed as modules', () {
-      final node = nodeFromEntityJson({...app, 'feed': 'launcher://clock'})!;
+    test('has actions and a fetch as modules', () {
+      final node = nodeFromEntityJson({...app, 'source': 'launcher://clock'})!;
       expect(node.actions['open']!.operation, 'os://apps/launch');
       expect(node.actions['open']!.access, NodeAccess.protected);
-      expect(node.feed!.name, 'launcher://clock');
+      expect(node.source!.name, 'launcher://clock');
       expect(node.has('actions'), isTrue);
-      expect(node.has('feed'), isTrue);
+      expect(node.has('source'), isTrue);
     });
 
-    test('has a feed written in place', () {
+    test('has a fetch written in place', () {
       final node = nodeFromEntityJson({
         'id': 'x',
-        'feed': {'url': 'https://x.test', 'every': 60},
+        'source': {'url': 'https://x.test', 'every': 60},
       })!;
-      expect(node.feed!.inline, {'url': 'https://x.test', 'every': 60});
+      expect(node.source!.inline, {'url': 'https://x.test', 'every': 60});
     });
 
     test('writes the JSON it was read from', () {
       for (final json in [
         app,
-        {...app, 'feed': 'launcher://clock'},
+        {...app, 'source': 'launcher://clock'},
         {
           'id': 'y',
           'category': 'value',
           'label': 'y',
-          'feed': {'url': 'https://x.test'},
+          'source': {'url': 'https://x.test'},
           'data': {'text': 'hi'},
         },
       ]) {
@@ -112,8 +112,8 @@ void main() {
       expect((copy.category, copy.inbox), ('c', true));
     });
 
-    test('is not offered feed or actions as modules to add', () {
-      for (final name in ['feed', 'actions']) {
+    test('is not offered fetch or actions as modules to add', () {
+      for (final name in ['source', 'actions']) {
         expect(moduleNamed(name)!.use, ModuleUse.generated);
       }
     });

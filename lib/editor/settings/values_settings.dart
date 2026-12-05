@@ -52,7 +52,7 @@ class ValuesSettings extends ConsumerWidget {
         ),
       ),
       for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
-        if (node.feed != null && nodes.byId(node.id) == null)
+        if (node.source != null && nodes.byId(node.id) == null)
           reading(node.id, ref.watch(valueProvider(node.id))),
       const SizedBox(height: 12),
       const Divider(height: 24),
@@ -81,9 +81,9 @@ class ValuesSettings extends ConsumerWidget {
         after: (one) {
           final id = '${one['id']}';
           final node = nodes.byId(id)!;
-          final url = '${node.feed?.inline?['url'] ?? ''}';
-          final asked = node.feed?.inline != null;
-          final address = HttpFeed.addressOf(url);
+          final url = '${node.source?.inline?['url'] ?? ''}';
+          final asked = node.source?.inline != null;
+          final address = WebFetch.addressOf(url);
           return [
             if (asked && url.isNotEmpty && address == null)
               Text(

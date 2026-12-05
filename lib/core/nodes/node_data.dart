@@ -6,7 +6,7 @@ import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
 /// What `{{<id>...}}` reads for a registry node: its label, id, category
-/// and static values, with what its feed reads on top. Null if unknown.
+/// and static values, with what its source reads on top. Null if unknown.
 final nodeDataProvider = Provider.autoDispose.family<Object?, String>((
   ref,
   id,
@@ -15,14 +15,14 @@ final nodeDataProvider = Provider.autoDispose.family<Object?, String>((
     nodesProvider.select((nodes) => nodes.value?.byId(id)),
   );
   if (node == null) return null;
-  final own = switch (node.feed?.at(node.id)) {
+  final own = switch (node.source?.at(node.id)) {
     null => null,
     final at => ref.watch(sourceValueProvider(at)).value,
   };
   return nodeDataFrom(node, own);
 });
 
-/// What `{{<id>...}}` reads for [node] whose feed answered [own].
+/// What `{{<id>...}}` reads for [node] whose source answered [own].
 Object? nodeDataFrom(Node node, Object? own) => switch (own) {
   null => {
     'text': node.name,

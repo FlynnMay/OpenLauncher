@@ -392,7 +392,7 @@ Schema _entity() => objectOf(
     'label': text(),
     'name': text(),
     'data': {'type': 'object', 'description': 'Values read as {{id.key}}.'},
-    'feed': {
+    'source': {
       'anyOf': [text(), common('source')],
     },
     'actions': mapOf(common('action')),

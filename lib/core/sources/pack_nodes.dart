@@ -5,7 +5,6 @@ import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/sources/pack_settings_of.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
-import 'package:openlauncher_domain/actions/action.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
@@ -173,14 +172,18 @@ Future<List<Object?>> _rows(Ref ref, SourceAt at) async {
   }
 }
 
-/// [node] with the pack source its feed names found, sharing its fetch.
+/// [node] with the pack source it names found, sharing its fetch.
 Node _fed(Node node, String pack, Map<String, Source> sources) {
-  final feed = node.feed;
-  if (feed == null || feed.isAddress || feed.name == null) return node;
-  return switch (sources[feed.name]) {
+  final named = node.source;
+  if (named == null || named.isAddress || named.name == null) return node;
+  return switch (sources[named.name]) {
     null => node,
-    final source => node.withFeed(
-      Feed(feed.name!, inline: source.toJson(), shared: '$pack:${feed.name}'),
+    final source => node.withSource(
+      NodeSource(
+        named.name!,
+        inline: source.toJson(),
+        shared: '$pack:${named.name}',
+      ),
     ),
   };
 }

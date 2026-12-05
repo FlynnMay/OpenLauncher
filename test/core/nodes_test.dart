@@ -596,7 +596,7 @@ void main() {
         label: 'Desk',
         name: 'Desk lamp',
         data: {'room': 'study'},
-        feed: Feed.inline({'url': 'http://ha/desk', 'every': 30}),
+        fetch: NodeSource.inline({'url': 'http://ha/desk', 'every': 30}),
         inbox: true,
         actions: {
           'dim': Action(

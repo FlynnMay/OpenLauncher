@@ -32,7 +32,7 @@ Node _asked(String id, String url, {int every = 60, String? name}) => thing(
   id: id,
   category: userCategory,
   label: name ?? id,
-  feed: Feed.inline({'url': url, 'every': every}),
+  fetch: NodeSource.inline({'url': url, 'every': every}),
 );
 
 void main() {
@@ -228,18 +228,18 @@ void main() {
           'nonsense',
           {
             'id': 'fast',
-            'feed': {'url': 'http://x.test', 'every': 1},
+            'source': {'url': 'http://x.test', 'every': 1},
           },
-        ]).map((node) => (node.id, node.feed?.source?.every)),
-        [('lounge', 30), ('motto', null), ('fast', HttpFeed.minEvery)],
+        ]).map((node) => (node.id, node.source?.resolved?.every)),
+        [('lounge', 30), ('motto', null), ('fast', WebFetch.minEvery)],
       );
     });
 
     test('only web addresses are asked', () {
-      expect(_asked('a', 'https://x.test/y').feed?.source, isNotNull);
-      expect(_asked('a', 'file:///etc/passwd').feed?.source, isNull);
-      expect(_asked('a', 'x.test').feed?.source, isNull);
-      expect(_fixed('a', 'https://x.test/y').feed, isNull);
+      expect(_asked('a', 'https://x.test/y').source?.resolved, isNotNull);
+      expect(_asked('a', 'file:///etc/passwd').source?.resolved, isNull);
+      expect(_asked('a', 'x.test').source?.resolved, isNull);
+      expect(_fixed('a', 'https://x.test/y').source, isNull);
     });
 
     test('are kept in the config', () async {
@@ -264,7 +264,7 @@ void main() {
           // Not a name of its own: one templates read.
           {
             'id': 'self',
-            'feed': {'url': 'http://x.test'},
+            'source': {'url': 'http://x.test'},
           },
         ],
         // Not set this way: left alone.
@@ -343,14 +343,14 @@ void main() {
           bound: {'command': 'next'},
         ),
       });
-      expect(bound.feed?.source?.every, 60);
+      expect(bound.source?.resolved?.every, 60);
       expect(bound.data, {'colour': 'orange'});
     });
   });
 
   group('values', () {
     late FakeLauncherPlatform platform;
-    late List<HttpFeed> asked;
+    late List<WebFetch> asked;
     var answerAfter = Duration.zero;
 
     ProviderContainer container(LauncherConfig config) {
@@ -362,10 +362,10 @@ void main() {
           configStoreProvider.overrideWithValue(MemoryConfigStore(config)),
           launcherPlatformProvider.overrideWithValue(platform),
           nowProvider.overrideWithValue(() => DateTime(2026, 10, 11, 15, 4, 9)),
-          feedFetcherProvider.overrideWithValue((feed) async {
-            asked.add(feed);
-            if ('${feed.address}'.contains('broken')) throw Exception('No');
-            if (feed.address.host == 'api.open-meteo.com') {
+          webFetcherProvider.overrideWithValue((fetch) async {
+            asked.add(fetch);
+            if ('${fetch.address}'.contains('broken')) throw Exception('No');
+            if (fetch.address.host == 'api.open-meteo.com') {
               await Future<void>.delayed(answerAfter);
               return {
                 'current': {'temperature_2m': 17.6, 'weather_code': 2},
@@ -440,7 +440,7 @@ void main() {
       var c = container(LauncherConfig());
       expect(await reads(c, '[{{system:weather}}]'), '[]');
       expect(
-        asked.where((feed) => feed.address.host == 'api.open-meteo.com'),
+        asked.where((fetch) => fetch.address.host == 'api.open-meteo.com'),
         isEmpty,
       );
       c = container(
@@ -467,7 +467,7 @@ void main() {
         '18° Partly cloudy 22 partlyCloudy Perth',
       );
       final forecast = asked.singleWhere(
-        (feed) => feed.address.host == 'api.open-meteo.com',
+        (fetch) => fetch.address.host == 'api.open-meteo.com',
       );
       expect(forecast.address.queryParameters['latitude'], '-31.95');
       expect(
@@ -506,7 +506,7 @@ void main() {
       final there = await askedWith({'location': broome}) as Map;
       expect(there['location'], 'Broome');
       expect(
-        asked.map((feed) => feed.address.queryParameters['latitude']),
+        asked.map((fetch) => fetch.address.queryParameters['latitude']),
         contains('-17.96'),
       );
       // The same location again is the same fetch.
@@ -628,9 +628,9 @@ void main() {
 
       final broome = {'name': 'Broome', 'latitude': -17.96, 'longitude': 122.2};
       List<String?> latitudes() => [
-        for (final feed in asked)
-          if (feed.address.host == 'api.open-meteo.com')
-            feed.address.queryParameters['latitude'],
+        for (final fetch in asked)
+          if (fetch.address.host == 'api.open-meteo.com')
+            fetch.address.queryParameters['latitude'],
       ];
       // The setting's own location is fetched for the weather entity.
       await c.read(nodesProvider.future);

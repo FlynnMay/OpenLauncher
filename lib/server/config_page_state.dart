@@ -29,7 +29,7 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
     'entities': [
       for (final node in nodes)
         {
-          // As it is: its actions and feed with it.
+          // As it is: its actions and source with it.
           ...entityJsonOf(node),
           'name': node.deviceName,
           // The icon is sent as a URL.

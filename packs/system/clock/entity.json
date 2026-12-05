@@ -3,5 +3,5 @@
   "id": "clock",
   "category": "clock",
   "label": "Clock",
-  "feed": "launcher://clock"
+  "source": "launcher://clock"
 }

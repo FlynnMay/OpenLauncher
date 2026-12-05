@@ -82,13 +82,13 @@ class PackService {
     if (typed.length < from.leastTyped) {
       throw FormatException('"q" must be at least ${from.leastTyped} long');
     }
-    final feed = await requestOf(
+    final fetch = await requestOf(
       _ref,
       (id: id, source: _asking(from.source.inPack(packId!), typed)),
       reactive: false,
       needsAllSettings: false,
     );
-    final answer = await _ref.read(feedFetcherProvider)(feed);
+    final answer = await _ref.read(webFetcherProvider)(fetch);
     return [for (final row in from.source.rowsOf(answer)) ?from.hitFrom(row)];
   }
 

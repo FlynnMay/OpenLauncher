@@ -60,9 +60,9 @@ final List<Override> tvOverrides = [
     return platform;
   }),
   // Browsers cannot make cross-site requests; the TV can.
-  feedFetcherProvider.overrideWith((ref) {
+  webFetcherProvider.overrideWith((ref) {
     final api = ref.watch(tvApiProvider);
-    return (feed) => api.feedValue(feed.id);
+    return (fetch) => api.sourceValue(fetch.id);
   }),
   // The page is the config server's guest; it does not run one.
   configServerProvider.overrideWith((ref) async => null),

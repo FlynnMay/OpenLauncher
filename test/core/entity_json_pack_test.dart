@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 
 void main() {
@@ -49,7 +50,7 @@ Map<String, Object?> _filledIn(Map<String, Object?> json) {
     'label': label,
     if (name != label) 'name': name,
     if (data.isNotEmpty) 'data': data,
-    'feed': ?Feed.fromJson(json['feed'])?.toJson(),
+    'source': ?NodeSource.fromJson(json['source'])?.toJson(),
     if (actions.isNotEmpty)
       'actions': {
         for (final MapEntry(:key, :value) in actions.entries)

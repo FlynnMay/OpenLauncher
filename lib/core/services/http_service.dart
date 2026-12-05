@@ -39,7 +39,7 @@ class HttpService {
     Map<String, String> headers = const {},
     Object? body,
   }) async {
-    final address = HttpFeed.addressOf(url);
+    final address = WebFetch.addressOf(url);
     if (address == null) throw FormatException('"$url" is not a web address');
     final request = http.Request(method, address)
       ..headers.addAll({

@@ -306,8 +306,8 @@
         "prefabRules": {
           "$ref": "common.schema.json#/$defs/module_prefabRules"
         },
-        "feed": {
-          "$ref": "common.schema.json#/$defs/module_feed"
+        "source": {
+          "$ref": "common.schema.json#/$defs/module_source"
         },
         "actions": {
           "$ref": "common.schema.json#/$defs/module_actions"
@@ -596,7 +596,7 @@
           "type": "object",
           "description": "Values read as {{id.key}}."
         },
-        "feed": {
+        "source": {
           "anyOf": [
             {
               "type": "string"
@@ -2635,7 +2635,7 @@
         }
       }
     },
-    "module_feed": {
+    "module_source": {
       "type": "object",
       "description": "Where its live values come from.",
       "properties": {
@@ -2659,7 +2659,7 @@
           "type": "boolean",
           "description": "Switches the module off when false."
         },
-        "source": {
+        "from": {
           "type": "string",
           "description": "An address, or a source of the same pack."
         },

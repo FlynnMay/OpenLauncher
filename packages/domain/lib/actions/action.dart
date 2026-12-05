@@ -3,7 +3,6 @@ import 'package:openlauncher_domain/actions/step.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/json/shallow_equality.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
-import 'package:openlauncher_domain/sources/source.dart';
 
 /// What a node offers to be told to do: the operation it runs, what it gives
 /// it, and the steps that follow. Saved as `{"do", "with", "then", ...}`.
@@ -96,62 +95,4 @@ class Action {
 
   @override
   int get hashCode => Object.hash(operation, label, icon);
-}
-
-/// Where an entity's live values come from: one source, written as an
-/// address (`launcher://clock`), the name of a source in the same pack
-/// (`states`), or in place (`{url: ..., every: 60}`).
-@immutable
-class Feed {
-  const Feed(String this.name, {this.inline, this.shared}) : assert(name != '');
-
-  const Feed.inline(Map<String, Object?> this.inline)
-    : name = null,
-      shared = null;
-
-  /// An address, or a pack source's name.
-  final String? name;
-
-  /// A source written in place, kept as written so a half typed one is not
-  /// lost; or the pack source [name] names, once found.
-  final Map<String, Object?>? inline;
-
-  /// What a pack source's fetch is known by, once found: `<pack>:<name>`.
-  final String? shared;
-
-  bool get isAddress => name?.contains('://') ?? false;
-
-  /// The source, if it can be read: an address, or one written in place.
-  Source? get source => isAddress
-      ? Source(name!, watch: true)
-      : switch (shared) {
-          final String shared when shared.contains(':') => Source.fromJson(
-            inline,
-          )?.inPack(shared.substring(0, shared.indexOf(':'))),
-          _ => Source.fromJson(inline),
-        };
-
-  /// The source and what its fetch is known by, for an entity called [id].
-  SourceAt? at(String id) => switch (source) {
-    null => null,
-    final source => (id: isAddress ? name! : shared ?? id, source: source),
-  };
-
-  static Feed? fromJson(Object? json) => switch (json) {
-    final String name when name.trim().isNotEmpty => Feed(name.trim()),
-    final Map<Object?, Object?> inline => Feed.inline(jsonStringKeyed(inline)),
-    _ => null,
-  };
-
-  Object? toJson() => name ?? inline;
-
-  @override
-  bool operator ==(Object other) =>
-      other is Feed &&
-      other.name == name &&
-      other.shared == shared &&
-      mapsEqual(other.inline, inline);
-
-  @override
-  int get hashCode => Object.hash(name, shared);
 }

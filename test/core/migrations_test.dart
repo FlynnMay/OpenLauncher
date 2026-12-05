@@ -1433,6 +1433,26 @@ void main() {
     ]);
   });
 
+  test('3 to 4: a feed is a source', () {
+    final next = migrate({
+      'v': 3,
+      'entities': [
+        {'id': 'clock', 'feed': 'launcher://clock'},
+        {
+          'id': 'web',
+          'modules': {
+            'feed': {'source': 'states', 'shared': 'ha:states'},
+          },
+        },
+      ],
+    });
+    final [clock, web] = next['entities']! as List;
+    expect(clock, {'id': 'clock', 'source': 'launcher://clock'});
+    expect((web as Map)['modules'], {
+      'source': {'from': 'states', 'shared': 'ha:states'},
+    });
+  });
+
   test('3 to 4: a step is {do, node, with}', () {
     final next = migrate({
       'v': 3,

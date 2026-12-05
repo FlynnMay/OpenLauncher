@@ -8,7 +8,7 @@ import 'package:openlauncher_domain/json/shallow_equality.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
 /// Where values come from, from a pack's `sources/<name>.json` or written in
-/// place as an entity's feed: `{url, every, watch, rows, method, auth, body}`.
+/// place as a node's source: `{url, every, watch, rows, method, auth, body}`.
 /// `url` is `http(s)://...`, `os://<area>` (the TV) or `launcher://<area>`;
 /// in a pack the web's may be a template over `settings`, such as
 /// `{{settings.host}}/api/states`.
@@ -139,7 +139,7 @@ class Source {
           (url == null ||
               !((url.isScheme('os') || url.isScheme('launcher')) &&
                       url.host.isNotEmpty ||
-                  HttpFeed.addressOf(text) != null))) {
+                  WebFetch.addressOf(text) != null))) {
         return null;
       }
       final method = '${json['method'] ?? 'GET'}'.toUpperCase();
@@ -148,8 +148,8 @@ class Source {
         address,
         every: switch (json['every']) {
           final num every => every.toInt().clamp(
-            HttpFeed.minEvery,
-            HttpFeed.maxEvery,
+            WebFetch.minEvery,
+            WebFetch.maxEvery,
           ),
           _ => null,
         },
@@ -225,14 +225,14 @@ class Source {
 typedef AskedSource = ({Map<String, Object?> params, Source request});
 
 /// A source, and what its fetch is known by: `<pack>:<name>` for a pack's,
-/// so every reader shares one, else the entity it feeds.
+/// so every reader shares one, else the node it is for.
 typedef SourceAt = ({String id, Source source});
 
 /// One web source's fetch: what is asked, how often, and what it is known
 /// by.
 @immutable
-class HttpFeed {
-  const HttpFeed(
+class WebFetch {
+  const WebFetch(
     this.id,
     this.address,
     this.every, {
@@ -244,7 +244,7 @@ class HttpFeed {
   /// Bounds of the polling interval, in seconds.
   static const minEvery = 10, maxEvery = 24 * 60 * 60;
 
-  /// A pack's source as `<pack>:<name>`, else the entity it feeds.
+  /// A pack's source as `<pack>:<name>`, else the node it is for.
   final String id;
   final Uri address;
 
@@ -273,7 +273,7 @@ class HttpFeed {
 
   @override
   bool operator ==(Object other) =>
-      other is HttpFeed &&
+      other is WebFetch &&
       other.id == id &&
       other.address == address &&
       other.every == every &&

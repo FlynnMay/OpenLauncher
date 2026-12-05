@@ -56,7 +56,7 @@ void main() {
     // Its id comes from its name; until told otherwise it asks an address.
     expect(nodes.single.id, 'plex-shortcut');
     expect(nodes.single.name, 'Plex Shortcut');
-    expect(nodes.single.feed?.inline, containsPair('every', 60));
+    expect(nodes.single.source?.inline, containsPair('every', 60));
 
     await name('Add action', 'open');
     // The first operation there is, with nothing bound: the step says it all.

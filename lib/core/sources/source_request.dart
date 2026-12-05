@@ -23,7 +23,7 @@ class SourceNotReady implements Exception {
 /// [SourceNotReady] while a required setting of the pack has no value,
 /// unless [needsAllSettings] is false (a field's own options are asked for
 /// before it has its value).
-Future<HttpFeed> requestOf(
+Future<WebFetch> requestOf(
   Ref ref,
   SourceAt at, {
   bool reactive = true,
@@ -48,11 +48,11 @@ Future<HttpFeed> requestOf(
   if (pack != null && needsAllSettings) {
     _requireSettings(pack, settings, secrets);
   }
-  final address = HttpFeed.addressOf(_fill(source.address, settings));
+  final address = WebFetch.addressOf(_fill(source.address, settings));
   if (address == null) {
     throw SourceNotReady('"${source.address}" is not a web address yet');
   }
-  return HttpFeed(
+  return WebFetch(
     at.id,
     address,
     source.every ?? 60,
@@ -127,9 +127,9 @@ Future<void> fetchSourceAgain(Ref ref, String packId, String name) async {
       .firstOrNull
       ?.sources[name];
   if (source == null || source.answeredHere) return;
-  final feed = await requestOf(ref, (
+  final fetch = await requestOf(ref, (
     id: '$packId:$name',
     source: source,
   ), reactive: false);
-  ref.invalidate(feedValueProvider(feed));
+  ref.invalidate(webValueProvider(fetch));
 }

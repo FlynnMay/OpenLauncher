@@ -31,7 +31,7 @@ Field userNodeOptions(Iterable<Operation> operations) => Field(
       choices: {
         _web: 'URL (JSON)',
         _text: 'Static text',
-        // A feed written by hand is kept.
+        // A source written by hand is kept.
         if (!const {_web, _text}.contains(_type(one))) _type(one): _type(one),
       },
     ),
@@ -43,7 +43,7 @@ Field userNodeOptions(Iterable<Operation> operations) => Field(
       'Refresh interval (s)',
       FieldType.number,
       defaultValue: 60,
-      min: HttpFeed.minEvery,
+      min: WebFetch.minEvery,
       max: 3600,
       step: 10,
       when: (one) => _type(one) == _web,
@@ -99,16 +99,16 @@ Map<String, List<String>> _argsOf(
 Map<String, Object?> userNodeToForm(Node node) => {
   'id': node.id,
   'name': node.name,
-  'type': switch (node.feed) {
+  'type': switch (node.source) {
     null => _text,
-    Feed(:final inline?) when inline['url'] is String => _web,
-    final feed => '${feed.toJson()}',
+    NodeSource(:final inline?) when inline['url'] is String => _web,
+    final other => '${other.toJson()}',
   },
-  if (node.feed?.inline case final inline? when inline['url'] is String) ...{
+  if (node.source?.inline case final inline? when inline['url'] is String) ...{
     'url': inline['url'],
     'every': inline['every'],
   },
-  if (node.feed == null) 'text': node.data[_text],
+  if (node.source == null) 'text': node.data[_text],
   'actions': [
     for (final MapEntry(key: name, value: action) in node.actions.entries)
       _actionToForm(name, action),
@@ -146,19 +146,19 @@ Node userNodeFromForm(
         if (type == _text) _text: '${one['text'] ?? ''}',
         deviceNameKey: label,
       })
-      .withFeed(switch (type) {
+      .withSource(switch (type) {
         _text => null,
-        _web => Feed.inline({
+        _web => NodeSource.inline({
           'url': '${one['url'] ?? ''}',
           'every': switch (one['every']) {
             final num every => every.toInt().clamp(
-              HttpFeed.minEvery,
-              HttpFeed.maxEvery,
+              WebFetch.minEvery,
+              WebFetch.maxEvery,
             ),
             _ => 60,
           },
         }),
-        _ => was?.feed,
+        _ => was?.source,
       })
       .withActions(_actionsFromForm(one['actions'], operations));
 }

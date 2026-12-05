@@ -13,7 +13,7 @@ void main() {
     fakeAsync((async) {
       final fetches = _CountedFetches(failing: true);
       final container = _containerFetchingWith(fetches);
-      container.listen(feedValueProvider(_halfHourly), (_, _) {});
+      container.listen(webValueProvider(_halfHourly), (_, _) {});
       async.flushMicrotasks();
       expect(fetches.count, 1);
 
@@ -28,7 +28,7 @@ void main() {
     fakeAsync((async) {
       final fetches = _CountedFetches(failing: false);
       final container = _containerFetchingWith(fetches);
-      container.listen(feedValueProvider(_halfHourly), (_, _) {});
+      container.listen(webValueProvider(_halfHourly), (_, _) {});
       async.flushMicrotasks();
 
       async.elapse(const Duration(minutes: 29));
@@ -43,7 +43,7 @@ void main() {
 // Private
 // ---------------------------------------------------------------------------
 
-final _halfHourly = HttpFeed(
+final _halfHourly = WebFetch(
   'system:weather',
   Uri.parse('https://example.com/forecast'),
   1800,
@@ -55,7 +55,7 @@ class _CountedFetches {
   final bool failing;
   var count = 0;
 
-  Future<Object?> fetch(HttpFeed feed) async {
+  Future<Object?> fetch(WebFetch fetch) async {
     count++;
     if (failing) throw Exception('No network yet');
     return const {'ok': true};
@@ -64,7 +64,7 @@ class _CountedFetches {
 
 ProviderContainer _containerFetchingWith(_CountedFetches fetches) {
   final container = ProviderContainer(
-    overrides: [feedFetcherProvider.overrideWithValue(fetches.fetch)],
+    overrides: [webFetcherProvider.overrideWithValue(fetches.fetch)],
   );
   addTearDown(container.dispose);
   return container;

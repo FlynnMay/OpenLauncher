@@ -12,7 +12,7 @@ final sourceValueProvider = FutureProvider.autoDispose
       final source = at.source;
       if (!source.answeredHere) {
         // The same fetch, size cap and interval for every web source.
-        return ref.watch(feedValueProvider(await requestOf(ref, at)).future);
+        return ref.watch(webValueProvider(await requestOf(ref, at)).future);
       }
       if (source.every case final every?) {
         final again = Timer(Duration(seconds: every), ref.invalidateSelf);

@@ -408,9 +408,9 @@ class TvApi {
         '&key=${Uri.encodeQueryComponent(key)}',
   );
 
-  /// What entity [id]'s `http` feed reads, fetched by the TV.
-  Future<Object?> feedValue(String id) async =>
-      (await _ask('GET', '/api/feed${_id(id)}') as Map)['value'];
+  /// What node [id]'s web source reads, fetched by the TV.
+  Future<Object?> sourceValue(String id) async =>
+      (await _ask('GET', '/api/fetch${_id(id)}') as Map)['value'];
 
   /// Runs [step] on the TV; returns its message.
   Future<String?> step(Step step) async =>

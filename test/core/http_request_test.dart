@@ -90,8 +90,8 @@ void main() {
             return http.Response('{}', status);
           }),
         ),
-        feedFetcherProvider.overrideWithValue((feed) async {
-          sent.add(http.Request(feed.method, feed.address));
+        webFetcherProvider.overrideWithValue((fetch) async {
+          sent.add(http.Request(fetch.method, fetch.address));
           return const <String, Object?>{};
         }),
         nodesProvider.overrideWith((ref) async => [toggle]),

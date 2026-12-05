@@ -30,7 +30,7 @@ void main() {
     },
   })!;
 
-  Future<HttpFeed> request(
+  Future<WebFetch> request(
     Source source, {
     Map<String, Object?> settings = const {'host': 'http://ha.local:8123'},
     Map<String, String> secrets = const {'token': 's3cret'},
@@ -64,10 +64,10 @@ void main() {
   ).inPack('hub');
 
   test('fills the address from the pack settings and signs it', () async {
-    final feed = await request(states(auth: 'ha'));
-    expect(feed.address, Uri.parse('http://ha.local:8123/api/states'));
-    expect(feed.headers, {'Authorization': 'Bearer s3cret'});
-    expect(feed.every, 10);
+    final fetch = await request(states(auth: 'ha'));
+    expect(fetch.address, Uri.parse('http://ha.local:8123/api/states'));
+    expect(fetch.headers, {'Authorization': 'Bearer s3cret'});
+    expect(fetch.every, 10);
   });
 
   test('a changed setting is another fetch', () async {
@@ -80,11 +80,11 @@ void main() {
   });
 
   test('sends a body and method as asked', () async {
-    final feed = await request(
+    final fetch = await request(
       states(method: 'POST', body: {'host': '{{settings.host}}'}),
     );
-    expect(feed.method, 'POST');
-    expect(feed.body, '{"host":"http://ha.local:8123"}');
+    expect(fetch.method, 'POST');
+    expect(fetch.body, '{"host":"http://ha.local:8123"}');
   });
 
   test('waits while a required setting has no value', () async {
