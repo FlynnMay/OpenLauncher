@@ -87,7 +87,7 @@ class SelectedProperties extends ConsumerWidget {
             parentSize: () =>
                 Stage.sizeOf(found.single.parent.id) ?? const Size(960, 540),
             placedBy: switch (found.single.parent) {
-              _ when resolved(single, prefabs).isDocked => 'its Dock',
+              _ when resolved(single, prefabs).isDocked => 'its dock',
               _ when isRoot => 'each instance',
               final parent when parent.has(layoutModule.name) =>
                 "its parent's Layout",
@@ -124,11 +124,14 @@ class SelectedProperties extends ConsumerWidget {
           changeDocument: (how) => editDocument(context, ref, how),
           inPrefab: prefab != null,
           exposable: isRoot,
-          inDock: found.any((one) => one.dock != null),
+          inOverlay: found.any((one) => one.overlay != null),
           // What the nodes around it hand down.
           scope: {
             if (single != null)
-              for (final container in [?found.single.dock, found.single.parent])
+              for (final container in [
+                ?found.single.overlay,
+                found.single.parent,
+              ])
                 for (final MapEntry(:key, :value) in container.vars.entries)
                   if (value.access != NodeAccess.private) key: value,
           },
@@ -284,7 +287,7 @@ class _HandedNode extends ConsumerWidget {
       Wrap(
         spacing: 8,
         children: [
-          if (node.offCells)
+          if (node.isOverlay)
             OutlinedButton.icon(
               onPressed: () => TvScreen.openDocked(node.id),
               icon: const Icon(Icons.open_in_new),

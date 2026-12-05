@@ -20,7 +20,7 @@ class ModuleSections extends ConsumerWidget {
     this.changeDocument,
     this.inPrefab = false,
     this.exposable = false,
-    this.inDock = false,
+    this.inOverlay = false,
     this.scope = const {},
   });
 
@@ -35,7 +35,7 @@ class ModuleSections extends ConsumerWidget {
 
   /// Makes [how] on the document, for what is not a change to the nodes.
   final void Function(void Function(Document doc) how)? changeDocument;
-  final bool inPrefab, exposable, inDock;
+  final bool inPrefab, exposable, inOverlay;
   final Variables scope;
 
   @override
@@ -45,7 +45,7 @@ class ModuleSections extends ConsumerWidget {
     final laidOut =
         parents.isNotEmpty &&
         parents.every((parent) => parent.has(layoutModule.name)) &&
-        !drawn.any((node) => node.offCells);
+        !drawn.any((node) => node.isOverlay);
     ModuleEdit edit(ModuleType type) => ModuleEdit(
       type: type,
       nodes: nodes,
@@ -55,7 +55,7 @@ class ModuleSections extends ConsumerWidget {
       prefabs: prefabs,
       inPrefab: inPrefab,
       exposable: exposable,
-      inDock: inDock,
+      inOverlay: inOverlay,
       scope: scope,
     );
     final shown = [

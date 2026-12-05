@@ -22,10 +22,10 @@ Node withAdded(Node node, ModuleType type) {
 }
 
 /// [node] without [type]. Its children keep their places without a Layout;
-/// undocked, what only a docked node runs goes too.
+/// off the screen's top, what only a docked node runs goes too.
 Node withRemoved(Node node, ModuleType type) => switch (type) {
   layoutModule => withoutLayout(node),
-  dockModule => withDock(node, null),
+  overlayModule => withoutOverlay(node),
   _ => node.withModule(type.name, null),
 };
 
@@ -41,10 +41,10 @@ Node withoutLayout(Node container) {
   final children = container.children;
   final transforms = <NodeTransform?>[];
   if (container.mode.inLine) {
-    final count = children.where((child) => !child.offCells).length;
+    final count = children.where((child) => !child.isOverlay).length;
     var index = 0;
     for (final child in children) {
-      if (child.offCells) {
+      if (child.isOverlay) {
         transforms.add(null);
         continue;
       }
@@ -63,7 +63,7 @@ Node withoutLayout(Node container) {
     for (final (index, child) in children.indexed) {
       final cell = placed[index];
       transforms.add(
-        child.offCells
+        child.isOverlay
             ? null
             : NodeTransform(
                 minX: cell.x / columns,

@@ -133,16 +133,16 @@ class _Repair {
   Node _container(Node container, int depth) {
     // Claim the container's id before its children's.
     final sound = container.withId(
-      _freshId(container.id, 'layout', docked: container.offCells),
+      _freshId(container.id, 'layout', docked: container.isOverlay),
     );
-    final withDock = _withDockModule(
+    final withOverlay = _withOverlayModule(
       _withLayoutModule(sound, container),
       container,
     );
-    return withDock.copyWith(
+    return withOverlay.copyWith(
       children: [
         for (final child in container.children)
-          ..._fitted(child, withDock, depth),
+          ..._fitted(child, withOverlay, depth),
       ],
     );
   }
@@ -171,21 +171,21 @@ class _Repair {
     );
   }
 
-  Node _withDockModule(Node sound, Node container) {
-    final dock = container.values(dockModule.name);
-    if (dock == null || !container.isDocked) return sound;
+  Node _withOverlayModule(Node sound, Node container) {
+    final values = container.values(overlayModule.name);
+    if (values == null || !container.isDocked) return sound;
     return sound.withModule(
-      dockModule.name,
-      _kept(dock, {
+      overlayModule.name,
+      _kept(values, {
         'width': _extent(container.dockWidth, 40),
         'height': _extent(container.dockHeight, 40),
         // Only one on an edge has a closed strip.
         'closed': container.edge == null ? null : _extent(container.closed, 0),
         // Drop unknown choice values.
-        for (final field in dockModule.fields)
+        for (final field in overlayModule.fields)
           if (field.type == FieldType.choice &&
-              field.key != 'position' &&
-              !field.choices.containsKey(dock[field.key]))
+              field.key != 'dock' &&
+              !field.choices.containsKey(values[field.key]))
             field.key: null,
       }),
     );
@@ -194,14 +194,14 @@ class _Repair {
   /// [item] fitted to [parent]: flattened if nested too deep.
   Iterable<Node> _fitted(Node item, Node parent, int depth) sync* {
     // Too deep: children move up a level.
-    if (item.isContainer && !item.offCells && depth >= Node.maxDepth) {
+    if (item.isContainer && !item.isOverlay && depth >= Node.maxDepth) {
       for (final child in item.children) {
         yield* _fitted(child, parent, depth);
       }
       return;
     }
     // One off the cells starts the count again.
-    if (item.offCells) {
+    if (item.isOverlay) {
       yield _container(item, 1);
       return;
     }
@@ -239,9 +239,9 @@ class _Repair {
   static double? _wholeWithin(double? value, num most) =>
       _within(value, 1, most)?.roundToDouble();
 
-  static Object? _extent(double? size, num least) => size == DockModule.fill
+  static Object? _extent(double? size, num least) => size == OverlayModule.fill
       ? 'fill'
       : size != null && size.isFinite
-      ? size.clamp(least, DockModule.maxExtent).toDouble()
+      ? size.clamp(least, OverlayModule.maxExtent).toDouble()
       : null;
 }

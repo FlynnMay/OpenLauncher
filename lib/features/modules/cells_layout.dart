@@ -79,7 +79,7 @@ class CellsLayout extends StatelessWidget {
               children: [
                 for (final (index, child) in shown.indexed)
                   // One off the cells is drawn by the screen.
-                  if (!child.hidden && !child.offCells)
+                  if (!child.hidden && !child.isOverlay)
                     Positioned.fromRect(
                       key: ValueKey(child.id),
                       rect: metrics.rectOf(placements[index]),

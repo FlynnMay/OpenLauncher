@@ -18,7 +18,6 @@ export 'package:openlauncher_domain/modules/logic/prefab_rules_module.dart';
 export 'package:openlauncher_domain/modules/logic/source_module.dart';
 export 'package:openlauncher_domain/modules/logic/triggers_module.dart';
 export 'package:openlauncher_domain/modules/logic/variables_module.dart';
-export 'package:openlauncher_domain/modules/surface/dock_module.dart';
 export 'package:openlauncher_domain/modules/surface/focus_module.dart';
 export 'package:openlauncher_domain/modules/surface/overlay_module.dart';
 export 'package:openlauncher_domain/modules/surface/wallpaper_module.dart';

@@ -10,7 +10,7 @@ String barName(String dock) => switch (dock) {
   'right' => 'Right',
   'top' => 'Top',
   'bottom' => 'Bottom',
-  'center' => 'Centre',
+  'middle' => 'Middle',
   _ => dock,
 };
 
@@ -26,7 +26,7 @@ class ExtentBox extends StatelessWidget {
 
   final String label;
 
-  /// Null for default, [DockModule.fill] for fill.
+  /// Null for default, [OverlayModule.fill] for fill.
   final double? value;
 
   /// The default, used as the starting number; null if it is as big as what
@@ -39,7 +39,7 @@ class ExtentBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = this.value, byDefault = defaultValue;
-    final numbered = value != null && value != DockModule.fill;
+    final numbered = value != null && value != OverlayModule.fill;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -54,16 +54,16 @@ class ExtentBox extends StatelessWidget {
             choices: {
               _auto: switch (byDefault) {
                 null => 'Auto (fit content)',
-                DockModule.fill => 'Auto (fill)',
+                OverlayModule.fill => 'Auto (fill)',
                 _ => 'Auto (${byDefault.round()})',
               },
               _fill: 'Fill',
               _fixed: 'Fixed',
             },
             onChanged: (choice) => onChanged(switch (choice) {
-              _fill => DockModule.fill,
+              _fill => OverlayModule.fill,
               _fixed =>
-                byDefault == null || byDefault == DockModule.fill
+                byDefault == null || byDefault == OverlayModule.fill
                     ? 300
                     : byDefault,
               _ => null,
@@ -75,7 +75,7 @@ class ExtentBox extends StatelessWidget {
             label: '',
             value: value,
             min: 40,
-            max: DockModule.maxExtent.round(),
+            max: OverlayModule.maxExtent.round(),
             step: 10,
             onChanged: (size) => onChanged(size * 1.0),
           ),
@@ -90,17 +90,18 @@ List<Widget> dockFields(
   void Function(Node Function(Node container) how) change,
 ) {
   // The dock's defaults.
-  final defaults = Node.layout(id: '', dock: {'position': ?container.dock});
-  final values = container.values(dockModule.name) ?? const {};
+  final defaults = Node.layout(id: '', overlay: {'dock': ?container.dock});
+  final values = container.values(overlayModule.name) ?? const {};
   final [dock, ...rest] = [
-    for (final field in dockModule.fields)
+    for (final field in OverlayModule.dockFields)
       if (field.when?.call(values) ?? true) field,
   ];
   List<Widget> fields(List<Field> options) => ruleFields(
     options: options,
     json: values,
-    onChanged: (key, value) =>
-        change((container) => withRule(container, dockModule.name, key, value)),
+    onChanged: (key, value) => change(
+      (container) => withRule(container, overlayModule.name, key, value),
+    ),
   );
   return [
     ...fields([dock]),
@@ -110,7 +111,8 @@ List<Widget> dockFields(
         value: container.dockWidth,
         defaultValue: defaults.openWidth,
         onChanged: (width) => change(
-          (container) => withRule(container, dockModule.name, 'width', width),
+          (container) =>
+              withRule(container, overlayModule.name, 'width', width),
         ),
       ),
       ExtentBox(
@@ -118,7 +120,8 @@ List<Widget> dockFields(
         value: container.dockHeight,
         defaultValue: defaults.openHeight,
         onChanged: (height) => change(
-          (container) => withRule(container, dockModule.name, 'height', height),
+          (container) =>
+              withRule(container, overlayModule.name, 'height', height),
         ),
       ),
     ],

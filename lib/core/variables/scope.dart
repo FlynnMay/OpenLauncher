@@ -172,7 +172,7 @@ final componentDataProvider = Provider.autoDispose.family<Object?, String>((
   );
   if (saved == null) return null;
   final prefabs = ref.watch(prefabsProvider);
-  final found = dockedForm(saved, prefabs) ?? saved;
+  final found = overlayForm(saved, prefabs) ?? saved;
   if (!found.isContainer) {
     final variables = variablesOf(found, prefabs);
     if (!variables.values.any((v) => v.access == NodeAccess.public)) {
@@ -205,7 +205,7 @@ final componentDataProvider = Provider.autoDispose.family<Object?, String>((
                 false,
           ),
         ),
-    if (found.offCells)
+    if (found.isOverlay)
       openVar:
           ref.watch(runtimeVarsProvider.select((all) => all[id]?[openVar])) ==
           true,

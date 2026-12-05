@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/modules/app_widget_editor.dart';
-import 'package:openlauncher/editor/modules/dock_editor.dart';
 import 'package:openlauncher/editor/modules/layout_editor.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
+import 'package:openlauncher/editor/modules/overlay_editor.dart';
 import 'package:openlauncher/editor/modules/prefab_rules_editor.dart';
 import 'package:openlauncher/editor/modules/scroll_editor.dart';
 import 'package:openlauncher/editor/modules/sizing_editor.dart';
@@ -21,7 +21,7 @@ final moduleEditors = <String, ModuleEditor>{
   layoutModule.name: layoutEditor,
   sizingModule.name: sizingEditor,
   scrollModule.name: scrollEditor,
-  dockModule.name: dockEditor,
+  overlayModule.name: overlayEditor,
   triggersModule.name: triggersEditor,
   variablesModule.name: variablesEditor,
   prefabRulesModule.name: prefabRulesEditor,

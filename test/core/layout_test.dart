@@ -563,7 +563,7 @@ void main() {
       );
       // As the launcher draws it, with what docks resolved.
       final view = layoutWith(
-        withDockedInstances(config.layout, systemPrefabMap),
+        withOverlayInstances(config.layout, systemPrefabMap),
         nodes,
         systemPrefabMap,
       );
@@ -626,14 +626,14 @@ void main() {
       expect((left.isDocked, left.hiddenWhenClosed), (true, false));
       expect(
         (left.edge, left.openWidth, left.openHeight, left.closed),
-        (BarEdge.left, 260, DockModule.fill, 96),
+        (BarEdge.left, 260, OverlayModule.fill, 96),
       );
       // Along a side it starts as a line of small rows.
       expect(left.rowHeight, LayoutModule.barRowHeight);
       expect(left.prefabRules[cardPrefabId], {'variant': 'row'});
       expect(
         (top.edge, top.openWidth, top.openHeight, top.closed),
-        (BarEdge.top, DockModule.fill, 120, 0),
+        (BarEdge.top, OverlayModule.fill, 120, 0),
       );
       // It opens while it has the focus, by what is written on it.
       expect(left.on.keys, [Trigger.focus, Trigger.blur]);
@@ -649,11 +649,9 @@ void main() {
         ),
         (true, null, 595, null),
       );
-      // A word that is no dock leaves a container on its parent's cells.
-      expect(
-        Node.layout(id: 'p', dock: const {'position': 'sky'}).isDocked,
-        isFalse,
-      );
+      // A word that is no dock leaves it placed by its transform.
+      final floating = Node.layout(id: 'p', overlay: const {'dock': 'sky'});
+      expect((floating.isOverlay, floating.isDocked), (true, false));
     });
 
     Layout holding(List<Node> docked) => Layout(
@@ -664,24 +662,24 @@ void main() {
     test('sizes are written, read back and kept within bounds', () {
       final layout = holding([
         drawnInstance(sidebarOf('right', 'right'))
-            .withValue(dockModule.name, 'width', 'fill')
-            .withValue(dockModule.name, 'height', 300)
-            .withValue(dockModule.name, 'closed', 0),
+            .withValue(overlayModule.name, 'width', 'fill')
+            .withValue(overlayModule.name, 'height', 300)
+            .withValue(overlayModule.name, 'closed', 0),
         drawnInstance(sidebarOf('bottom', 'bottom'))
-            .withValue(dockModule.name, 'height', 5000)
-            .withValue(dockModule.name, 'closed', -3),
+            .withValue(overlayModule.name, 'height', 5000)
+            .withValue(overlayModule.name, 'closed', -3),
         // One off an edge has no strip to show.
         drawnInstance(folderOf('games'))
-            .withValue(dockModule.name, 'closed', 40),
+            .withValue(overlayModule.name, 'closed', 40),
       ]);
       final copy = Layout.fromJson(layout.toJson());
       final right = copy.container('right')!;
       expect(
         (right.dockWidth, right.dockHeight, right.closed),
-        (DockModule.fill, 300, 0),
+        (OverlayModule.fill, 300, 0),
       );
       final bottom = copy.container('bottom')!;
-      expect((bottom.dockHeight, bottom.closed), (DockModule.maxExtent, 0));
+      expect((bottom.dockHeight, bottom.closed), (OverlayModule.maxExtent, 0));
       expect(bottom.dockWidth, isNull);
       expect(copy.container('games')!.hiddenWhenClosed, isTrue);
     });
@@ -690,32 +688,39 @@ void main() {
       final usual = drawnInstance(sidebarOf('left', 'left'));
       expect(
         (
-          usual.valueOf(dockModule, 'opening'),
-          usual.valueOf(dockModule, 'reveal'),
+          usual.valueOf(overlayModule, 'opening'),
+          usual.valueOf(overlayModule, 'reveal'),
         ),
         ('expand', 'always'),
       );
-      expect(usual.values(dockModule.name)!.keys, isNot(contains('opening')));
+      expect(
+        usual.values(overlayModule.name)!.keys,
+        isNot(contains('opening')),
+      );
 
       final layout = holding([
         usual
-            .withValue(dockModule.name, 'opening', 'slide')
-            .withValue(dockModule.name, 'reveal', 'late'),
+            .withValue(overlayModule.name, 'opening', 'slide')
+            .withValue(overlayModule.name, 'reveal', 'late'),
       ]);
       final left = Layout.fromJson(layout.toJson()).container('left')!;
       expect(
         (
-          left.valueOf(dockModule, 'opening'),
-          left.valueOf(dockModule, 'reveal'),
+          left.valueOf(overlayModule, 'opening'),
+          left.valueOf(overlayModule, 'reveal'),
         ),
         ('slide', 'late'),
       );
 
       // A word it does not know is taken as the usual.
-      final odd = holding([left.withValue(dockModule.name, 'opening', 'spin')])
-          .container('left')!;
+      final odd = holding([
+        left.withValue(overlayModule.name, 'opening', 'spin'),
+      ]).container('left')!;
       expect(
-        (odd.valueOf(dockModule, 'opening'), odd.valueOf(dockModule, 'reveal')),
+        (
+          odd.valueOf(overlayModule, 'opening'),
+          odd.valueOf(overlayModule, 'reveal'),
+        ),
         ('expand', 'late'),
       );
     });

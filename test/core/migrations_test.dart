@@ -450,7 +450,7 @@ void main() {
         'id': 'quick-actions',
         'prefab': 'system:quick-actions',
         'modules': {
-          'dock': {'width': 500},
+          'overlay': {'width': 500},
           'style': {'borderWidth': 6},
         },
       },
@@ -539,7 +539,7 @@ void main() {
       [false, true, false, false],
     );
     final menu = (next['prefabs']! as List).single as Map;
-    expect(menu['root']['modules']['dock']['closeOnPress'], isTrue);
+    expect(menu['root']['modules']['overlay']['closeOnPress'], isTrue);
   });
 
   group('2 to 3: nodes with modules', () {
@@ -1450,6 +1450,87 @@ void main() {
     expect(clock, {'id': 'clock', 'source': 'launcher://clock'});
     expect((web as Map)['modules'], {
       'source': {'from': 'states', 'shared': 'ha:states'},
+    });
+  });
+
+  test('3 to 4: a dock is an overlay', () {
+    Map node(String id, Map modules, [Map extra = const {}]) => {
+      'id': id,
+      ...extra,
+      'modules': modules,
+    };
+    final next = migrate({
+      'v': 3,
+      'layout': {
+        'v': 3,
+        'screens': [
+          {
+            'id': 'home',
+            'root': node('home/root', {}, {
+              'children': [
+                node('games', {
+                  'dock': {'position': 'center', 'closeOnPress': true},
+                  'overlay': {'dim': 54},
+                }),
+                node('side', {
+                  'dock': {'position': 'left', 'closed': 96},
+                }),
+                node('plain', {
+                  'dock': {'closed': 8},
+                }),
+                node(
+                  'bar',
+                  {
+                    'dock': {'width': 500},
+                  },
+                  {'prefab': 'system:quick-actions'},
+                ),
+              ],
+            }),
+          },
+        ],
+      },
+      'prefabs': [
+        {
+          'id': 'drawer',
+          'root': node('root', {
+            'dock': {'position': 'top'},
+            'overlay': {'enabled': false, 'dim': 20},
+          }),
+          'variants': {
+            'side': {
+              'overrides': {
+                'root': {
+                  'modules': {
+                    'dock': {'closed': 96},
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    });
+    final screen = (next['layout']! as Map)['screens'][0] as Map;
+    final [games, side, plain, bar] = screen['root']['children'] as List;
+    expect(games['modules'], {
+      'overlay': {'closeOnPress': true, 'dock': 'middle', 'dim': 54},
+    });
+    expect(side['modules'], {
+      'overlay': {'closed': 96, 'dock': 'left'},
+    });
+    // Never docked, it stays on its parent's cells.
+    expect(plain['modules'], isEmpty);
+    // An instance and a variant add to a docked prefab.
+    expect(bar['modules'], {
+      'overlay': {'width': 500},
+    });
+    final drawer = (next['prefabs']! as List).single as Map;
+    expect(drawer['root']['modules'], {
+      'overlay': {'dock': 'top'},
+    });
+    expect(drawer['variants']['side']['overrides']['root']['modules'], {
+      'overlay': {'closed': 96},
     });
   });
 

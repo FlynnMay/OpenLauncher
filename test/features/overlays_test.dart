@@ -142,13 +142,13 @@ void main() {
       expect((open.id, open.blur, open.dim), ('left', 8.0, 0.2));
       expect(find.byType(BackdropFilter), findsOneWidget);
 
-      // With its Overlay off, it opens where it is.
+      // With its Overlay off, it is on its parent's cells and never over.
       ref = await show(
         (bar) => bar.withModule(overlayModule.name, {enabledKey: false}),
       );
+      expect(find.text('Beta'), findsNWidgets(2));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
-      expect(ref.read(runtimeVarsProvider)['left']?[openVar], isTrue);
       expect(ref.read(overlaysProvider), isEmpty);
     },
   );

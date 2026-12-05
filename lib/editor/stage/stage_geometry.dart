@@ -79,7 +79,7 @@ Drop dropAt(
 Rect dockRect(Layout layout, String edge, {double? thickness}) {
   final container =
       dockedOn(layout, edge) ??
-      Node.layout(id: edge).withValue(dockModule.name, 'position', edge);
+      Node.layout(id: edge).withValue(overlayModule.name, 'dock', edge);
   final Size(:width, :height) = TvScreen.size;
   final across = container.opensAcross;
   final w = across && thickness != null

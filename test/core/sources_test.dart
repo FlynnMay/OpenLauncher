@@ -192,11 +192,11 @@ void main() {
       // Drawn, the instance is a folder in the middle, holding the prefab's
       // buttons.
       await c.read(packContentsProvider.future);
-      final menuNode = withDockedInstances(
+      final menuNode = withOverlayInstances(
         start,
         c.read(prefabsProvider),
       ).container('quick-actions')!;
-      expect((menuNode.dock, menuNode.hiddenWhenClosed), ('center', true));
+      expect((menuNode.dock, menuNode.hiddenWhenClosed), ('middle', true));
       // Under a heading, a list of buttons.
       final list = menuNode.children.last;
       expect(list.children.map((button) => button.vars['label']?.value), [

@@ -77,7 +77,7 @@ final layoutViewProvider = FutureProvider<Layout>((ref) async {
   final nodes = await ref.watch(nodeShapesProvider.future);
   final config = await ref.watch(configProvider.future);
   return layoutWith(
-    withDockedInstances(config.layout, prefabs),
+    withOverlayInstances(config.layout, prefabs),
     nodes,
     prefabs,
   );

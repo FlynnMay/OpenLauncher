@@ -11,10 +11,11 @@ import '../support/packs.dart';
 Node node(String id, {double w = 1, double h = 1, double? x, double? y}) =>
     cardOf('system:app/$id', id: id, w: w, h: h, x: x, y: y);
 
-/// The Dock fields [container] is offered.
+/// The dock fields [container] is offered.
 List<Field> dockFieldsOf(Node container) => [
-  for (final field in dockModule.fields)
-    if (field.when?.call(container.values(dockModule.name) ?? const {}) ?? true)
+  for (final field in OverlayModule.dockFields)
+    if (field.when?.call(container.values(overlayModule.name) ?? const {}) ??
+        true)
       field,
 ];
 
@@ -242,7 +243,7 @@ void main() {
         );
         final layout = home(deep(Node.maxDepth));
         final found = findContainer(layout, 'left')!;
-        expect((found.depth, found.dock?.id), (1, 'left'));
+        expect((found.depth, found.overlay?.id), (1, 'left'));
         expect(refusal(layout, Node.layout(id: 'new'), 'left'), isNull);
         expect(refusal(layout, Node.layout(id: 'new'), 'p1'), isNotNull);
       },
@@ -266,7 +267,7 @@ void main() {
       expect((a.x, a.y, c.x, c.y), (0, 0, 1, 0));
       expect((bar.id, bar.x), ('left', null));
       final [inRoot, inBar] = findItems(layout, {'a', 'b'});
-      expect((inRoot.dock, inBar.dock?.id), (null, 'left'));
+      expect((inRoot.overlay, inBar.overlay?.id), (null, 'left'));
       expect(inBar.screen.id, Layout.homeId);
     });
   });
@@ -484,14 +485,14 @@ void main() {
         name: 'Drawer',
         root: Node.layout(
           id: 'root',
-          dock: const {'position': 'right', 'closed': 40},
+          overlay: const {'dock': 'right', 'closed': 40},
         ),
         variants: {
           'down': const PrefabVariant('Down'),
           'shelf': const PrefabVariant('Shelf', {
             'root': {
               'modules': {
-                'dock': {'position': 'bottom'},
+                'overlay': {'dock': 'bottom'},
                 'layout': {'columns': 9},
               },
             },
@@ -515,7 +516,7 @@ void main() {
         (true, 'games#content'),
       );
       final drawn = resolved(holding(made, [node('a')]), prefabs);
-      expect((drawn.name, drawn.dock), ('Folder', 'center'));
+      expect((drawn.name, drawn.dock), ('Folder', 'middle'));
       expect(drawn.closeOnPress, isTrue);
       expect(drawn.style, folder.root.style);
       // Under its heading.
@@ -564,7 +565,7 @@ void main() {
       expect(freeEdges(full), ['right', 'top', 'bottom']);
       // Whatever is docked at an edge takes it once it holds something.
       final folder = folderOf('f')
-          .withValue(dockModule.name, 'position', 'right');
+          .withValue(overlayModule.name, 'dock', 'right');
       Layout withFolder(Node folder) => full.withContainer(
         full.start.root.id,
         (root) => root.copyWith(children: [...root.children, folder]),
@@ -575,41 +576,40 @@ void main() {
         'bottom',
       ]);
 
-      // Docking sets the dock and nothing more; undocked it is as it was,
-      // back on the cells.
+      // Docking sets the dock and nothing more; with no Overlay it is as it
+      // was, back on the cells.
       final plain = Node.layout(id: 'p', columns: 3, w: 4, x: 1, y: 2);
-      final docked = withRule(plain, 'dock', 'position', 'top');
+      final docked = withRule(plain, 'overlay', 'dock', 'top');
       expect(
         (docked.edge, docked.closed, docked.hiddenWhenClosed),
         (BarEdge.top, null, true),
       );
       expect(docked.on, isEmpty);
       expect((docked.columns, docked.w, docked.x), (3, 4, 1));
-      final back = withRule(
-        withRule(withRule(docked, 'dock', 'width', 300), 'dock', 'closed', 8),
-        'dock',
-        'position',
-        null,
+      final sized = withRule(
+        withRule(docked, 'overlay', 'width', 300),
+        'overlay',
+        'closed',
+        8,
       );
-      expect(back.toJson(), plain.toJson());
+      final floating = withRule(sized, 'overlay', 'dock', null);
+      expect((floating.isOverlay, floating.isDocked), (true, false));
+      expect(withRemoved(sized, overlayModule).toJson(), plain.toJson());
       // Every container has the same choices; the strip is for an edge.
       for (final container in [plain, docked, folder]) {
-        expect(
-          dockFieldsOf(container).first.choices.keys,
-          DockModule.positions,
-        );
+        expect(dockFieldsOf(container).first.choices.keys, OverlayModule.docks);
         expect(dockFieldsOf(container).first.unset, 'None');
       }
-      expect(dockFieldsOf(plain).map((rule) => rule.key), ['position']);
+      expect(dockFieldsOf(plain).map((rule) => rule.key), ['dock']);
       expect(dockFieldsOf(docked).map((rule) => rule.key), contains('closed'));
-      final centred = withRule(folder, 'dock', 'position', 'center');
+      final centred = withRule(folder, 'overlay', 'dock', 'middle');
       expect(
         dockFieldsOf(centred).map((rule) => rule.key),
         isNot(contains('closed')),
       );
       expect(
-        withRule(folder, 'dock', 'width', DockModule.fill).dockWidth,
-        DockModule.fill,
+        withRule(folder, 'overlay', 'width', OverlayModule.fill).dockWidth,
+        OverlayModule.fill,
       );
     });
 

@@ -59,8 +59,8 @@ class _DockedNodeState extends ConsumerState<DockedNode>
 
   Node get _container => widget.container;
 
-  Object? get _opening => _container.valueOf(dockModule, 'opening');
-  Object? get _reveal => _container.valueOf(dockModule, 'reveal');
+  Object? get _opening => _container.valueOf(overlayModule, 'opening');
+  Object? get _reveal => _container.valueOf(overlayModule, 'reveal');
 
   int get _barMs => switch (_opening) {
     'slide' || 'fade' => 200,

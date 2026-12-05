@@ -13,8 +13,8 @@ List<Widget> layoutEditor(ModuleEdit edit) => [
       when edit.single &&
           !edit.node.isInstance &&
           !edit.inPrefab &&
-          !edit.inDock &&
-          !edit.shown.offCells &&
+          !edit.inOverlay &&
+          !edit.shown.isOverlay &&
           edit.parents.isNotEmpty)
     Consumer(
       builder: (context, ref, _) => TickBox(

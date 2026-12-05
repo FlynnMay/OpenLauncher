@@ -16,7 +16,6 @@ import 'package:openlauncher_domain/modules/logic/source_module.dart';
 import 'package:openlauncher_domain/modules/logic/triggers_module.dart';
 import 'package:openlauncher_domain/modules/logic/variables_module.dart';
 import 'package:openlauncher_domain/modules/module.dart';
-import 'package:openlauncher_domain/modules/surface/dock_module.dart';
 import 'package:openlauncher_domain/modules/surface/focus_module.dart';
 import 'package:openlauncher_domain/modules/surface/overlay_module.dart';
 import 'package:openlauncher_domain/modules/surface/wallpaper_module.dart';
@@ -36,7 +35,6 @@ const moduleTypes = <ModuleType>[
   slotModule,
   sizingModule,
   scrollModule,
-  dockModule,
   overlayModule,
   focusModule,
   triggersModule,

@@ -135,7 +135,7 @@ class Node {
     Style style = const {},
     ModuleValues layout = const {},
     ModuleValues? scroll,
-    ModuleValues? dock,
+    ModuleValues? overlay,
     Map<String, Map<String, Object?>> prefabRules = const {},
     Variables vars = const {},
     Triggers on = const {},
@@ -155,7 +155,7 @@ class Node {
         if (mode != LayoutMode.free)
           layoutModule.name: {'mode': mode.name, 'columns': columns, ...layout},
         scrollModule.name: ?scroll ?? (cells ? const {'down': true} : null),
-        dockModule.name: ?dock,
+        overlayModule.name: ?overlay,
         if (style.isNotEmpty) styleModule.name: style,
         if (prefabRules.isNotEmpty) prefabRulesModule.name: prefabRules,
         if (vars.isNotEmpty) variablesModule.name: variablesToJson(vars),

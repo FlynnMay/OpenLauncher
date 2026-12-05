@@ -559,7 +559,7 @@ void stepThreeTests() {
     test('a docked container is put in as it is, taking no cell', () {
       final before = document();
       final docked = Node.layout(id: 'drawer')
-          .withModule('dock', {'position': 'left'});
+          .withModule('overlay', {'dock': 'left'});
       final result = SliceEdit(const NodeAddress('main'), [
         Insert(Where.into, NodeClip(docked)),
       ]).apply(before);

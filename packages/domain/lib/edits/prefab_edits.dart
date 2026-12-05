@@ -412,8 +412,8 @@ Node dockedInstance(Prefab prefab, String id, {String? dock}) {
       .blank(id)
       .withVariant(variant)
       .withValue(
-        dockModule.name,
-        'position',
+        overlayModule.name,
+        'dock',
         dock ?? prefab.rootAs(variant).dock,
       );
 }

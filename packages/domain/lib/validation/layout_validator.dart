@@ -130,7 +130,7 @@ class LayoutValidator {
     Node? parent,
     int depth,
   ) sync* {
-    final here = node.offCells ? 1 : depth;
+    final here = node.isOverlay ? 1 : depth;
     yield NodeVisit(
       context: context,
       screen: screen,

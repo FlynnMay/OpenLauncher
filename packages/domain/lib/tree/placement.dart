@@ -34,10 +34,10 @@ class Placement {
 /// unplaced or colliding items take the first free space. Without a layout
 /// there are no cells.
 ///
-/// One off the cells (docked or an Overlay) gets an empty placement.
+/// An overlay is off the cells and gets an empty placement.
 List<Placement> placeItems(List<Node> items, int columns, LayoutMode mode) {
-  if (items.any((item) => item.offCells)) {
-    return _placedAmongOffCells(items, columns, mode);
+  if (items.any((item) => item.isOverlay)) {
+    return _placedAmongOverlays(items, columns, mode);
   }
   // Without a layout children sit where their transforms say.
   if (mode == LayoutMode.free) {
@@ -52,7 +52,7 @@ List<Placement> placeItems(List<Node> items, int columns, LayoutMode mode) {
 
 const _noCells = Placement(0, 0, 0, 0);
 
-List<Placement> _placedAmongOffCells(
+List<Placement> _placedAmongOverlays(
   List<Node> items,
   int columns,
   LayoutMode mode,
@@ -60,14 +60,14 @@ List<Placement> _placedAmongOffCells(
   final rest = placeItems(
     [
       for (final item in items)
-        if (!item.offCells) item,
+        if (!item.isOverlay) item,
     ],
     columns,
     mode,
   ).iterator;
   return [
     for (final item in items)
-      item.offCells ? _noCells : (rest..moveNext()).current,
+      item.isOverlay ? _noCells : (rest..moveNext()).current,
   ];
 }
 
@@ -151,17 +151,17 @@ double rowCount(Iterable<Placement> placements) =>
     placements.fold(0, (rows, p) => max(rows, p.y + p.h));
 
 /// [item] as the container it resolves to, if that is drawn over the screen:
-/// an instance of a docked or Overlay prefab is drawn like one.
-Node? dockedForm(Node item, Map<String, Prefab> prefabs) {
+/// an instance of an overlay prefab is drawn like one.
+Node? overlayForm(Node item, Map<String, Prefab> prefabs) {
   if (!item.isInstance) return null;
   final container = resolved(item, prefabs);
-  return container.offCells ? container : null;
+  return container.isOverlay ? container : null;
 }
 
-/// [layout] with its instances of docked and Overlay containers resolved.
-Layout withDockedInstances(Layout layout, Map<String, Prefab> prefabs) =>
+/// [layout] with its instances of overlay prefabs resolved.
+Layout withOverlayInstances(Layout layout, Map<String, Prefab> prefabs) =>
     layout.rebuild(
       (_, items) => [
-        for (final item in items) dockedForm(item, prefabs) ?? item,
+        for (final item in items) overlayForm(item, prefabs) ?? item,
       ],
     );

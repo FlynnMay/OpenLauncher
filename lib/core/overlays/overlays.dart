@@ -45,10 +45,9 @@ class Overlays extends Notifier<List<OpenOverlay>> {
     overlay,
   ];
 
-  /// Opens [id] as an action asked for it, else as [otherwise] if given.
-  void opened(String id, [OpenOverlay? otherwise]) {
-    if (_asked.remove(id) ?? otherwise case final overlay?) open(overlay);
-  }
+  /// Opens [id] as an action asked for it, else as [otherwise].
+  void opened(String id, OpenOverlay otherwise) =>
+      open(_asked.remove(id) ?? otherwise);
 
   /// Has the next [opened] of [overlay]'s node use it.
   void ask(OpenOverlay overlay) => _asked[overlay.id] = overlay;

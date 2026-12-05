@@ -46,7 +46,7 @@ class TileFrame extends InheritedWidget {
 /// resolved against its prefab, its Variables in scope, what its visual
 /// module draws with its children over it (placed by its Layout, or by their
 /// transforms without one), its Style's padding, its Scroll, its Style's
-/// box, and its Focus wired to its Triggers. Dock and Overlay are drawn by
+/// box, and its Focus wired to its Triggers. Overlay is drawn by
 /// the screen. An instance's parts read its id and name as `instance`. One
 /// opened over the screen leaves an empty spot here.
 class NodeView extends ConsumerWidget {
@@ -104,7 +104,7 @@ class NodeView extends ConsumerWidget {
     final id = component.id;
     final away =
         !lifted &&
-        !component.offCells &&
+        !component.isOverlay &&
         ref.watch(
           overlaysProvider.select((all) => all.any((open) => open.id == id)),
         );

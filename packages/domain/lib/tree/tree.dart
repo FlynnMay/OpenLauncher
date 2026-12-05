@@ -29,7 +29,7 @@ extension NodeTree on Node {
   Iterable<Node> get cellContainers sync* {
     if (!isInstance) yield this;
     for (final child in children) {
-      if (!child.offCells) yield* child.cellContainers;
+      if (!child.isOverlay) yield* child.cellContainers;
     }
   }
 
@@ -37,12 +37,12 @@ extension NodeTree on Node {
   /// container, or an instance off the cells.
   Iterable<Node> get contents => containers
       .expand((container) => container.children)
-      .where((child) => !child.isContainer && !child.offCells);
+      .where((child) => !child.isContainer && !child.isOverlay);
 
   /// The same, skipping what is in containers off the cells.
   Iterable<Node> get ownContents => cellContainers
       .expand((container) => container.children)
-      .where((child) => !child.isContainer && !child.offCells);
+      .where((child) => !child.isContainer && !child.isOverlay);
 
   /// True if it holds nothing but empty containers.
   bool get isEmpty =>

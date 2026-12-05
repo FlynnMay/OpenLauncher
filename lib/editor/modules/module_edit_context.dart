@@ -21,7 +21,7 @@ class ModuleEdit {
     this.prefabs = const {},
     this.inPrefab = false,
     this.exposable = false,
-    this.inDock = false,
+    this.inOverlay = false,
     this.scope = const {},
   }) : on = [
          for (final node in nodes) !resolved(node, prefabs).isOff(type.name),
@@ -59,8 +59,8 @@ class ModuleEdit {
   /// A prefab's root, whose variables instances can show.
   final bool exposable;
 
-  /// In a docked node.
-  final bool inDock;
+  /// In an overlay.
+  final bool inOverlay;
 
   /// What its triggers can read from the nodes around it.
   final Variables scope;

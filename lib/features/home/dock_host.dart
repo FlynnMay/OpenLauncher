@@ -33,8 +33,7 @@ Node? subjectOf(WidgetRef ref, String id) {
 }
 
 /// Watches the `open` variable of each node that opens and runs its reveal or
-/// hide chain when it changes. An Overlay, or one an action asked to open over
-/// the screen, goes on the overlays while open.
+/// hide chain when it changes. Each goes on the overlays while open.
 class DockHost extends ConsumerStatefulWidget {
   const DockHost({super.key, required this.child});
 
@@ -73,15 +72,13 @@ class _DockHostState extends ConsumerState<DockHost> {
       } else {
         overlays.opened(
           id,
-          container.isOverlay
-              ? OpenOverlay(
-                  id,
-                  dim: container.overlayDim,
-                  blur: container.overlayBlur,
-                  modal: container.overlayModal,
-                  opener: FocusManager.instance.primaryFocus,
-                )
-              : null,
+          OpenOverlay(
+            id,
+            dim: container.overlayDim,
+            blur: container.overlayBlur,
+            modal: container.overlayModal,
+            opener: FocusManager.instance.primaryFocus,
+          ),
         );
       }
       runChain(

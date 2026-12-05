@@ -288,9 +288,6 @@
         "scroll": {
           "$ref": "common.schema.json#/$defs/module_scroll"
         },
-        "dock": {
-          "$ref": "common.schema.json#/$defs/module_dock"
-        },
         "overlay": {
           "$ref": "common.schema.json#/$defs/module_overlay"
         },
@@ -2214,9 +2211,9 @@
       },
       "additionalProperties": false
     },
-    "module_dock": {
+    "module_overlay": {
       "type": "object",
-      "description": "Dock",
+      "description": "Overlay",
       "properties": {
         "$schema": {
           "type": "string",
@@ -2238,7 +2235,7 @@
           "type": "boolean",
           "description": "Switches the module off when false."
         },
-        "position": {
+        "dock": {
           "anyOf": [
             {
               "enum": [
@@ -2246,7 +2243,7 @@
                 "right",
                 "top",
                 "bottom",
-                "center"
+                "middle"
               ]
             },
             {
@@ -2256,7 +2253,7 @@
               "$ref": "common.schema.json#/$defs/use"
             }
           ],
-          "description": "Position."
+          "description": "Dock."
         },
         "closed": {
           "anyOf": [
@@ -2327,39 +2324,6 @@
           "description": "Content animation.",
           "default": "always"
         },
-        "width": {
-          "description": "Width. Pixels, or \"fill\"."
-        },
-        "height": {
-          "description": "Height. Pixels, or \"fill\"."
-        }
-      },
-      "additionalProperties": false
-    },
-    "module_overlay": {
-      "type": "object",
-      "description": "Overlay",
-      "properties": {
-        "$schema": {
-          "type": "string",
-          "description": "Where this file is checked."
-        },
-        "$comment": {
-          "type": "string",
-          "description": "A note for readers."
-        },
-        "$defs": {
-          "type": "object",
-          "description": "Chunks the objects inside this one can reuse with $use."
-        },
-        "$use": {
-          "type": "string",
-          "description": "The name of a chunk to put here; keys beside it win."
-        },
-        "enabled": {
-          "type": "boolean",
-          "description": "Switches the module off when false."
-        },
         "dim": {
           "anyOf": [
             {
@@ -2404,6 +2368,12 @@
           ],
           "description": "Modal.",
           "default": false
+        },
+        "width": {
+          "description": "Width. Pixels, or \"fill\"."
+        },
+        "height": {
+          "description": "Height. Pixels, or \"fill\"."
         }
       },
       "additionalProperties": false

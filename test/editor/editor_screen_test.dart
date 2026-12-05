@@ -242,11 +242,11 @@ void main() {
     await tester.tap(inTree('Sidebar · Left'));
     await tester.pumpAndSettle();
     expect(ref.read(selectionProvider), {'left'});
+    expect(find.text('Overlay'), findsOneWidget);
     expect(find.text('Dock'), findsOneWidget);
-    expect(find.text('Position'), findsOneWidget);
     expect(find.text('Collapsed size'), findsOneWidget);
     // Its dock places it, so where it sits is shown but not changed here.
-    expect(find.text('Placed by its Dock.'), findsOneWidget);
+    expect(find.text('Placed by its dock.'), findsOneWidget);
     expect(find.text('Sizing'), findsNothing);
     expect(tester.takeException(), isNull);
   });

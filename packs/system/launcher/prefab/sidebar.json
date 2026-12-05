@@ -12,11 +12,10 @@
       "slot": {
         "variable": "content"
       },
-      "dock": {
-        "position": "top",
+      "overlay": {
+        "dock": "top",
         "closed": 0
       },
-      "overlay": {},
       "scroll": {
         "down": true
       },
@@ -75,8 +74,8 @@
                 "variant": "row"
               }
             },
-            "dock": {
-              "position": "left",
+            "overlay": {
+              "dock": "left",
               "closed": 96
             }
           }

@@ -364,7 +364,7 @@ class _LayoutTree extends _Tree {
       throw EditRefused(reason);
     }
     applier.setLayout(
-      item.offCells
+      item.isOverlay
           ? _docked(layout, item, containerId, before)
           : dropItem(
               layout,

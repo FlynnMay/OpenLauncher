@@ -11,12 +11,10 @@
         "mode": "column",
         "gap": 10
       },
-      "dock": {
-        "position": "center",
-        "opening": "instant",
-        "closeOnPress": true
-      },
       "overlay": {
+        "dock": "middle",
+        "opening": "instant",
+        "closeOnPress": true,
         "dim": 54,
         "modal": true
       },

@@ -33,7 +33,7 @@ class OverlayService {
       modal: modal ?? node.overlayModal,
       opener: FocusManager.instance.primaryFocus,
     );
-    if (node.isDocked || node.isOverlay) {
+    if (node.isOverlay) {
       _askHost(node, overlay);
     } else {
       _overlays.open(overlay);

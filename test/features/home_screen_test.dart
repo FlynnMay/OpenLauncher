@@ -320,8 +320,8 @@ void main() {
                 ],
                 [
                   folderOf('games', title: 'Games')
-                      .withValue(dockModule.name, 'position', 'bottom')
-                      .withValue(dockModule.name, 'height', 270)
+                      .withValue(overlayModule.name, 'dock', 'bottom')
+                      .withValue(overlayModule.name, 'height', 270)
                       .holds(children: [node('pkg.b')]),
                 ],
               ),
@@ -990,7 +990,7 @@ void main() {
 
     testWidgets('a sidebar opens the way it is set to', (tester) async {
       List<String> choices(String rule) => [
-        ...dockModule.fields
+        ...overlayModule.fields
             .firstWhere((option) => option.key == rule)
             .choices
             .keys,
@@ -1007,8 +1007,8 @@ void main() {
                     [Node.layout(id: 'main')],
                     [
                       sidebarOf('left', 'left')
-                          .withValue(dockModule.name, 'opening', opening)
-                          .withValue(dockModule.name, 'reveal', reveal)
+                          .withValue(overlayModule.name, 'opening', opening)
+                          .withValue(overlayModule.name, 'reveal', reveal)
                           .holds(children: [node('pkg.c')]),
                     ],
                   ),

@@ -620,7 +620,7 @@ void main() {
                   'name': 'Games',
                   'modules': {
                     'layout': {'mode': 'flow'},
-                    'dock': {'position': 'bottom'},
+                    'overlay': {'dock': 'bottom'},
                   },
                   'children': [
                     {
@@ -698,7 +698,7 @@ void main() {
           'name': 'Games',
           'modules': {
             'layout': {'mode': 'flow'},
-            'dock': {'position': 'center'},
+            'overlay': {'dock': 'middle'},
           },
         },
       ]),

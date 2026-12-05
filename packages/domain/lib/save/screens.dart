@@ -56,9 +56,8 @@ class Layout {
   Iterable<Node> get docked =>
       start.root.all.where((container) => container.isDocked);
 
-  /// The nodes that open and close: docked, or with an Overlay.
-  Iterable<Node> get opening =>
-      all.where((node) => node.isDocked || node.isOverlay);
+  /// The nodes that open and close: the overlays.
+  Iterable<Node> get opening => all.where((node) => node.isOverlay);
 
   Node? container(String id) => all
       .where((container) => !container.isInstance && container.id == id)

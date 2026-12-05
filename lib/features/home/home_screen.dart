@@ -105,7 +105,7 @@ class HomeScreen extends ConsumerWidget {
                     final over = {for (final open in overlays) open.id};
                     final empty = root.children.every(
                       (child) =>
-                          child.offCells || child.isContainer && child.isEmpty,
+                          child.isOverlay || child.isContainer && child.isEmpty,
                     );
                     // The screen: its root filling it, what is docked and not
                     // over it, and an Overlay the editor holds open.
