@@ -36,22 +36,22 @@ class SizingModule extends ModuleType {
   static List<Field> fieldsIn(Iterable<Node> parents, int reach) {
     if (parents.every((container) => container.mode.inLine)) {
       return const [
-        Field('flex', 'Flex', FieldKind.number, max: 12, unset: 'Auto'),
+        Field('flex', 'Flex', FieldType.number, max: 12, unset: 'Auto'),
         Field(
           'aspect',
           'Aspect ratio',
-          FieldKind.number,
+          FieldType.number,
           max: 10,
           unset: 'Auto',
         ),
       ];
     }
     return [
-      Field('w', 'Width (cells)', FieldKind.number, min: 1, max: reach),
+      Field('w', 'Width (cells)', FieldType.number, min: 1, max: reach),
       const Field(
         'h',
         'Height (cells)',
-        FieldKind.number,
+        FieldType.number,
         min: 1,
         max: maxRows,
       ),
@@ -59,11 +59,11 @@ class SizingModule extends ModuleType {
         Field(
           'x',
           'Column',
-          FieldKind.number,
+          FieldType.number,
           max: max(0, reach - 1),
           unset: 'Auto',
         ),
-        const Field('y', 'Row', FieldKind.number, max: 999, unset: 'Auto'),
+        const Field('y', 'Row', FieldType.number, max: 999, unset: 'Auto'),
       ],
     ];
   }

@@ -93,7 +93,7 @@ void main() {
     await tester.pump();
     expect(style, {'color': '#ff0000'});
 
-    // Everything a box and text take, each drawn by the kind it is.
+    // Everything a box and text take, each drawn by the type it is.
     await tester.pumpWidget(form(const [...boxStyle, ...textStyle]));
     for (final prop in stylePropsOf(const [...boxStyle, ...textStyle])) {
       expect(find.text(prop.label), findsOneWidget, reason: prop.key);
@@ -171,7 +171,7 @@ void main() {
                   option: Field(
                     'press',
                     'Add action',
-                    FieldKind.list,
+                    FieldType.list,
                     blank: const {'do': 'set'},
                     // What an act may add is what the action lets it.
                     fields: (act) =>

@@ -85,7 +85,7 @@ void main() {
               InstalledApp(packageName: 'a', label: 'A', isBanner: false),
               InstalledApp(packageName: 'b', label: 'B', isBanner: false),
             ],
-            [TvInput(id: 'tv/HW1', label: 'HDMI 1', kind: TvInputKind.hdmi)],
+            [TvInput(id: 'tv/HW1', label: 'HDMI 1', type: TvInputType.hdmi)],
           ),
         ),
         mediaDirProvider.overrideWith(
@@ -257,7 +257,7 @@ void main() {
         'system:settings',
       ],
     );
-    // No app on this device offers widgets, so that kind is not offered.
+    // No app on this device offers widgets, so that type is not offered.
     expect((page['visuals'] as List).map((w) => w['module']), [
       'text',
       'picture',
@@ -980,7 +980,7 @@ void main() {
     },
   );
 
-  test('any kind of setting can be a secret', () async {
+  test('any type of setting can be a secret', () async {
     await call(
       'POST',
       '/api/packs',
@@ -1008,7 +1008,7 @@ void main() {
     expect(await put('pin', 1234), 200);
     expect(await put('beta', false), 200);
     expect(await put('rooms', ['a', 'b']), 200);
-    // The wrong kind, out of range, blank, not an option.
+    // The wrong type, out of range, blank, not an option.
     expect(await put('pin', '1234'), 400);
     expect(await put('pin', 5), 400);
     expect(await put('rooms', []), 400);
@@ -1351,7 +1351,7 @@ void main() {
         expect(saved.readAsBytesSync(), mp4);
         expect(
           container.read(wallpaperProvider),
-          Wallpaper(saved.path, WallpaperKind.video),
+          Wallpaper(saved.path, WallpaperType.video),
         );
 
         response = await call('GET', '/api/media/$id');
@@ -1380,7 +1380,7 @@ void main() {
         },
       );
       // The first is the one shown.
-      expect(container.read(wallpaperProvider)?.kind, WallpaperKind.video);
+      expect(container.read(wallpaperProvider)?.type, WallpaperType.video);
       expect(store.config.wallpaperEvery, 15);
       expect((await state())['config']['wallpaperEvery'], 15);
 

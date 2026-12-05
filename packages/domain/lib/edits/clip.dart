@@ -8,12 +8,12 @@ import 'package:openlauncher_domain/nodes/node.dart';
 sealed class Clip {
   const Clip();
 
-  factory Clip.fromJson(Json json) => switch (json['kind']) {
-    NodeClip.kind => NodeClip(
+  factory Clip.fromJson(Json json) => switch (json['type']) {
+    NodeClip.type => NodeClip(
       Node.fromJson(jsonRequired<Map<Object?, Object?>>(json, 'node')),
       cut: jsonOptional<bool>(json, 'cut') ?? false,
     ),
-    ModuleClip.kind => ModuleClip(
+    ModuleClip.type => ModuleClip(
       jsonRequired<String>(json, 'module'),
       jsonObject(json['values']),
     ),
@@ -28,14 +28,14 @@ sealed class Clip {
 class NodeClip extends Clip {
   const NodeClip(this.node, {this.cut = false});
 
-  static const kind = 'node';
+  static const type = 'node';
 
   final Node node;
   final bool cut;
 
   @override
   Map<String, Object?> toJson() => {
-    'kind': kind,
+    'type': type,
     'node': node.toJson(),
     if (cut) 'cut': true,
   };
@@ -45,14 +45,14 @@ class NodeClip extends Clip {
 class ModuleClip extends Clip {
   const ModuleClip(this.module, this.values);
 
-  static const kind = 'module';
+  static const type = 'module';
 
   final String module;
   final ModuleValues values;
 
   @override
   Map<String, Object?> toJson() => {
-    'kind': kind,
+    'type': type,
     'module': module,
     'values': values,
   };

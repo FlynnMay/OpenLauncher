@@ -27,7 +27,7 @@ class WallpaperModule extends ModuleType {
           Field(
             'every',
             'Change',
-            FieldKind.choice,
+            FieldType.choice,
             defaultValue: '0',
             choices: wallpaperTurns,
           ),

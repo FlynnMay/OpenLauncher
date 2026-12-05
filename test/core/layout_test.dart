@@ -9,18 +9,18 @@ import '../support/packs.dart';
 import '../support/things.dart';
 
 /// An instance of the prefab a card is, handed what [ref] names; or with
-/// a [kind], a primitive of that kind.
+/// a [type], a primitive of that type.
 Node _item(
   String id, {
-  String? kind,
+  String? type,
   String? ref,
   double w = 1,
   double h = 1,
   double? x,
   double? y,
-}) => kind == null
+}) => type == null
     ? cardOf(ref ?? id, id: id, w: w, h: h, x: x, y: y)
-    : drawn(id, kind, w: w, h: h, x: x, y: y);
+    : drawn(id, type, w: w, h: h, x: x, y: y);
 
 Node _entity(String name) => thing(
   id: 'system:app/$name',
@@ -548,7 +548,7 @@ void main() {
                 id: 'global',
                 children: [
                   cardOf('games', id: 'folder', prefab: folderPrefabId),
-                  _item('time', kind: textModule.name),
+                  _item('time', type: textModule.name),
                   Node.layout(id: 'main'),
                   folderOf(
                     'games',
@@ -741,7 +741,7 @@ void main() {
           prefabRules: rules,
           children: [
             _item('a', w: 3, h: 2),
-            _item('time', kind: textModule.name, w: 4),
+            _item('time', type: textModule.name, w: 4),
             Node.layout(id: 'inner', w: 5),
           ],
         );

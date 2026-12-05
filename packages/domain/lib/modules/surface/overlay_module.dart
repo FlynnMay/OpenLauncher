@@ -17,19 +17,19 @@ class OverlayModule extends ModuleType {
           Field(
             'dim',
             'Dim behind',
-            FieldKind.number,
+            FieldType.number,
             defaultValue: 0,
             step: 5,
           ),
           Field(
             'blur',
             'Blur behind',
-            FieldKind.number,
+            FieldType.number,
             defaultValue: 0,
             max: OverlayModule.maxBlur,
           ),
           // Back closes it, and the focus cannot leave it.
-          Field('modal', 'Modal', FieldKind.toggle, defaultValue: false),
+          Field('modal', 'Modal', FieldType.toggle, defaultValue: false),
         ],
       );
 

@@ -25,13 +25,13 @@ class ToastOptions {
     Field(
       'enabled',
       'Show notifications',
-      FieldKind.toggle,
+      FieldType.toggle,
       defaultValue: true,
     ),
     Field(
       'position',
       'Position',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: 'topRight',
       choices: {
         'topLeft': 'Top left',
@@ -43,7 +43,7 @@ class ToastOptions {
     Field(
       'seconds',
       'Duration (s)',
-      FieldKind.number,
+      FieldType.number,
       defaultValue: 6,
       min: 2,
       max: 30,

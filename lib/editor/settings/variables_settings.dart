@@ -140,7 +140,7 @@ class InstanceVariables extends ConsumerWidget {
       VarType.number => Field(
         name,
         label,
-        FieldKind.number,
+        FieldType.number,
         min: -1000000,
         max: 1000000,
         decimal: true,
@@ -149,19 +149,19 @@ class InstanceVariables extends ConsumerWidget {
       VarType.bool => Field(
         name,
         label,
-        FieldKind.toggle,
+        FieldType.toggle,
         defaultValue: value == true,
       ),
       VarType.colour => Field(
         name,
         label,
-        FieldKind.colour,
+        FieldType.colour,
         defaultValue: value,
       ),
       VarType.entity => Field(
         name,
         label,
-        FieldKind.choice,
+        FieldType.choice,
         unset: 'None',
         defaultValue: value,
         choices: {
@@ -174,7 +174,7 @@ class InstanceVariables extends ConsumerWidget {
       _ => Field(
         name,
         label,
-        FieldKind.template,
+        FieldType.template,
         defaultValue: value?.toString(),
       ),
     };

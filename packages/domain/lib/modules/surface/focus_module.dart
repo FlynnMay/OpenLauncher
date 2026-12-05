@@ -12,13 +12,13 @@ class FocusModule extends ModuleType {
           Field(
             'scale',
             'Focused size %',
-            FieldKind.number,
+            FieldType.number,
             defaultValue: defaultScale,
             min: 100,
             max: 150,
           ),
-          Field('target', 'Shows the focus', FieldKind.text),
-          Field('bare', 'Bare frame', FieldKind.template, defaultValue: 'true'),
+          Field('target', 'Shows the focus', FieldType.text),
+          Field('bare', 'Bare frame', FieldType.template, defaultValue: 'true'),
         ],
       );
 

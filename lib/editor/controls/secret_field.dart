@@ -12,13 +12,13 @@ class SecretField extends StatefulWidget {
     super.key,
     required this.label,
     required this.secret,
-    required this.kind,
+    required this.type,
     required this.inner,
   });
 
   final String label;
   final FieldSecret secret;
-  final FieldKind kind;
+  final FieldType type;
   final Widget Function(Object? chosen, void Function(Object? next) change)
   inner;
 
@@ -32,13 +32,13 @@ class _SecretFieldState extends State<SecretField> with Busy<SecretField> {
 
   /// Text and numbers are typed into a hidden box.
   bool get _typed =>
-      widget.kind == FieldKind.text || widget.kind == FieldKind.number;
+      widget.type == FieldType.text || widget.type == FieldType.number;
 
   /// What would be saved, or null while there is nothing to save.
-  Object? get _value => switch (widget.kind) {
+  Object? get _value => switch (widget.type) {
     _ when !_typed => _chosen,
     _ when _text.text.isEmpty => null,
-    FieldKind.number => num.tryParse(_text.text.trim()),
+    FieldType.number => num.tryParse(_text.text.trim()),
     _ => _text.text,
   };
 

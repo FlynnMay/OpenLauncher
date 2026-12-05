@@ -104,7 +104,7 @@ class PackContents {
       final file = PackFile.of(path);
       if (file == null) continue;
       final json = decodeJson(text, source: path);
-      decoded[path] = file.kind == PackKind.field
+      decoded[path] = file.type == PackType.field
           ? json
           : expandJson(
               json,
@@ -122,24 +122,24 @@ class _Reading {
     : items = [
         for (final MapEntry(key: path, value: json) in decoded.entries)
           for (final item in PackFile.of(path)!.items(path, json))
-            (PackFile.of(path)!.kind, item),
+            (PackFile.of(path)!.type, item),
       ] {
     glue = _Glue(
       pack,
       {
-        for (final (kind, item) in items)
-          if (kind == PackKind.entity)
+        for (final (type, item) in items)
+          if (type == PackType.entity)
             if (item.json['id'] case final String id) id,
       },
       {
-        for (final (kind, item) in items)
-          if (kind == PackKind.field) item.name,
+        for (final (type, item) in items)
+          if (type == PackType.field) item.name,
       },
     );
   }
 
   final Pack pack;
-  final List<(PackKind, PackItem)> items;
+  final List<(PackType, PackItem)> items;
   late final _Glue glue;
 
   final nodes = <Node>[];
@@ -150,8 +150,8 @@ class _Reading {
   String? start, inbox;
 
   PackContents contents() {
-    for (final (kind, item) in items) {
-      _read(kind, item);
+    for (final (type, item) in items) {
+      _read(type, item);
     }
     _requireNamedPacksListed();
     _requireSourcesOfFeeds();
@@ -192,20 +192,20 @@ class _Reading {
     return source.inPack(pack.id);
   }
 
-  void _read(PackKind kind, PackItem item) {
-    switch (kind) {
-      case PackKind.entity:
+  void _read(PackType type, PackItem item) {
+    switch (type) {
+      case PackType.entity:
         _readNode(item);
-      case PackKind.source:
+      case PackType.source:
         _named(sources, item, _readSource(item));
-      case PackKind.generator:
+      case PackType.generator:
         _named(generators, item, _readGenerator(item));
-      case PackKind.prefab:
+      case PackType.prefab:
         _readPrefab(item);
-      case PackKind.screen:
+      case PackType.screen:
         _readScreen(item);
       // Premade fields are read with the pack's settings, not here.
-      case PackKind.field:
+      case PackType.field:
         break;
     }
   }
@@ -235,8 +235,8 @@ class _Reading {
 
   /// The names the source called [name] takes, which its generator reads.
   Set<String> _variablesOfSource(Object? name) => {
-    for (final (kind, item) in items)
-      if (kind == PackKind.source && item.name == name)
+    for (final (type, item) in items)
+      if (type == PackType.source && item.name == name)
         if (item.json['variables'] case final Map<Object?, Object?> variables)
           for (final key in variables.keys) '$key',
   };

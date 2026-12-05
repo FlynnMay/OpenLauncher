@@ -14,8 +14,8 @@ class VisibilityModule extends ModuleType {
         mandatory: true,
         // `visible` is edited by the module's own editor.
         fields: const [
-          Field('visible', 'Visible', FieldKind.template, defaultValue: true),
-          Field('keep', 'Keep space when hidden', FieldKind.toggle),
+          Field('visible', 'Visible', FieldType.template, defaultValue: true),
+          Field('keep', 'Keep space when hidden', FieldType.toggle),
         ],
       );
 

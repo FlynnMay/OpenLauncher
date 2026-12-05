@@ -202,7 +202,7 @@ class FlutterError (
 ) : RuntimeException()
 
 /** What is plugged into an input; decides which picture its card gets. */
-enum class TvInputKind(val raw: Int) {
+enum class TvInputType(val raw: Int) {
   HDMI(0),
   TUNER(1),
   /** Analogue video: composite, component, S-Video, SCART. */
@@ -210,7 +210,7 @@ enum class TvInputKind(val raw: Int) {
   OTHER(3);
 
   companion object {
-    fun ofRaw(raw: Int): TvInputKind? {
+    fun ofRaw(raw: Int): TvInputType? {
       return values().firstOrNull { it.raw == raw }
     }
   }
@@ -302,22 +302,22 @@ data class TvInput (
   /** The TV Input Framework id, e.g. `com.vendor.tvinput/.Service/HW15`. */
   val id: String,
   val label: String,
-  val kind: TvInputKind
+  val type: TvInputType
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): TvInput {
       val id = pigeonVar_list[0] as String
       val label = pigeonVar_list[1] as String
-      val kind = pigeonVar_list[2] as TvInputKind
-      return TvInput(id, label, kind)
+      val type = pigeonVar_list[2] as TvInputType
+      return TvInput(id, label, type)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       id,
       label,
-      kind,
+      type,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -328,18 +328,18 @@ data class TvInput (
       return true
     }
     val other = other as TvInput
-    return LauncherApiPigeonUtils.deepEquals(this.id, other.id) && LauncherApiPigeonUtils.deepEquals(this.label, other.label) && LauncherApiPigeonUtils.deepEquals(this.kind, other.kind)
+    return LauncherApiPigeonUtils.deepEquals(this.id, other.id) && LauncherApiPigeonUtils.deepEquals(this.label, other.label) && LauncherApiPigeonUtils.deepEquals(this.type, other.type)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + LauncherApiPigeonUtils.deepHash(this.id)
     result = 31 * result + LauncherApiPigeonUtils.deepHash(this.label)
-    result = 31 * result + LauncherApiPigeonUtils.deepHash(this.kind)
+    result = 31 * result + LauncherApiPigeonUtils.deepHash(this.type)
     return result
   }
   override fun toString(): String {
-    return "TvInput(id=$id, label=$label, kind=$kind)"
+    return "TvInput(id=$id, label=$label, type=$type)"
   }
 }
 
@@ -512,7 +512,7 @@ private open class LauncherApiPigeonCodec : StandardMessageCodec() {
     return when (type) {
       129.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          TvInputKind.ofRaw(it.toInt())
+          TvInputType.ofRaw(it.toInt())
         }
       }
       130.toByte() -> {
@@ -555,7 +555,7 @@ private open class LauncherApiPigeonCodec : StandardMessageCodec() {
   }
   override fun writeValue(stream: ByteArrayOutputStream, value: Any?)   {
     when (value) {
-      is TvInputKind -> {
+      is TvInputType -> {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }

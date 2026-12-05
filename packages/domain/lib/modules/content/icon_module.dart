@@ -8,11 +8,11 @@ const iconModule = ModuleType(
   visual: true,
   styleKeys: ['color'],
   fields: [
-    Field('icon', 'Icon', FieldKind.icon),
+    Field('icon', 'Icon', FieldType.icon),
     Field(
       'size',
       'Size',
-      FieldKind.number,
+      FieldType.number,
       min: 8,
       max: 200,
       step: 2,

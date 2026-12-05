@@ -8,7 +8,7 @@
     "placed": true,
     "data": {
       "input": "{{row.id}}",
-      "icon": "pack:system/images/input-{{row.kind}}.svg",
+      "icon": "pack:system/images/input-{{row.type}}.svg",
       "shape": "line",
       "number": "{{row.label | match:(\\d+)\\s*$}}"
     },

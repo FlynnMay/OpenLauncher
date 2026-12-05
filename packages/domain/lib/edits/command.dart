@@ -53,5 +53,5 @@ class CommandRefused implements Exception {
   String toString() => message;
 }
 
-/// Reads one kind of command from its JSON.
+/// Reads one type of command from its JSON.
 typedef CommandReader = Command Function(Json json);

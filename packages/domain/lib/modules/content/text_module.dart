@@ -13,12 +13,12 @@ const textModule = ModuleType(
   starter: {'text': '{{clock.time}}'},
   styleKeys: textStyle,
   fields: [
-    Field('text', 'Text', FieldKind.template),
+    Field('text', 'Text', FieldType.template),
     // Only applies with a fixed font size.
     Field(
       'overflow',
       'Overflow',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: 'fade',
       choices: {
         'fade': 'Fade',
@@ -31,7 +31,7 @@ const textModule = ModuleType(
     Field(
       'speed',
       'Scroll speed',
-      FieldKind.number,
+      FieldType.number,
       defaultValue: 40,
       min: 10,
       max: 300,

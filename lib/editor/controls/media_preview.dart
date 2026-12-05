@@ -9,12 +9,12 @@ class MediaPreview extends StatelessWidget {
   final String url;
 
   @override
-  Widget build(BuildContext context) => switch (Wallpaper.fromPath(url)?.kind) {
-    WallpaperKind.image => Image(
+  Widget build(BuildContext context) => switch (Wallpaper.fromPath(url)?.type) {
+    WallpaperType.image => Image(
       image: ResizeImage(pictureAt(url), width: 640),
       fit: BoxFit.cover,
     ),
-    WallpaperKind.video => const Center(
+    WallpaperType.video => const Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: 4,

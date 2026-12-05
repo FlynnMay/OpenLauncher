@@ -112,7 +112,7 @@ int _deepHash(Object? value) {
 }
 
 /// What is plugged into an input; decides which picture its card gets.
-enum TvInputKind {
+enum TvInputType {
   hdmi,
   tuner,
 
@@ -195,17 +195,17 @@ class InstalledApp {
 
 /// A hardware input of the TV (HDMI port, tuner, ...).
 class TvInput {
-  TvInput({required this.id, required this.label, required this.kind});
+  TvInput({required this.id, required this.label, required this.type});
 
   /// The TV Input Framework id, e.g. `com.vendor.tvinput/.Service/HW15`.
   String id;
 
   String label;
 
-  TvInputKind kind;
+  TvInputType type;
 
   List<Object?> _toList() {
-    return <Object?>[id, label, kind];
+    return <Object?>[id, label, type];
   }
 
   Object encode() {
@@ -217,7 +217,7 @@ class TvInput {
     return TvInput(
       id: result[0]! as String,
       label: result[1]! as String,
-      kind: result[2]! as TvInputKind,
+      type: result[2]! as TvInputType,
     );
   }
 
@@ -232,7 +232,7 @@ class TvInput {
     }
     return _deepEquals(id, other.id) &&
         _deepEquals(label, other.label) &&
-        _deepEquals(kind, other.kind);
+        _deepEquals(type, other.type);
   }
 
   @override
@@ -241,7 +241,7 @@ class TvInput {
 
   @override
   String toString() {
-    return 'TvInput(id: $id, label: $label, kind: $kind)';
+    return 'TvInput(id: $id, label: $label, type: $type)';
   }
 }
 
@@ -439,7 +439,7 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is TvInputKind) {
+    } else if (value is TvInputType) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
     } else if (value is Access) {
@@ -473,7 +473,7 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         final value = readValue(buffer) as int?;
-        return value == null ? null : TvInputKind.values[value];
+        return value == null ? null : TvInputType.values[value];
       case 130:
         final value = readValue(buffer) as int?;
         return value == null ? null : Access.values[value];

@@ -1,7 +1,7 @@
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/module_registry.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
-import 'package:openlauncher_domain/packs/pack_kind.dart';
+import 'package:openlauncher_domain/packs/pack_type.dart';
 import 'package:openlauncher_domain/schema/module_schemas.dart';
 import 'package:openlauncher_domain/schema/schema_parts.dart';
 import 'package:openlauncher_domain/sources/source.dart';
@@ -14,14 +14,14 @@ export 'package:openlauncher_domain/schema/schema_parts.dart'
 // Public
 // ---------------------------------------------------------------------------
 
-/// The file a [kind] of pack file is checked by.
-String schemaFileOf(PackKind kind) => '${kind.name}.schema.json';
+/// The file a [type] of pack file is checked by.
+String schemaFileOf(PackType type) => '${type.name}.schema.json';
 
 const packManifestSchemaFile = 'pack.schema.json';
 const defsSchemaFile = 'defs.schema.json';
 
-/// The URL a pack file names in its `$schema` to be checked as a [kind].
-String schemaUrlOf(PackKind kind) => '$schemaBaseUrl${schemaFileOf(kind)}';
+/// The URL a pack file names in its `$schema` to be checked as a [type].
+String schemaUrlOf(PackType type) => '$schemaBaseUrl${schemaFileOf(type)}';
 
 /// Every schema, by the file it is written to. They are made from the same
 /// descriptions the launcher reads packs by, so a new module or style
@@ -34,8 +34,8 @@ Map<String, Schema> packSchemas() => {
     _manifest(),
   ),
   defsSchemaFile: _document(defsSchemaFile, 'Reusable chunks', _defsFile()),
-  for (final kind in PackKind.values)
-    schemaFileOf(kind): _kindDocument(kind, _oneOf(kind)),
+  for (final type in PackType.values)
+    schemaFileOf(type): _typeDocument(type, _oneOf(type)),
 };
 
 // ---------------------------------------------------------------------------
@@ -100,14 +100,14 @@ Schema _defsFile() => {
   'additionalProperties': false,
 };
 
-/// A file of [kind]: one object of it, or several by name.
-Schema _kindDocument(PackKind kind, Schema one) =>
-    _document(schemaFileOf(kind), 'Pack ${kind.name} file', {
+/// A file of [type]: one object of it, or several by name.
+Schema _typeDocument(PackType type, Schema one) =>
+    _document(schemaFileOf(type), 'Pack ${type.name} file', {
       r'$defs': {'one': one},
       'type': 'object',
       'if': {
         'anyOf': [
-          for (final key in {...kind.ownKeys, r'$use'})
+          for (final key in {...type.ownKeys, r'$use'})
             {
               'required': [key],
             },
@@ -125,17 +125,17 @@ Schema _kindDocument(PackKind kind, Schema one) =>
     });
 
 // ---------------------------------------------------------------------------
-// Private: what each kind of pack file holds
+// Private: what each type of pack file holds
 // ---------------------------------------------------------------------------
 
-/// The schema of the one thing a file of [kind] holds.
-Schema _oneOf(PackKind kind) => switch (kind) {
-  PackKind.entity => common('entity'),
-  PackKind.source => common('source'),
-  PackKind.field => _premadeField(),
-  PackKind.generator => _generator(),
-  PackKind.prefab => _prefab(),
-  PackKind.screen => _screen(),
+/// The schema of the one thing a file of [type] holds.
+Schema _oneOf(PackType type) => switch (type) {
+  PackType.entity => common('entity'),
+  PackType.source => common('source'),
+  PackType.field => _premadeField(),
+  PackType.generator => _generator(),
+  PackType.prefab => _prefab(),
+  PackType.screen => _screen(),
 };
 
 Schema _premadeField() => objectOf({
@@ -425,7 +425,7 @@ Schema _fieldSpec() => objectOf(
 Map<String, Schema> _fieldProperties() => {
   'type': {
     'anyOf': [
-      oneOfText(FieldType.values.map((type) => type.name)),
+      oneOfText(packFieldTypes.map((type) => type.name)),
       text(description: 'The name of a premade field.'),
     ],
   },

@@ -6,39 +6,39 @@ import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:path/path.dart' as p;
 
-enum WallpaperKind { image, video }
+enum WallpaperType { image, video }
 
 @immutable
 class Wallpaper {
-  const Wallpaper(this.path, this.kind);
+  const Wallpaper(this.path, this.type);
 
   final String path;
-  final WallpaperKind kind;
+  final WallpaperType type;
 
-  /// Supported extensions by kind. Animated GIF and WebP count as images.
+  /// Supported extensions by type. Animated GIF and WebP count as images.
   static const extensions = {
-    'png': WallpaperKind.image,
-    'jpg': WallpaperKind.image,
-    'gif': WallpaperKind.image,
-    'webp': WallpaperKind.image,
-    'mp4': WallpaperKind.video,
-    'webm': WallpaperKind.video,
-    'mkv': WallpaperKind.video,
+    'png': WallpaperType.image,
+    'jpg': WallpaperType.image,
+    'gif': WallpaperType.image,
+    'webp': WallpaperType.image,
+    'mp4': WallpaperType.video,
+    'webm': WallpaperType.video,
+    'mkv': WallpaperType.video,
   };
 
   static Wallpaper? fromPath(String? path) {
     if (path == null) return null;
     final extension = p.extension(path).replaceFirst('.', '').toLowerCase();
-    final kind = extensions[extension];
-    return kind == null ? null : Wallpaper(path, kind);
+    final type = extensions[extension];
+    return type == null ? null : Wallpaper(path, type);
   }
 
   @override
   bool operator ==(Object other) =>
-      other is Wallpaper && other.path == path && other.kind == kind;
+      other is Wallpaper && other.path == path && other.type == type;
 
   @override
-  int get hashCode => Object.hash(path, kind);
+  int get hashCode => Object.hash(path, type);
 }
 
 /// The shown screen's root, if it has its own Wallpaper.

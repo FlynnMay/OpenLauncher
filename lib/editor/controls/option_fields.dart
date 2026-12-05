@@ -70,7 +70,7 @@ List<({Field option, Widget widget})> fieldEntries({
       return SecretField(
         label: option.label,
         secret: secret,
-        kind: option.kind,
+        type: option.type,
         inner: (chosen, change) =>
             field(option, draft: (value: chosen, set: change)),
       );
@@ -80,14 +80,14 @@ List<({Field option, Widget widget})> fieldEntries({
         : values[option.key] ?? option.defaultValue;
     void put(Object? next) =>
         draft != null ? draft.set(next) : set(option, next);
-    switch (option.kind) {
-      case FieldKind.template:
+    switch (option.type) {
+      case FieldType.template:
         return TemplateField(
           label: option.label,
           value: value is String ? value : '',
           onChanged: (text) => put(text.isEmpty ? null : text),
         );
-      case FieldKind.text:
+      case FieldType.text:
         return CommitField(
           label: option.label,
           value: value is String ? value : '',
@@ -97,13 +97,13 @@ List<({Field option, Widget widget})> fieldEntries({
           fits: option.fits,
           onChanged: (text) => put(text),
         );
-      case FieldKind.value:
+      case FieldType.value:
         return CommitField(
           label: option.label,
           value: value == null ? '' : '$value',
           onChanged: (text) => put(typedValue(text)),
         );
-      case FieldKind.list:
+      case FieldType.list:
         return ListField(
           option: option,
           records: [
@@ -113,13 +113,13 @@ List<({Field option, Widget widget})> fieldEntries({
           ],
           onChanged: (records) => put(records),
         );
-      case FieldKind.toggle:
+      case FieldType.toggle:
         return TickBox(
           label: option.label,
           value: value == true,
           onChanged: (on) => put(on),
         );
-      case FieldKind.number:
+      case FieldType.number:
         final fallback = option.defaultValue;
         return NumberField(
           label: option.label,
@@ -141,9 +141,9 @@ List<({Field option, Widget widget})> fieldEntries({
               ? () => put(null)
               : null,
         );
-      case FieldKind.choice:
+      case FieldType.choice:
         return _choiceField(option, value, (chosen) => put(chosen));
-      case FieldKind.group:
+      case FieldType.group:
         return GroupFields(
           label: option.label,
           help: option.help,
@@ -159,13 +159,13 @@ List<({Field option, Widget widget})> fieldEntries({
               (child: entry.widget, span: entry.option.span),
           ],
         );
-      case FieldKind.icon:
+      case FieldType.icon:
         return IconField(
           label: option.label,
           value: value is String ? value : '',
           onChanged: (name) => put(name.isEmpty ? null : name),
         );
-      case FieldKind.colour:
+      case FieldType.colour:
         return LabelledRow(
           option.label,
           Align(
@@ -177,13 +177,13 @@ List<({Field option, Widget widget})> fieldEntries({
             ),
           ),
         );
-      case FieldKind.fill:
+      case FieldType.fill:
         return FillField(
           label: option.label,
           value: value,
           onChanged: (fill) => put(fill),
         );
-      case FieldKind.corners:
+      case FieldType.corners:
         return CornerSettings(
           label: option.label,
           corners: BoxStyle.of({option.key: value}).corners,

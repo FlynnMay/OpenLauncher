@@ -3,10 +3,10 @@ import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-// Form values of `kind`.
+// Form values of `type`.
 const _text = 'text', _web = 'http';
 
-String _kind(Map<String, Object?> one) => '${one['kind'] ?? _web}';
+String _type(Map<String, Object?> one) => '${one['type'] ?? _web}';
 
 // A bound argument's key in an action's form row.
 const _with = 'with:';
@@ -16,42 +16,42 @@ const _with = 'with:';
 Field userNodeOptions(Iterable<Operation> operations) => Field(
   'entities',
   'Add entity',
-  FieldKind.list,
+  FieldType.list,
   heading: 'name',
   asks: 'Entity name',
   blank: const {'name': 'Value'},
   max: maxUserNodes,
   fields: (one) => [
-    const Field('name', 'Name', FieldKind.text),
+    const Field('name', 'Name', FieldType.text),
     Field(
-      'kind',
+      'type',
       'Source',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: _web,
       choices: {
         _web: 'URL (JSON)',
         _text: 'Static text',
         // A feed written by hand is kept.
-        if (!const {_web, _text}.contains(_kind(one))) _kind(one): _kind(one),
+        if (!const {_web, _text}.contains(_type(one))) _type(one): _type(one),
       },
     ),
-    Field('text', 'Text', FieldKind.text, when: (one) => _kind(one) == _text),
-    Field('url', 'URL', FieldKind.text, when: (one) => _kind(one) == _web),
+    Field('text', 'Text', FieldType.text, when: (one) => _type(one) == _text),
+    Field('url', 'URL', FieldType.text, when: (one) => _type(one) == _web),
     // Polled by the TV while something shows it.
     Field(
       'every',
       'Refresh interval (s)',
-      FieldKind.number,
+      FieldType.number,
       defaultValue: 60,
       min: HttpFeed.minEvery,
       max: 3600,
       step: 10,
-      when: (one) => _kind(one) == _web,
+      when: (one) => _type(one) == _web,
     ),
     Field(
       'actions',
       'Add action',
-      FieldKind.list,
+      FieldType.list,
       heading: 'name',
       asks: 'Action name',
       blank: {'name': 'do', 'run': operations.firstOrNull?.address},
@@ -67,20 +67,20 @@ List<Field> _actionFields(
   Field(
     'run',
     'Operation',
-    FieldKind.choice,
+    FieldType.choice,
     choices: {
       // Keeps one this build does not know.
       if (action['run'] case final String run) run: run,
       for (final operation in operations) operation.address: operation.label,
     },
   ),
-  const Field('label', 'Label', FieldKind.text),
-  const Field('icon', 'Icon', FieldKind.icon),
+  const Field('label', 'Label', FieldType.text),
+  const Field('icon', 'Icon', FieldType.icon),
   // What is left empty, the act may say.
   ...argFields(
     _argsOf(operations, action['run']),
     keyPrefix: _with,
-    free: FieldKind.template,
+    free: FieldType.template,
     unset: 'Set by the action',
   ),
 ];
@@ -99,7 +99,7 @@ Map<String, List<String>> _argsOf(
 Map<String, Object?> userNodeToForm(Node node) => {
   'id': node.id,
   'name': node.name,
-  'kind': switch (node.feed) {
+  'type': switch (node.feed) {
     null => _text,
     Feed(:final inline?) when inline['url'] is String => _web,
     final feed => '${feed.toJson()}',
@@ -131,7 +131,7 @@ Node userNodeFromForm(
   Iterable<Operation> operations, {
   Node? was,
 }) {
-  final kind = _kind(one);
+  final type = _type(one);
   final name = '${one['name'] ?? ''}'.trim();
   final label = name.isEmpty ? '${one['id']}' : name;
   return Node(
@@ -143,10 +143,10 @@ Node userNodeFromForm(
       .withData({
         for (final MapEntry(:key, :value) in (was?.data ?? const {}).entries)
           if (key != _text) key: value,
-        if (kind == _text) _text: '${one['text'] ?? ''}',
+        if (type == _text) _text: '${one['text'] ?? ''}',
         deviceNameKey: label,
       })
-      .withFeed(switch (kind) {
+      .withFeed(switch (type) {
         _text => null,
         _web => Feed.inline({
           'url': '${one['url'] ?? ''}',

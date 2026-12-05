@@ -100,12 +100,12 @@ void main() {
     test('is found', () => expect(files, isNotEmpty));
 
     for (final (file, path) in files) {
-      final kind = PackFile.of(path)?.kind;
+      final type = PackFile.of(path)?.type;
       final schemaFile = switch (path) {
         'pack.json' || 'pack.jsonc' => packManifestSchemaFile,
         _ when PackFile.isPackDefs(path) => defsSchemaFile,
         _ when PackFile.defsFeatureOf(path) != null => defsSchemaFile,
-        _ when kind != null => schemaFileOf(kind),
+        _ when type != null => schemaFileOf(type),
         _ => null,
       };
       if (schemaFile == null) continue;
@@ -132,7 +132,7 @@ void main() {
       expect(problemsOf('prefab.schema.json', prefab), isNotEmpty);
     });
 
-    test('is refused for a value of the wrong kind', () {
+    test('is refused for a value of the wrong type', () {
       final prefab = {
         'id': 'card',
         'root': {
@@ -146,7 +146,7 @@ void main() {
     });
 
     test('may name its schema', () {
-      final node = {r'$schema': schemaUrlOf(PackKind.entity), 'id': 'clock'};
+      final node = {r'$schema': schemaUrlOf(PackType.entity), 'id': 'clock'};
       expect(problemsOf('entity.schema.json', node), isEmpty);
       expect(jsonEncode(node), contains('entity.schema.json'));
     });

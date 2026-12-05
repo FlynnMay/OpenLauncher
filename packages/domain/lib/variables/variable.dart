@@ -336,7 +336,7 @@ Field variableOptions({
 }) => Field(
   'vars',
   'Add variable',
-  FieldKind.list,
+  FieldType.list,
   heading: 'name',
   asks: 'Variable name',
   blank: const {'name': 'name'},
@@ -344,7 +344,7 @@ Field variableOptions({
     Field(
       'type',
       'Type',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: VarType.any.name,
       choices: {
         for (final type in VarType.values)
@@ -355,25 +355,25 @@ Field variableOptions({
     Field(
       'access',
       'Access',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: NodeAccess.protected.name,
       choices: {
         for (final access in NodeAccess.values) access.name: access.label,
       },
     ),
     if (exposable)
-      const Field('exposed', 'Exposed', FieldKind.toggle, defaultValue: true),
-    const Field('conditional', 'Conditional', FieldKind.toggle),
+      const Field('exposed', 'Exposed', FieldType.toggle, defaultValue: true),
+    const Field('conditional', 'Conditional', FieldType.toggle),
     const Field(
       'expression',
       'Expression',
-      FieldKind.toggle,
+      FieldType.toggle,
       when: hasTypedValue,
     ),
     Field(
       'value',
       'Value',
-      FieldKind.template,
+      FieldType.template,
       when: (one) =>
           !_conditional(one) &&
           !isFieldTyped(one) &&
@@ -382,18 +382,18 @@ Field variableOptions({
     Field(
       'value',
       'Value',
-      FieldKind.number,
+      FieldType.number,
       min: -1000000,
       max: 1000000,
       decimal: true,
       when: _valueOf(VarType.number),
     ),
-    Field('value', 'Value', FieldKind.toggle, when: _valueOf(VarType.bool)),
-    Field('value', 'Value', FieldKind.colour, when: _valueOf(VarType.colour)),
+    Field('value', 'Value', FieldType.toggle, when: _valueOf(VarType.bool)),
+    Field('value', 'Value', FieldType.colour, when: _valueOf(VarType.colour)),
     Field(
       'value',
       'Value',
-      FieldKind.choice,
+      FieldType.choice,
       unset: 'None',
       choices: {
         // Keeps a saved one that is not there now.
@@ -406,32 +406,32 @@ Field variableOptions({
     Field(
       'with',
       'Add argument',
-      FieldKind.list,
+      FieldType.list,
       heading: 'name',
       asks: 'Argument name',
       blank: const {'name': 'name'},
-      fields: (_) => const [Field('value', 'Value', FieldKind.template)],
+      fields: (_) => const [Field('value', 'Value', FieldType.template)],
       when: (one) => !_conditional(one) && _isEntity(one),
     ),
-    const Field('when', 'Based on', FieldKind.template, when: _conditional),
+    const Field('when', 'Based on', FieldType.template, when: _conditional),
     Field(
       'cases',
       'Add case',
-      FieldKind.list,
+      FieldType.list,
       when: _conditional,
       blank: {'test': VarTest.equals.name},
       fields: (_) => [
         Field(
           'test',
           'If it',
-          FieldKind.choice,
+          FieldType.choice,
           choices: {for (final test in VarTest.values) test.name: test.label},
         ),
-        const Field('value', 'Value', FieldKind.value),
-        const Field('then', 'Then', FieldKind.value),
+        const Field('value', 'Value', FieldType.value),
+        const Field('then', 'Then', FieldType.value),
       ],
     ),
-    const Field('else', 'Else', FieldKind.value, when: _conditional),
+    const Field('else', 'Else', FieldType.value, when: _conditional),
   ],
 );
 

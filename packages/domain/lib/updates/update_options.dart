@@ -16,7 +16,7 @@ class UpdateOptions {
     Field(
       'mode',
       'Automatic updates',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: 'notify',
       choices: {'off': 'Off', 'notify': 'Notify', 'auto': 'Install'},
     ),

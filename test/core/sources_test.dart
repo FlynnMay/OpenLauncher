@@ -113,8 +113,8 @@ void main() {
           InstalledApp(packageName: 'e.f', label: 'EF', isBanner: false),
         ],
         [
-          TvInput(id: 'hw2', label: 'HDMI 2', kind: TvInputKind.hdmi),
-          TvInput(id: 'tuner', label: 'TV', kind: TvInputKind.tuner),
+          TvInput(id: 'hw2', label: 'HDMI 2', type: TvInputType.hdmi),
+          TvInput(id: 'tuner', label: 'TV', type: TvInputType.tuner),
         ],
       );
       final container = ProviderContainer(
@@ -155,7 +155,7 @@ void main() {
       );
     });
 
-    test('makes the inputs, numbered, with a picture of each kind', () async {
+    test('makes the inputs, numbered, with a picture of each type', () async {
       final c = container();
       final nodes = await c.read(nodesProvider.future);
       final hdmi = nodes.byId(inputId('hw2'))!;
@@ -228,12 +228,12 @@ void main() {
       expect(Prefab.fromJson(sidebar.toJson())!.toJson(), sidebar.toJson());
     });
 
-    test('has a picture for every kind of input', () {
-      for (final kind in TvInputKind.values) {
+    test('has a picture for every type of input', () {
+      for (final type in TvInputType.values) {
         expect(
-          File('packs/system/images/input-${kind.name}.svg').existsSync(),
+          File('packs/system/images/input-${type.name}.svg').existsSync(),
           isTrue,
-          reason: kind.name,
+          reason: type.name,
         );
       }
     });
@@ -433,7 +433,7 @@ void main() {
           ),
           InstalledApp(packageName: 'skip.me', label: 'Skip', isBanner: false),
         ],
-        [TvInput(id: 'hw1', label: 'HDMI 1', kind: TvInputKind.hdmi)],
+        [TvInput(id: 'hw1', label: 'HDMI 1', type: TvInputType.hdmi)],
       );
     });
 
@@ -470,7 +470,7 @@ void main() {
         'entity': {
           'id': 'socket/{{row.id}}',
           'label': '{{row.label}}',
-          'data': {'kind': '{{row.kind}}', 'icon': 'pack:sys/images/lamp.svg'},
+          'data': {'type': '{{row.type}}', 'icon': 'pack:sys/images/lamp.svg'},
         },
       },
       'lamp/entity.json': {
@@ -498,7 +498,7 @@ void main() {
       // A pack's picture is given as its file; one it does not have, not
       // at all.
       final input = nodes.byId('sys:socket/hw1')!;
-      expect(input.data['kind'], 'hdmi');
+      expect(input.data['type'], 'hdmi');
       expect(File(input.data['icon']! as String).readAsStringSync(), _lamp);
       expect(nodes.byId('sys:lamp')!.data.containsKey('icon'), isFalse);
 

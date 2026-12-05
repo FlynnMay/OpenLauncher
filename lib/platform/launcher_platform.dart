@@ -14,7 +14,7 @@ export 'launcher_api.g.dart'
         MediaCommand,
         NowPlaying,
         TvInput,
-        TvInputKind,
+        TvInputType,
         WidgetProvider;
 
 /// What the launcher needs from the device. Faked on desktop and in tests.

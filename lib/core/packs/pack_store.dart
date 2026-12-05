@@ -216,11 +216,11 @@ class PackStore with ChangeNotifier {
       final path = p.posix.joinAll(
         p.split(p.relative(file.path, from: folder.path)),
       );
-      final kind = PackFile.of(path);
-      if (file is! File || kind?.kind != PackKind.field) continue;
+      final type = PackFile.of(path);
+      if (file is! File || type?.type != PackType.field) continue;
       try {
         final json = decodeJson(await file.readAsString(), source: file.path);
-        for (final item in kind!.items(path, json)) {
+        for (final item in type!.items(path, json)) {
           premade['${p.basename(folder.path)}:${item.name}'] = item.json;
         }
       } on FormatException {
@@ -468,7 +468,7 @@ class PackChange {
 
   /// `new`, `same` version, `older` (a downgrade), `newer` (an upgrade) or
   /// `different` when the versions cannot be compared.
-  String get kind {
+  String get type {
     final there = installed;
     if (there == null) return 'new';
     return switch (Pack.compareVersions(incoming.version, there.version)) {
@@ -483,7 +483,7 @@ class PackChange {
     'id': incoming.id,
     'name': incoming.name,
     'version': incoming.version,
-    'change': kind,
+    'change': type,
     if (installed case final there?) 'installedVersion': there.version,
   };
 }

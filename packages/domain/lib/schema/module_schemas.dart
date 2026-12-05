@@ -101,24 +101,24 @@ Schema _namedBy(Schema values, String description) => {
 // Private: the value of one field
 // ---------------------------------------------------------------------------
 
-Schema _valueOf(Field field) => switch (field.kind) {
-  FieldKind.template when field.defaultValue is bool => orTemplate(toggle()),
-  FieldKind.template || FieldKind.text || FieldKind.icon => orUse(text()),
-  FieldKind.number => orTemplate(number()),
-  FieldKind.toggle => orTemplate(toggle()),
-  FieldKind.choice => _choice(field),
-  FieldKind.colour => orTemplate(_colour),
-  FieldKind.fill => orTemplate({
+Schema _valueOf(Field field) => switch (field.type) {
+  FieldType.template when field.defaultValue is bool => orTemplate(toggle()),
+  FieldType.template || FieldType.text || FieldType.icon => orUse(text()),
+  FieldType.number => orTemplate(number()),
+  FieldType.toggle => orTemplate(toggle()),
+  FieldType.choice => _choice(field),
+  FieldType.colour => orTemplate(_colour),
+  FieldType.fill => orTemplate({
     'anyOf': [_colour, _gradient],
   }),
-  FieldKind.corners => orTemplate({
+  FieldType.corners => orTemplate({
     'anyOf': [
       number(),
       {'type': 'array', 'items': number(), 'minItems': 4, 'maxItems': 4},
     ],
   }),
-  FieldKind.value => <String, Object?>{},
-  FieldKind.list => orUse(
+  FieldType.value => <String, Object?>{},
+  FieldType.list => orUse(
     listOf(
       objectOf(
         propertiesOf(field.fields?.call({...field.blank}) ?? const []),
@@ -126,7 +126,7 @@ Schema _valueOf(Field field) => switch (field.kind) {
       ),
     ),
   ),
-  FieldKind.group => objectOf(propertiesOf(field.group)),
+  FieldType.group => objectOf(propertiesOf(field.group)),
 };
 
 Schema _choice(Field field) {

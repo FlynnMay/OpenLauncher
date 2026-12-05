@@ -38,14 +38,14 @@ class TvInputSource(
                 TvInput(
                     id = info.id,
                     label = (info.loadCustomLabel(context) ?: info.loadLabel(context)).toString(),
-                    kind = when (info.type) {
-                        TvInputInfo.TYPE_HDMI -> TvInputKind.HDMI
-                        TvInputInfo.TYPE_TUNER -> TvInputKind.TUNER
+                    type = when (info.type) {
+                        TvInputInfo.TYPE_HDMI -> TvInputType.HDMI
+                        TvInputInfo.TYPE_TUNER -> TvInputType.TUNER
                         TvInputInfo.TYPE_COMPOSITE,
                         TvInputInfo.TYPE_COMPONENT,
                         TvInputInfo.TYPE_SVIDEO,
-                        TvInputInfo.TYPE_SCART -> TvInputKind.ANALOG
-                        else -> TvInputKind.OTHER
+                        TvInputInfo.TYPE_SCART -> TvInputType.ANALOG
+                        else -> TvInputType.OTHER
                     },
                 )
             }

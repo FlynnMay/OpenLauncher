@@ -27,7 +27,7 @@ class DockModule extends ModuleType {
           Field(
             'position',
             'Position',
-            FieldKind.choice,
+            FieldType.choice,
             unset: 'None',
             choices: {..._edges, 'center': 'Centre'},
           ),
@@ -36,7 +36,7 @@ class DockModule extends ModuleType {
           Field(
             'closed',
             'Collapsed size',
-            FieldKind.number,
+            FieldType.number,
             max: 400,
             step: 8,
             unset: 'Hidden',
@@ -45,14 +45,14 @@ class DockModule extends ModuleType {
           Field(
             'closeOnPress',
             'Close after a press',
-            FieldKind.toggle,
+            FieldType.toggle,
             defaultValue: false,
             when: _docked,
           ),
           Field(
             'opening',
             'Animation',
-            FieldKind.choice,
+            FieldType.choice,
             defaultValue: 'expand',
             choices: {
               'expand': 'Expand',
@@ -65,7 +65,7 @@ class DockModule extends ModuleType {
           Field(
             'reveal',
             'Content animation',
-            FieldKind.choice,
+            FieldType.choice,
             defaultValue: 'always',
             choices: {
               'always': 'None',
@@ -77,11 +77,11 @@ class DockModule extends ModuleType {
           ),
         ],
         ownControls: const [
-          Field('width', 'Width', FieldKind.value, help: 'Pixels, or "fill".'),
+          Field('width', 'Width', FieldType.value, help: 'Pixels, or "fill".'),
           Field(
             'height',
             'Height',
-            FieldKind.value,
+            FieldType.value,
             help: 'Pixels, or "fill".',
           ),
         ],

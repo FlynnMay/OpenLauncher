@@ -71,7 +71,7 @@ void main() {
       expect(several.accepts(['z']), isFalse);
     });
 
-    test('a look suits only its kind of choice', () {
+    test('a look suits only its type of choice', () {
       expect(
         spec({'type': 'choice', 'options': options, 'as': 'radio'}).look,
         ChoiceLook.radio,
@@ -199,7 +199,7 @@ void main() {
     expect(FieldSpec.isBlank(false), isFalse);
   });
 
-  test('any kind of field can be a secret, which has no default', () {
+  test('any type of field can be a secret, which has no default', () {
     for (final type in ['text', 'number', 'toggle']) {
       final hidden = spec({'type': type, 'secret': true, 'default': 1});
       expect(hidden.secret, isTrue, reason: type);
@@ -312,10 +312,10 @@ void groupTests() {
     test('is told about the whole form to show a part of itself', () {
       final part = spec({
         'type': 'text',
-        'visible': '{{values.kind == "home" && root.advanced}}',
+        'visible': '{{values.type == "home" && root.advanced}}',
       });
-      expect(part.shows({'kind': 'home'}, root: {'advanced': true}), isTrue);
-      expect(part.shows({'kind': 'home'}, root: {'advanced': false}), isFalse);
+      expect(part.shows({'type': 'home'}, root: {'advanced': true}), isTrue);
+      expect(part.shows({'type': 'home'}, root: {'advanced': false}), isFalse);
     });
   });
 

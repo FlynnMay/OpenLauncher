@@ -18,7 +18,7 @@ final Map<String, SourceEndpoint> deviceEndpoints = {
   ],
   'os://inputs': (ref, watch) async => [
     for (final input in await readOrWatch(ref, tvInputsProvider.future, watch))
-      {'id': input.id, 'label': input.label, 'kind': input.kind.name},
+      {'id': input.id, 'label': input.label, 'type': input.type.name},
   ],
   'os://media': (ref, watch) {
     final playing = ref.watch(nowPlayingProvider).value;

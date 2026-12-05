@@ -19,8 +19,8 @@ class WallpaperBackground extends ConsumerWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        switch (wallpaper.kind) {
-          WallpaperKind.image => Image(
+        switch (wallpaper.type) {
+          WallpaperType.image => Image(
             // Decoded at screen size; full-size photos are slow and heavy.
             image: ResizeImage(
               pictureAt(wallpaper.path),
@@ -35,7 +35,7 @@ class WallpaperBackground extends ConsumerWidget {
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
-          WallpaperKind.video => _VideoWallpaper(
+          WallpaperType.video => _VideoWallpaper(
             key: ValueKey(wallpaper.path),
             path: wallpaper.path,
           ),

@@ -10,12 +10,12 @@ const meterModule = ModuleType(
   starter: {'value': '{{clock.second}}', 'max': 60},
   styleKeys: ['color'],
   fields: [
-    Field('value', 'Value', FieldKind.template),
+    Field('value', 'Value', FieldType.template),
     // Integers only; scale other values with `| times:`.
     Field(
       'min',
       'Min',
-      FieldKind.number,
+      FieldType.number,
       defaultValue: 0,
       min: -1000,
       max: 100000,
@@ -23,7 +23,7 @@ const meterModule = ModuleType(
     Field(
       'max',
       'Max',
-      FieldKind.number,
+      FieldType.number,
       defaultValue: 100,
       min: -1000,
       max: 100000,
@@ -31,7 +31,7 @@ const meterModule = ModuleType(
     Field(
       'shape',
       'Shape',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: 'bar',
       choices: {'bar': 'Bar', 'ring': 'Ring'},
     ),

@@ -198,7 +198,7 @@ void main() {
 
     test('TV inputs become entities, refresh, and switch input', () async {
       platform.inputs = [
-        TvInput(id: 'tv/HW15', label: 'HDMI 1', kind: TvInputKind.hdmi),
+        TvInput(id: 'tv/HW15', label: 'HDMI 1', type: TvInputType.hdmi),
       ];
       platform.notifyInputsChanged();
       await pumpEventQueue();
@@ -222,10 +222,10 @@ void main() {
     });
 
     test(
-      'quick actions follow the saved menu and the kind of entity',
+      'quick actions follow the saved menu and the type of entity',
       () async {
         platform.inputs = [
-          TvInput(id: 'tv/HW15', label: 'HDMI 1', kind: TvInputKind.hdmi),
+          TvInput(id: 'tv/HW15', label: 'HDMI 1', type: TvInputType.hdmi),
         ];
         platform.notifyInputsChanged();
         await pumpEventQueue();
@@ -325,7 +325,7 @@ void main() {
       },
     );
 
-    test('a thing does what was set for it, else the usual for its kind', () {
+    test('a thing does what was set for it, else the usual for its type', () {
       final node = cardOf('system:app/a', id: 'a');
       // What an instance does is its prefab's to say, unless it says.
       Triggers does(Node item) =>
@@ -389,7 +389,7 @@ void main() {
           launcherPlatformProvider.overrideWithValue(
             FakeLauncherPlatform(
               [InstalledApp(packageName: 'a', label: 'A', isBanner: true)],
-              [TvInput(id: 'x', label: 'X', kind: TvInputKind.hdmi)],
+              [TvInput(id: 'x', label: 'X', type: TvInputType.hdmi)],
             ),
           ),
         ],

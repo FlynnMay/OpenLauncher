@@ -43,7 +43,7 @@ NavKinship navKinship(List<String> from, List<String> to) {
 ///    the container around, any other.
 /// 4. Then the nearest wins.
 ///
-/// Being in line is put before the kind of container so that, leaving a
+/// Being in line is put before the type of container so that, leaving a
 /// container, the focus goes to what is straight ahead rather than to
 /// something of the container around it that happens to lie far off to one
 /// side.

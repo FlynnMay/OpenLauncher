@@ -5,21 +5,21 @@ import 'package:openlauncher/core/packs/pack_layout.dart';
 
 void main() {
   group('a pack file', () {
-    test('is a kind of thing in a feature folder', () {
+    test('is a type of thing in a feature folder', () {
       final flat = PackFile.of('weather/source.jsonc')!;
       expect(
-        (flat.feature, flat.kind, flat.name),
-        ('weather', PackKind.source, null),
+        (flat.feature, flat.type, flat.name),
+        ('weather', PackType.source, null),
       );
       final inFolder = PackFile.of('apps/prefab/card.json')!;
       expect(
-        (inFolder.feature, inFolder.kind, inFolder.name),
-        ('apps', PackKind.prefab, 'card'),
+        (inFolder.feature, inFolder.type, inFolder.name),
+        ('apps', PackType.prefab, 'card'),
       );
     });
 
     test(
-      'is not one of the folders with another purpose or an unknown kind',
+      'is not one of the folders with another purpose or an unknown type',
       () {
         expect(PackFile.of('images/prefab.json'), isNull);
         expect(PackFile.of('icons/entity.json'), isNull);
@@ -85,7 +85,7 @@ void main() {
       String prefab(String type) =>
           '{"id": "lamp", "root": {"id": "root", "modules": {"variables": '
           '{"accent": {"value": "", "type": "$type"}}}}}';
-      final field = {'lamp/field/colour.json': '{"kind": "text"}'};
+      final field = {'lamp/field/colour.json': '{"type": "text"}'};
       final contents = PackContents.parse(
         pack,
         files({...field, 'lamp/prefab.json': prefab('p:colour')}),

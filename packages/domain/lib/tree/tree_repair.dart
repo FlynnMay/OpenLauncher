@@ -183,7 +183,7 @@ class _Repair {
         'closed': container.edge == null ? null : _extent(container.closed, 0),
         // Drop unknown choice values.
         for (final field in dockModule.fields)
-          if (field.kind == FieldKind.choice &&
+          if (field.type == FieldType.choice &&
               field.key != 'position' &&
               !field.choices.containsKey(dock[field.key]))
             field.key: null,

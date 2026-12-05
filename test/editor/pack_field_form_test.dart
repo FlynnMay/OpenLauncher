@@ -570,11 +570,11 @@ void main() {
         'address': {
           'type': 'group',
           'fields': {
-            'kind': {'type': 'text', 'label': 'Kind'},
+            'type': {'type': 'text', 'label': 'Type'},
             'floor': {
               'type': 'text',
               'label': 'Floor',
-              'visible': '{{root.detail && values.kind == "flat"}}',
+              'visible': '{{root.detail && values.type == "flat"}}',
             },
           },
         },
@@ -584,7 +584,7 @@ void main() {
       await tester.tap(find.text('Detail'));
       await tester.pump();
       expect(find.text('Floor'), findsNothing);
-      await tester.enterText(find.widgetWithText(TextField, 'Kind'), 'flat');
+      await tester.enterText(find.widgetWithText(TextField, 'Type'), 'flat');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       expect(find.text('Floor'), findsOneWidget);

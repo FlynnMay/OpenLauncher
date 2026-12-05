@@ -29,7 +29,7 @@ class InstalledApp {
 }
 
 /// What is plugged into an input; decides which picture its card gets.
-enum TvInputKind {
+enum TvInputType {
   hdmi,
   tuner,
 
@@ -40,12 +40,12 @@ enum TvInputKind {
 
 /// A hardware input of the TV (HDMI port, tuner, ...).
 class TvInput {
-  TvInput({required this.id, required this.label, required this.kind});
+  TvInput({required this.id, required this.label, required this.type});
 
   /// The TV Input Framework id, e.g. `com.vendor.tvinput/.Service/HW15`.
   String id;
   String label;
-  TvInputKind kind;
+  TvInputType type;
 }
 
 /// What the user allows the launcher in the TV's own settings.

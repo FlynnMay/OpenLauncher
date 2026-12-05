@@ -8,7 +8,7 @@ const slotModule = ModuleType(
   'slot',
   'Slot',
   use: ModuleUse.inPrefab,
-  fields: [Field('variable', 'Variable', FieldKind.text)],
+  fields: [Field('variable', 'Variable', FieldType.text)],
 );
 
 /// The id of the node holding what instance [instance] puts in its slot

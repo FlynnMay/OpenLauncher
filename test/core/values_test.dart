@@ -111,7 +111,7 @@ void main() {
         _render('{{lounge.attributes.friendly_name|lower}}', values),
         'lounge',
       );
-      // Not for this kind of value, or unknown: as it was.
+      // Not for this type of value, or unknown: as it was.
       expect(
         _render('{{lounge.attributes.friendly_name|round}}', values),
         'Lounge',
@@ -322,7 +322,7 @@ void main() {
       final bound = userNodeFromForm(
         {
           ...form,
-          'kind': 'http',
+          'type': 'http',
           'url': 'http://x.test',
           'actions': [
             {

@@ -15,7 +15,7 @@ bool isNodeId(String id) => _id.hasMatch(id);
 bool isFreeName(String name) => !reservedWords.contains(name);
 
 /// [segment] as an address writes it: a plain name as it is, anything else in
-/// quotes. Null when it holds both kinds of quote and cannot be written.
+/// quotes. Null when it holds both types of quote and cannot be written.
 String? addressSegment(String segment) => switch (segment) {
   _ when isNodeId(segment) => segment,
   _ when !segment.contains("'") => "'$segment'",

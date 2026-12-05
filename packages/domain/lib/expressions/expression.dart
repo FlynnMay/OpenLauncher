@@ -111,7 +111,7 @@ num? numberOf(Object? value) => switch (value) {
 
 /// [value] changed by pipe [name]: `default:nothing`, `round[:places]`,
 /// `times:n`, `plus:n`, `upper`, `lower`, `format:h:mm a`, `match:(\d+)$`.
-/// An unknown pipe, or one for the wrong kind of value, leaves it unchanged.
+/// An unknown pipe, or one for the wrong type of value, leaves it unchanged.
 Object? pipe(Object? value, String name, String argument) {
   final number = numberOf(value);
   return switch (name) {
@@ -171,24 +171,24 @@ class _Parser {
         if (end == -1) throw const FormatException('Unclosed quote');
         if (end + 1 < source.length && './#['.contains(source[end + 1])) {
           final wordEnd = _wordEnd(source, i);
-          tokens.add((kind: 'word', text: source.substring(i, wordEnd)));
+          tokens.add((type: 'word', text: source.substring(i, wordEnd)));
           i = wordEnd;
         } else {
-          tokens.add((kind: 'text', text: source.substring(i + 1, end)));
+          tokens.add((type: 'text', text: source.substring(i + 1, end)));
           i = end + 1;
         }
       } else if (_digitPattern.hasMatch(char)) {
         final number = _numberPattern.matchAsPrefix(source, i)![0]!;
-        tokens.add((kind: 'number', text: number));
+        tokens.add((type: 'number', text: number));
         i += number.length;
       } else if (_wordStart(char)) {
         final end = _wordEnd(source, i);
-        tokens.add((kind: 'word', text: source.substring(i, end)));
+        tokens.add((type: 'word', text: source.substring(i, end)));
         i = end;
       } else {
         final symbol = _symbols.where((s) => source.startsWith(s, i));
         if (symbol.isEmpty) throw FormatException("Unexpected '$char'");
-        tokens.add((kind: 'symbol', text: symbol.first));
+        tokens.add((type: 'symbol', text: symbol.first));
         i += symbol.first.length;
       }
     }
@@ -256,7 +256,7 @@ class _Parser {
   _Token? get _next => _at < _tokens.length ? _tokens[_at] : null;
 
   bool _is(String symbol) =>
-      _next != null && _next!.kind == 'symbol' && _next!.text == symbol;
+      _next != null && _next!.type == 'symbol' && _next!.text == symbol;
 
   bool _take(String symbol) {
     if (!_is(symbol)) return false;
@@ -297,7 +297,7 @@ class _Parser {
     if (level == _levels.length) return _unary();
     var left = _binary(level + 1);
     while (_next != null &&
-        _next!.kind == 'symbol' &&
+        _next!.type == 'symbol' &&
         _levels[level].contains(_next!.text)) {
       final op = _tokens[_at++].text;
       left = _Binary(op, left, _binary(level + 1));
@@ -315,7 +315,7 @@ class _Parser {
     final token = _next;
     if (token == null) throw const FormatException('Expected a value');
     _at++;
-    switch (token.kind) {
+    switch (token.type) {
       case 'number':
         return _Literal(num.parse(token.text));
       case 'text':
@@ -356,7 +356,7 @@ class _Parser {
   }
 }
 
-typedef _Token = ({String kind, String text});
+typedef _Token = ({String type, String text});
 
 const _arity = {
   'get': (2, 2),

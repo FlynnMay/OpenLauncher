@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:openlauncher_domain/packs/pack_kind.dart';
+import 'package:openlauncher_domain/packs/pack_type.dart';
 
-export 'package:openlauncher_domain/packs/pack_kind.dart';
+export 'package:openlauncher_domain/packs/pack_type.dart';
 
 /// One object in a pack's file, by the name it goes by in the pack.
 @immutable
@@ -16,20 +16,20 @@ class PackItem {
 }
 
 /// Where a pack keeps what it holds: a folder for each feature, with a file
-/// for each kind of thing in it, `weather/prefab.jsonc`. A file holds one
-/// object, named for its folder, or several by name. A kind with many
+/// for each type of thing in it, `weather/prefab.jsonc`. A file holds one
+/// object, named for its folder, or several by name. A type with many
 /// objects can also be a folder of files, `weather/prefab/card.jsonc`.
 /// `defs.jsonc` in a feature's folder, or the pack's own, holds chunks its
 /// files can reuse.
 @immutable
 class PackFile {
-  const PackFile(this.feature, this.kind, [this.name]);
+  const PackFile(this.feature, this.type, [this.name]);
 
   /// The folder it is in.
   final String feature;
-  final PackKind kind;
+  final PackType type;
 
-  /// The file's name when it is in a folder of its kind.
+  /// The file's name when it is in a folder of its type.
   final String? name;
 
   static const _word = r'[a-z0-9][a-z0-9_-]*';
@@ -59,11 +59,11 @@ class PackFile {
     if (reservedFolders.contains(feature) || oldFolders.contains(feature)) {
       return null;
     }
-    final kind = PackKind.values.where((kind) => kind.name == match[2]);
-    if (kind.isEmpty) return null;
+    final type = PackType.values.where((type) => type.name == match[2]);
+    if (type.isEmpty) return null;
     return PackFile(
       feature,
-      kind.first,
+      type.first,
       match.groupCount > 2 ? match[3] : null,
     );
   }
@@ -91,7 +91,7 @@ class PackFile {
     final several =
         one.isNotEmpty &&
         one.values.every((value) => value is Map) &&
-        !kind.ownKeys.any(one.containsKey);
+        !type.ownKeys.any(one.containsKey);
     if (!several) return [PackItem(name ?? feature, one, path)];
     return [
       for (final MapEntry(:key, :value) in one.entries)

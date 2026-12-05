@@ -5,9 +5,6 @@ import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-/// The primitives a field is made of.
-enum FieldType { text, number, toggle, choice, group }
-
 /// What a text must look like beyond being text.
 enum TextFormat { plain, url }
 
@@ -315,7 +312,7 @@ class FieldSpec {
       return null;
     }
     final named = json['type'] as String;
-    final plain = FieldType.values.asNameMap()[named] != null;
+    final plain = _packFieldTypeNamed(named) != null;
     final expanded = plain
         ? {...jsonStringKeyed(json)}
         : _premade(jsonStringKeyed(json), named, library, pack, depth);
@@ -476,7 +473,7 @@ class FieldSpec {
     Map<String, Object?> json, {
     required bool useDefault,
   }) {
-    final type = FieldType.values.asNameMap()[json['type']];
+    final type = _packFieldTypeNamed(json['type']);
     if (type == null) return null;
     final multiple = json['multiple'] == true;
     final secret = json['secret'] == true;
@@ -536,7 +533,7 @@ class FieldSpec {
   static int _count(Object? json) =>
       json is num ? json.toInt().clamp(1, _widest) : 1;
 
-  /// A look is only for the kind of choice it suits.
+  /// A look is only for the type of choice it suits.
   static ChoiceLook? _lookOf(Object? name, bool multiple) {
     final look = switch (name) {
       'dropdown' when multiple => ChoiceLook.multiDropdown,
@@ -628,6 +625,7 @@ class FieldSpec {
     FieldType.toggle => value is bool,
     FieldType.choice => multiple ? _severalFit(value) : _oneFits(value),
     FieldType.group => value is Map && value.entries.every(_partFits),
+    _ => false,
   };
 
   /// A part of a group's value fits when it names a field there that is not
@@ -743,13 +741,7 @@ class FieldSpec {
     return Field(
       key,
       '${label.isEmpty ? key : label}${required || markRequired ? ' *' : ''}',
-      switch (type) {
-        FieldType.text => FieldKind.text,
-        FieldType.number => FieldKind.number,
-        FieldType.toggle => FieldKind.toggle,
-        FieldType.choice => FieldKind.choice,
-        FieldType.group => FieldKind.group,
-      },
+      type,
       defaultValue: defaultValue,
       choices: options,
       // A number left open can still be typed into.
@@ -802,8 +794,8 @@ class FieldSpec {
   int get hashCode => Object.hash(type, label, required);
 }
 
-/// The type of an option; decides which editor field it gets.
-enum FieldKind {
+/// What a field holds; decides the input the editor shows.
+enum FieldType {
   /// Text that may contain `{{...}}`.
   template,
 
@@ -837,6 +829,23 @@ enum FieldKind {
   group,
 }
 
+/// The types a pack's field JSON may use.
+const packFieldTypes = {
+  FieldType.text,
+  FieldType.number,
+  FieldType.toggle,
+  FieldType.choice,
+  FieldType.group,
+};
+
+final _fieldTypesByName = FieldType.values.asNameMap();
+
+FieldType? _packFieldTypeNamed(Object? name) =>
+    switch (_fieldTypesByName[name]) {
+      final type? when packFieldTypes.contains(type) => type,
+      _ => null,
+    };
+
 /// How a choice is drawn. The first three pick one; the last three pick
 /// several.
 enum ChoiceLook { dropdown, radio, segmented, checks, chips, multiDropdown }
@@ -867,7 +876,7 @@ class FieldFinding {
 }
 
 /// What a secret field can say and do; the secret itself is never here.
-/// [replace] gets a value of the field's own kind.
+/// [replace] gets a value of the field's own type.
 class FieldSecret {
   const FieldSecret({
     required this.isSet,
@@ -898,7 +907,7 @@ class Field {
   const Field(
     this.key,
     this.label,
-    this.kind, {
+    this.type, {
     this.defaultValue,
     this.choices = const {},
     this.min = 0,
@@ -928,7 +937,7 @@ class Field {
   });
 
   final String key, label;
-  final FieldKind kind;
+  final FieldType type;
 
   /// The default; not saved.
   final Object? defaultValue;
@@ -970,7 +979,7 @@ class Field {
   /// For a choice from the web: what typed text finds.
   final Future<List<FieldHit>> Function(String text)? find;
 
-  /// When given, the field is a secret of its own kind: whether it is set,
+  /// When given, the field is a secret of its own type: whether it is set,
   /// and how to replace or clear it.
   final FieldSecret? secret;
 
@@ -1003,7 +1012,7 @@ Map<String, String> labelledAsThemselves(Iterable<String> choices) => {
 List<Field> argFields(
   Map<String, List<String>> args, {
   String keyPrefix = '',
-  FieldKind free = FieldKind.value,
+  FieldType free = FieldType.value,
   String? unset,
 }) => [
   for (final MapEntry(key: name, value: choices) in args.entries)
@@ -1016,7 +1025,7 @@ List<Field> argFields(
         : Field(
             '$keyPrefix$name',
             name,
-            FieldKind.choice,
+            FieldType.choice,
             unset: unset,
             choices: labelledAsThemselves(choices),
           ),

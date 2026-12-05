@@ -6,5 +6,5 @@ const previewModule = ModuleType(
   'preview',
   'Preview',
   visual: true,
-  fields: [Field('node', 'Node ID', FieldKind.template)],
+  fields: [Field('node', 'Node ID', FieldType.template)],
 );

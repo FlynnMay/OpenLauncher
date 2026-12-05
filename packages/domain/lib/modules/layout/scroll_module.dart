@@ -17,12 +17,12 @@ class ScrollModule extends ModuleType {
 
   @override
   List<Field> get fields => [
-    const Field('across', 'Horizontal scroll', FieldKind.toggle),
-    const Field('down', 'Vertical scroll', FieldKind.toggle),
+    const Field('across', 'Horizontal scroll', FieldType.toggle),
+    const Field('down', 'Vertical scroll', FieldType.toggle),
     const Field(
       'bar',
       'Scroll bar',
-      FieldKind.choice,
+      FieldType.choice,
       unset: 'None',
       choices: {'thumb': 'Thumb', 'progress': 'Progress'},
       when: _either,
@@ -30,7 +30,7 @@ class ScrollModule extends ModuleType {
     const Field(
       'show',
       'Show scroll bar',
-      FieldKind.choice,
+      FieldType.choice,
       defaultValue: 'always',
       choices: {'always': 'Always', 'auto': 'While scrolling'},
       when: _hasBar,
@@ -49,7 +49,7 @@ extension NodeScroll on Node {
   bool get wantsAcross => scroll['across'] == true;
   bool get wantsDown => scroll['down'] == true;
 
-  /// The bar's kind as asked for: `thumb`, `progress`, or null.
+  /// The bar's type as asked for: `thumb`, `progress`, or null.
   String? get wantsBar => switch (scroll['bar']) {
     final String bar when ScrollModule.bars.contains(bar) => bar,
     _ => null,

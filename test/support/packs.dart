@@ -44,7 +44,7 @@ final systemPack =
         for (final file in Directory('packs/system').listSync(recursive: true))
           if (file is File)
             if (PackFile.of(file.path.substring('packs/system/'.length))
-                case final PackFile found when found.kind == PackKind.field)
+                case final PackFile found when found.type == PackType.field)
               for (final item in found.items(
                 file.path,
                 jsonDecode(file.readAsStringSync()),

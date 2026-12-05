@@ -18,7 +18,7 @@ class LayoutModule extends ModuleType {
           Field(
             'mode',
             'Layout',
-            FieldKind.choice,
+            FieldType.choice,
             defaultValue: 'flow',
             choices: {
               'flow': 'Flow',
@@ -30,7 +30,7 @@ class LayoutModule extends ModuleType {
           Field(
             'columns',
             'Columns',
-            FieldKind.number,
+            FieldType.number,
             defaultValue: defaultColumns,
             min: 1,
             max: maxColumns,
@@ -39,7 +39,7 @@ class LayoutModule extends ModuleType {
           Field(
             'rowHeight',
             'Row height',
-            FieldKind.number,
+            FieldType.number,
             min: 16,
             max: 400,
             step: 4,
@@ -49,7 +49,7 @@ class LayoutModule extends ModuleType {
           Field(
             'spacing',
             'Spacing',
-            FieldKind.number,
+            FieldType.number,
             max: 80,
             step: 2,
             unset: 'Default',
@@ -58,17 +58,17 @@ class LayoutModule extends ModuleType {
           Field(
             'gap',
             'Gap',
-            FieldKind.number,
+            FieldType.number,
             max: 80,
             step: 2,
             defaultValue: 0,
             when: _inLine,
           ),
-          Field('fit', 'Stretch to fit', FieldKind.toggle, when: _inLine),
+          Field('fit', 'Stretch to fit', FieldType.toggle, when: _inLine),
           Field(
             'align',
             'Align',
-            FieldKind.choice,
+            FieldType.choice,
             unset: 'Default',
             choices: {
               'start': 'Start',
@@ -82,7 +82,7 @@ class LayoutModule extends ModuleType {
           Field(
             'itemW',
             'Item width (cells)',
-            FieldKind.number,
+            FieldType.number,
             min: 1,
             max: maxColumns,
             unset: 'Each its own',
@@ -91,7 +91,7 @@ class LayoutModule extends ModuleType {
           Field(
             'itemH',
             'Item height (cells)',
-            FieldKind.number,
+            FieldType.number,
             min: 1,
             max: 60,
             unset: 'Each its own',

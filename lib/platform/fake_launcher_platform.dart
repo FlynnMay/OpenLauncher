@@ -10,9 +10,9 @@ class FakeLauncherPlatform implements LauncherPlatform {
     : inputs =
           inputs ??
           [
-            TvInput(id: 'fake/HW1', label: 'HDMI 1', kind: TvInputKind.hdmi),
-            TvInput(id: 'fake/HW2', label: 'HDMI 2', kind: TvInputKind.hdmi),
-            TvInput(id: 'fake/HW3', label: 'TV', kind: TvInputKind.tuner),
+            TvInput(id: 'fake/HW1', label: 'HDMI 1', type: TvInputType.hdmi),
+            TvInput(id: 'fake/HW2', label: 'HDMI 2', type: TvInputType.hdmi),
+            TvInput(id: 'fake/HW3', label: 'TV', type: TvInputType.tuner),
           ],
       apps =
           apps ??
