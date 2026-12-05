@@ -8,8 +8,8 @@ import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/components/components.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
@@ -46,12 +46,12 @@ final _entity = thing(
   label: 'Alpha',
   data: {'package': 'a'},
   actions: {
-    'open': EntityAction(
+    'open': NodeAction(
       run: 'os://apps/launch',
       bound: {'package': '{{self.package}}'},
       label: 'Open',
     ),
-    'uninstall': EntityAction(
+    'uninstall': NodeAction(
       run: 'os://apps/uninstall',
       bound: {'package': '{{self.package}}'},
       label: 'Uninstall',
@@ -67,7 +67,7 @@ TvState _state() => TvState(
       category: 'device',
       label: 'Device',
       actions: {
-        'access': EntityAction(run: 'os://access/change', args: {'access': []}),
+        'access': NodeAction(run: 'os://access/change', args: {'access': []}),
       },
     ),
   ],

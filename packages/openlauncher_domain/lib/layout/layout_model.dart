@@ -142,15 +142,15 @@ class Layout {
     );
   }
 
-  /// Removes [entityIds] from [screen], or from every screen, and marks them
+  /// Removes [nodeIds] from [screen], or from every screen, and marks them
   /// [removed].
-  Layout without(Set<String> entityIds, {String? screen}) => rebuild(
+  Layout without(Set<String> nodeIds, {String? screen}) => rebuild(
     (_, items) => [
       for (final item in items)
-        if (!item.handed.any(entityIds.contains)) item,
+        if (!item.handed.any(nodeIds.contains)) item,
     ],
     screen: screen,
-    removed: {...removed, ...entityIds},
+    removed: {...removed, ...nodeIds},
   );
 
   /// Adds [item] to container [containerId].

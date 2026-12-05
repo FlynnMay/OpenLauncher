@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
@@ -188,7 +188,7 @@ void main() {
     UpdateState state() => container.read(updateStateProvider);
     Future<String?> act(String action) => container
         .read(actionRunnerProvider)
-        .run(Act(action, const {entityArg: 'system:updates'}));
+        .run(Act(action, const {nodeArg: 'system:updates'}));
 
     test('is told of a later release when it checks', () async {
       expect(

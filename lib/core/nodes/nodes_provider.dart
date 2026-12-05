@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entity_generators.dart';
+import 'package:openlauncher/core/nodes/node_generators.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher_domain/entities/entity_node.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
 /// The registry: every node a pack, a generator or the user makes, with the
@@ -13,7 +13,7 @@ final nodesProvider = FutureProvider<List<Node>>((ref) async {
   final config = ref.watch(configProvider.future);
   final packs = ref.watch(packsProvider.future);
   final generated = Future.wait([
-    for (final generate in entityGenerators) generate(ref),
+    for (final generate in nodeGenerators) generate(ref),
   ]);
   return arrangeNodes(
     _firstWithEachId(await generated),

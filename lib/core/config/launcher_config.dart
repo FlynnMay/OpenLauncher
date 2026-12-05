@@ -1,8 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:openlauncher_domain/config/app_version.dart';
 import 'package:openlauncher_domain/config/migrations/migrations.dart';
-import 'package:openlauncher_domain/entities/entity_node.dart';
-import 'package:openlauncher_domain/entities/user_entities.dart';
 import 'package:openlauncher_domain/layout/layout.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
@@ -82,7 +80,7 @@ class LauncherConfig {
     this.wallpapers = const [],
     this.wallpaperEvery = 0,
     this.toasts = const ToastOptions(),
-    this.entities = const [],
+    this.nodes = const [],
     this.prefabs = const [],
     this.updates = const UpdateOptions(),
     this.packSettings = const {},
@@ -114,7 +112,7 @@ class LauncherConfig {
   String? get wallpaper => wallpapers.firstOrNull;
 
   final ToastOptions toasts;
-  final List<Node> entities;
+  final List<Node> nodes;
   final List<Prefab> prefabs;
   final UpdateOptions updates;
 
@@ -173,7 +171,7 @@ class LauncherConfig {
     List<String>? wallpapers,
     int? wallpaperEvery,
     ToastOptions? toasts,
-    List<Node>? entities,
+    List<Node>? nodes,
     List<Prefab>? prefabs,
     UpdateOptions? updates,
     Map<String, Map<String, Object?>>? packSettings,
@@ -186,7 +184,7 @@ class LauncherConfig {
     wallpapers: wallpapers ?? this.wallpapers,
     wallpaperEvery: wallpaperEvery ?? this.wallpaperEvery,
     toasts: toasts ?? this.toasts,
-    entities: entities ?? this.entities,
+    nodes: nodes ?? this.nodes,
     prefabs: prefabs ?? this.prefabs,
     updates: updates ?? this.updates,
     packSettings: packSettings ?? this.packSettings,
@@ -226,7 +224,7 @@ class LauncherConfig {
       final Map<Object?, Object?> toasts => ToastOptions.fromJson(toasts),
       _ => const ToastOptions(),
     },
-    entities: userNodesFromJson(json['entities']),
+    nodes: userNodesFromJson(json['entities']),
     prefabs: Prefab.listFromJson(json['prefabs']),
     updates: switch (json['updates']) {
       final Map<Object?, Object?> updates => UpdateOptions.fromJson(updates),
@@ -301,7 +299,7 @@ class LauncherConfig {
     'wallpapers': wallpapers,
     'wallpaperEvery': wallpaperEvery,
     'toasts': toasts.toJson(),
-    'entities': [for (final node in entities) entityJsonOf(node)],
+    'entities': [for (final node in nodes) entityJsonOf(node)],
     'prefabs': [for (final prefab in prefabs) prefab.toJson()],
     'updates': updates.toJson(),
     if (packSettings.isNotEmpty) 'packSettings': packSettings,

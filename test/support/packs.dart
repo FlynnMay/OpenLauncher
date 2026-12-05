@@ -89,7 +89,7 @@ const sectionId = 'system:section';
 const appCategory = 'app';
 const inputCategory = 'input';
 const launcherCategory = 'launcher';
-const sourceEntity = '{{source.id}}';
+const sourceNode = '{{source.id}}';
 String appId(String package) => 'system:app/$package';
 String inputId(String input) => 'system:input/$input';
 
@@ -102,10 +102,10 @@ Map<String, Prefab> get systemPrefabMap => {
   for (final prefab in systemPrefabs) prefab.id: prefab,
 };
 
-/// An instance of [prefab], the app card unless said, handed [entityId] in
+/// An instance of [prefab], the app card unless said, handed [nodeId] in
 /// its `source` variable, as the System pack's cards take it.
 Node cardOf(
-  String entityId, {
+  String nodeId, {
   required String id,
   String prefab = cardPrefabId,
   double w = 1,
@@ -117,7 +117,7 @@ Node cardOf(
   Style style = const {},
   Triggers on = const {},
 }) => Node.of(
-  entityId,
+  nodeId,
   id: id,
   prefab: prefab,
   variable: 'source',
@@ -156,8 +156,8 @@ Node drawn(
   },
 ).sized(w, h, x: x, y: y);
 
-/// [cardOf] as `withEntities` places an entity.
-Node? placedCard(String entityId, String id) => cardOf(entityId, id: id);
+/// [cardOf] as `withNodes` places an entity.
+Node? placedCard(String nodeId, String id) => cardOf(nodeId, id: id);
 
 /// [instance] holding [nodes] in its slot [slot].
 Node holding(Node instance, List<Node> nodes, {String slot = 'content'}) =>

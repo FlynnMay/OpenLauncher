@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/overlays/overlays.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
@@ -12,10 +12,10 @@ import 'package:openlauncher/features/modules/drawers.dart';
 Node? _subject(
   Node container,
   Map<String, Object?>? runtime,
-  Iterable<Node> entities,
+  Iterable<Node> nodes,
 ) => container
     .handedWith(runtime ?? const {})
-    .map(entities.byId)
+    .map(nodes.byId)
     .nonNulls
     .firstOrNull;
 
@@ -59,9 +59,9 @@ class _DockHostState extends ConsumerState<DockHost> {
       if (open == (_was[id] ?? false)) continue;
       // A menu with no applicable actions is not shown.
       if (open) {
-        final entities = ref.read(nodeShapesProvider).value ?? const <Node>[];
+        final nodes = ref.read(nodeShapesProvider).value ?? const <Node>[];
         final shapes = ref.read(nodeShapesProvider).value ?? const <Node>[];
-        if (_subject(container, all[id], entities) != null &&
+        if (_subject(container, all[id], nodes) != null &&
             offeredFor(container, ref.read, shapes).isEmpty) {
           Future.microtask(() => vars.set(id, openVar, false));
           continue;

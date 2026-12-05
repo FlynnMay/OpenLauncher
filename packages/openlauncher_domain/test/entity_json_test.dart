@@ -1,4 +1,3 @@
-import 'package:openlauncher_domain/entities/entity_node.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:test/test.dart';

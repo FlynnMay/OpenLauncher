@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/entities/entity_data.dart';
+import 'package:openlauncher/core/nodes/node_data.dart';
 import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher_domain/values/values.dart';
 

@@ -1,37 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
-import 'package:openlauncher/features/home/entity_art.dart';
+import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
 /// Lets the user choose one of [entities]; null if they choose none.
-Future<Node?> pickEntity(
+Future<Node?> pickNode(
   BuildContext context, {
   required String title,
-  required List<Node> entities,
+  required List<Node> nodes,
 }) => showDialog<Node>(
   context: context,
-  builder: (_) => _EntityPicker(title: title, entities: entities),
+  builder: (_) => _NodePicker(title: title, nodes: nodes),
 );
 
-class _EntityPicker extends StatefulWidget {
-  const _EntityPicker({required this.title, required this.entities});
+class _NodePicker extends StatefulWidget {
+  const _NodePicker({required this.title, required this.nodes});
 
   final String title;
-  final List<Node> entities;
+  final List<Node> nodes;
 
   @override
-  State<_EntityPicker> createState() => _EntityPickerState();
+  State<_NodePicker> createState() => _NodePickerState();
 }
 
-class _EntityPickerState extends State<_EntityPicker> {
+class _NodePickerState extends State<_NodePicker> {
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
-    final entities = [
-      for (final entity in widget.entities)
-        if (entity.name.toLowerCase().contains(query)) entity,
+    final nodes = [
+      for (final node in widget.nodes)
+        if (node.name.toLowerCase().contains(query)) node,
     ];
     return AlertDialog(
       title: Text(widget.title),
@@ -54,12 +54,12 @@ class _EntityPickerState extends State<_EntityPicker> {
               child: GridView(
                 gridDelegate: pictureTileGrid,
                 children: [
-                  for (final entity in entities)
+                  for (final node in nodes)
                     PictureTile(
-                      label: entity.name,
-                      picture: EntityArt(entity: entity, padding: 4),
-                      backed: !EntityArt.isBare(entity),
-                      onTap: () => Navigator.pop(context, entity),
+                      label: node.name,
+                      picture: NodeThumbnail(node: node, padding: 4),
+                      backed: !NodeThumbnail.isBare(node),
+                      onTap: () => Navigator.pop(context, node),
                     ),
                 ],
               ),

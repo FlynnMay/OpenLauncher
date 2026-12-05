@@ -1,4 +1,3 @@
-import 'package:openlauncher_domain/entities/entity_action.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:test/test.dart';
 
@@ -38,19 +37,19 @@ void main() {
 
   group('an action', () {
     test('can be told to run by anyone unless it says', () {
-      final action = EntityAction.fromJson({'run': 'os://x'})!;
+      final action = NodeAction.fromJson({'run': 'os://x'})!;
       expect(action.access, NodeAccess.public);
       expect(action.toJson(), {'run': 'os://x'});
     });
 
     test('keeps a level it was given', () {
-      final action = EntityAction.fromJson({
+      final action = NodeAction.fromJson({
         'run': 'os://x',
         'access': 'private',
       })!;
       expect(action.access, NodeAccess.private);
       expect(action.toJson()['access'], 'private');
-      expect(action, isNot(EntityAction.fromJson({'run': 'os://x'})));
+      expect(action, isNot(NodeAction.fromJson({'run': 'os://x'})));
     });
   });
 }

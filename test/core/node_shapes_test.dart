@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher/core/entities/entities.dart';
-import 'package:openlauncher_domain/nodes/node.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 
 import '../support/things.dart';
 

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher_domain/commands/commands.dart';
 import 'package:openlauncher_domain/slice/slice.dart';
@@ -21,26 +21,26 @@ class LayoutService {
     String? to,
   }) async {
     final nodes = await _ref.read(nodesProvider.future);
-    final entity = nodes.byId(what);
+    final node = nodes.byId(what);
     final layout = await _layoutAsEdited();
     final target = layout.screen(screen);
-    if (entity == null || target == null) return null;
+    if (node == null || target == null) return null;
     final container = to ?? _defaultContainer(layout, target);
     if (!_holds(target, container)) {
       return 'There is no layout "$container" there.';
     }
     final item = instanceFor(
-      entity.id,
-      entity.category,
-      entity.deviceName,
+      node.id,
+      node.category,
+      node.deviceName,
       layout,
       _ref.read(prefabsProvider),
     );
-    if (item == null) return '${entity.name} has no card to show it.';
+    if (item == null) return '${node.name} has no card to show it.';
     await _run([
       SliceEdit(LayoutAddress(container), [Insert(Where.into, NodeClip(item))]),
     ]);
-    return '${entity.name} was added.';
+    return '${node.name} was added.';
   }
 
   /// Takes every instance of [what] (an entity id) off [screen], or off every

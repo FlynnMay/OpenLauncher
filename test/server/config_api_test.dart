@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/media/media_dirs.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/core/values/values.dart';
@@ -180,10 +180,10 @@ void main() {
 
   /// The apps and inputs the page is told about; the launcher's own
   /// Settings entity is listed too, after them.
-  Future<List<Map<String, dynamic>>> entities() async => [
-    for (final Map<String, dynamic> entity in (await state())['entities'])
+  Future<List<Map<String, dynamic>>> nodes() async => [
+    for (final Map<String, dynamic> node in (await state())['entities'])
       // What the device offers: the apps and the inputs.
-      if (entity['category'] == 'app' || entity['category'] == 'input') entity,
+      if (node['category'] == 'app' || node['category'] == 'input') node,
   ];
 
   /// The ids of the entities on the TV's home screen, in order.
@@ -193,20 +193,19 @@ void main() {
       for (final item in (await container.read(
         layoutViewProvider.future,
       )).start.root.ownContents)
-        if (all.byId(item.handed.firstOrNull) case final entity?
-            when entity.category == appCategory ||
-                entity.category == inputCategory)
-          entity.id,
+        if (all.byId(item.handed.firstOrNull) case final node?
+            when node.category == appCategory || node.category == inputCategory)
+          node.id,
     ];
   }
 
   test('state lists every entity in display order', () async {
-    expect((await entities()).map((c) => c['id']), [
+    expect((await nodes()).map((c) => c['id']), [
       'system:input/tv/HW1',
       'system:app/a',
       'system:app/b',
     ]);
-    expect((await entities()).first, {
+    expect((await nodes()).first, {
       'id': 'system:input/tv/HW1',
       'category': 'input',
       // What it defines: the operation each action runs, and with what.
@@ -231,14 +230,14 @@ void main() {
     });
 
     // Inputs get the System pack's line art, served to the page as SVG.
-    final icon = (await entities()).first['data']['icon'] as String;
+    final icon = (await nodes()).first['data']['icon'] as String;
     final response = await call('GET', icon);
     expect(response.headers['content-type'], 'image/svg+xml');
     expect(
       await response.readAsString(),
       File('packs/system/images/input-hdmi.svg').readAsStringSync(),
     );
-    expect((await entities()).last['data']['icon'], isNull);
+    expect((await nodes()).last['data']['icon'], isNull);
   });
 
   test('state offers the layout and what there is to choose from', () async {
@@ -273,7 +272,7 @@ void main() {
     expect(page['ownLayout'], isFalse);
     // The layout is the launcher's, called by address, not an entity.
     expect(
-      (page['entities'] as List).map((entity) => entity['id']),
+      (page['entities'] as List).map((node) => node['id']),
       isNot(contains(Layout.homeId)),
     );
     expect(page['config']['toasts'], const ToastOptions().toJson());
@@ -784,7 +783,7 @@ void main() {
         },
       );
       expect(response.statusCode, 200);
-      expect(store.config.entities.map((entity) => entity.id), [
+      expect(store.config.nodes.map((node) => node.id), [
         'lamp',
         'motto',
         'broken',
@@ -798,7 +797,7 @@ void main() {
       });
       // They are entities like the rest.
       expect([
-        for (final entity in told['entities']) entity['id'],
+        for (final node in told['entities']) node['id'],
       ], containsAll(['lamp', 'motto', 'broken']));
       // The three of the user's own are offered like any other widget.
       expect([
@@ -819,7 +818,7 @@ void main() {
       expect((await value('broken')).$1, 502);
       expect((await value('nobody')).$1, 404);
 
-      expect(store.config.entities, hasLength(3));
+      expect(store.config.nodes, hasLength(3));
 
       // A value that cannot be kept is left out; the rest are.
       response = await call(
@@ -834,7 +833,7 @@ void main() {
         },
       );
       expect(response.statusCode, 200);
-      expect(store.config.entities.map((entity) => entity.id), ['a']);
+      expect(store.config.nodes.map((node) => node.id), ['a']);
     },
   );
 
@@ -1235,13 +1234,11 @@ void main() {
       },
     );
     expect(response.statusCode, 200);
-    final entity = (await entities()).firstWhere(
-      (c) => c['id'] == 'system:app/a',
-    );
-    expect(entity['data']['shape'], 'banner');
+    final node = (await nodes()).firstWhere((c) => c['id'] == 'system:app/a');
+    expect(node['data']['shape'], 'banner');
     final saved = File(store.config.iconOverrides['system:app/a']!);
     expect(saved.parent.path, '${tmp.path}/custom-icons');
-    response = await call('GET', entity['data']['icon'] as String);
+    response = await call('GET', node['data']['icon'] as String);
     expect(response.headers['content-type'], 'image/png');
     expect(await response.read().expand((b) => b).toList(), _png);
     expect((await state())['config']['iconOverrides'], {'system:app/a': id});
@@ -1283,8 +1280,8 @@ void main() {
   });
 
   test('an entity is renamed and given another entity\'s picture', () async {
-    Future<Map<String, dynamic>> entity(String id) async =>
-        (await entities()).firstWhere((c) => c['id'] == id);
+    Future<Map<String, dynamic>> node(String id) async =>
+        (await nodes()).firstWhere((c) => c['id'] == id);
 
     var response = await call(
       'PUT',
@@ -1295,7 +1292,7 @@ void main() {
       },
     );
     expect(response.statusCode, 200);
-    var a = await entity('system:app/a');
+    var a = await node('system:app/a');
     expect(a['label'], 'Films');
     response = await call('GET', a['data']['icon'] as String);
     expect(response.headers['content-type'], 'image/svg+xml');
@@ -1305,7 +1302,7 @@ void main() {
 
     // A key left out is left alone.
     await call('PUT', '/api/config', body: {'names': {}});
-    a = await entity('system:app/a');
+    a = await node('system:app/a');
     expect(a['label'], 'A');
     expect(store.config.iconSources, {'system:app/a': 'system:input/tv/HW1'});
 
@@ -1767,7 +1764,7 @@ void main() {
     });
     addTearDown(sub.cancel);
 
-    await entities();
+    await nodes();
     await pumpEventQueue();
     expect(events, hasLength(1));
 
@@ -1788,7 +1785,7 @@ void main() {
     final text = StringBuffer();
     final sub = response.read().transform(utf8.decoder).listen(text.write);
     addTearDown(sub.cancel);
-    await entities();
+    await nodes();
     await pumpEventQueue();
 
     await call('POST', '/api/commands', body: _addScreen('seen'));
@@ -1821,7 +1818,7 @@ void main() {
       final text = StringBuffer();
       final sub = response.read().transform(utf8.decoder).listen(text.write);
       addTearDown(sub.cancel);
-      await entities();
+      await nodes();
       await pumpEventQueue();
       expect(
         text.toString(),

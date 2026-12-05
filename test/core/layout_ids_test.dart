@@ -54,7 +54,7 @@ void main() {
   });
 
   test('entities placed nowhere are named after what they are', () {
-    final shown = homeLayout().withEntities(
+    final shown = homeLayout().withNodes(
       [
         'system:app/io.gh.reisxd.tizentube.cobalt',
         'system:input/x/HW15',

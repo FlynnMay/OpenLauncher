@@ -1,4 +1,3 @@
-import 'package:openlauncher_domain/entities/entities.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
@@ -12,7 +11,7 @@ Node thing({
   String? name,
   Map<String, Object?> data = const {},
   Feed? feed,
-  Map<String, EntityAction> actions = const {},
+  Map<String, NodeAction> actions = const {},
   bool inbox = false,
 }) => Node(id: id, name: label, category: category, inbox: inbox)
     .withVars({

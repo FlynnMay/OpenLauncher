@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entity_data.dart';
-import 'package:openlauncher/core/entities/entity_data_with.dart';
+import 'package:openlauncher/core/nodes/node_data.dart';
+import 'package:openlauncher/core/nodes/node_data_with.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/node_reading.dart';
 import 'package:openlauncher_domain/layout/layout.dart';
@@ -110,7 +110,7 @@ Scope scopeOf(
     final value = switch (raw) {
       final String text
           when text.isNotEmpty && variable.type == VarType.entity =>
-        _entityGiven(watch, text, variable.args, own) ??
+        _nodeGiven(watch, text, variable.args, own) ??
             watch(nodeDataProvider(text)) ??
             watch(componentDataProvider(text)) ??
             // One asked with arguments is not the id it was asked by.
@@ -127,7 +127,7 @@ Scope scopeOf(
 /// What entity [id] reads when asked with [args], their templates read in
 /// [scope]; an argument that comes out blank is not given. Null when none
 /// is.
-Object? _entityGiven(
+Object? _nodeGiven(
   Watch watch,
   String id,
   Map<String, Object?> args,
@@ -140,7 +140,7 @@ Object? _entityGiven(
   };
   if (given.isEmpty) return null;
   // Until its answer is in it is only itself, not the entity asked without.
-  return watch(entityDataWithProvider((id: id, args: jsonEncode(given)))) ??
+  return watch(nodeDataWithProvider((id: id, args: jsonEncode(given)))) ??
       {'id': id};
 }
 

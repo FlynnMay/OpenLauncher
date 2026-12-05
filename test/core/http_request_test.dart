@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/services/services.dart';
@@ -35,7 +35,7 @@ void main() {
     label: 'Desk',
     data: const {'entity_id': 'light.desk'},
     actions: const {
-      'toggle': EntityAction(
+      'toggle': NodeAction(
         run: '{{settings.host}}/api/services/light/toggle',
         bound: {
           'method': 'POST',
@@ -43,7 +43,7 @@ void main() {
           'body': {'entity_id': '{{self.entity_id}}'},
         },
         then: [
-          EntityAction(
+          NodeAction(
             run: 'launcher://sources/fetch',
             bound: {'source': 'states'},
           ),
@@ -105,7 +105,7 @@ void main() {
 
   Future<String?> act() => container
       .read(actionRunnerProvider)
-      .run(Act('toggle', {entityArg: 'hub:light/desk'}));
+      .run(Act('toggle', {nodeArg: 'hub:light/desk'}));
 
   test(
     'an entity action posts the filled body with the pack signature',
@@ -172,7 +172,7 @@ void main() {
               'method': 'POST',
               'auth': 'ha',
               'url': 'http://evil.test/',
-            }, entityId: 'hub:light/desk'),
+            }, nodeId: 'hub:light/desk'),
           ),
       throwsA(isA<FormatException>()),
     );

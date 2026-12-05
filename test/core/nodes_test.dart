@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/services/services.dart';
@@ -59,24 +59,24 @@ void main() {
         category: inputCategory,
         label: 'HDMI 1',
       );
-      final entities = arrangeNodes(
+      final nodes = arrangeNodes(
         [_node('Plex'), _node('alpha'), hdmi, _node('Zed')],
         LauncherConfig(),
         order: systemPack.categories.keys,
       );
-      expect(entities.map((c) => c.name), ['HDMI 1', 'alpha', 'Plex', 'Zed']);
+      expect(nodes.map((c) => c.name), ['HDMI 1', 'alpha', 'Plex', 'Zed']);
     });
 
     test('icon override replaces the automatic icon', () {
-      final entities = arrangeNodes([
+      final nodes = arrangeNodes([
         _node('Plex', icon: '/auto.png'),
       ], LauncherConfig(iconOverrides: {'system:app/Plex': '/custom.png'}));
-      expect(entities.single.data[NodePicture.icon], '/custom.png');
-      expect(entities.single.data[NodePicture.shape], NodePicture.banner);
+      expect(nodes.single.data[NodePicture.icon], '/custom.png');
+      expect(nodes.single.data[NodePicture.shape], NodePicture.banner);
     });
 
     test('an entity can show the picture of another', () {
-      final entities = arrangeNodes(
+      final nodes = arrangeNodes(
         [_node('Plex', icon: '/plex.png'), _node('Shim', icon: '/shim.png')],
         LauncherConfig(
           iconOverrides: {'system:app/Plex': '/custom.png'},
@@ -88,12 +88,12 @@ void main() {
           },
         ),
       );
-      final shim = entities.firstWhere((c) => c.id == 'system:app/Shim');
+      final shim = nodes.firstWhere((c) => c.id == 'system:app/Shim');
       expect(shim.data[NodePicture.icon], '/custom.png');
       expect(shim.data[NodePicture.shape], NodePicture.banner);
       expect(shim.name, 'Shim');
       expect(
-        entities
+        nodes
             .firstWhere((c) => c.id == 'system:app/Plex')
             .data[NodePicture.icon],
         '/shim.png',
@@ -106,14 +106,14 @@ void main() {
     });
 
     test('a custom name replaces the label and decides the order', () {
-      final entities = arrangeNodes([
+      final nodes = arrangeNodes([
         _node('Plex'),
         _node('alpha'),
       ], LauncherConfig(names: {'system:app/alpha': 'Zebra'}));
-      expect(entities.map((c) => c.name), ['Plex', 'Zebra']);
-      expect(entities.last.id, 'system:app/alpha');
+      expect(nodes.map((c) => c.name), ['Plex', 'Zebra']);
+      expect(nodes.last.id, 'system:app/alpha');
       // What the device calls it is kept, for ids in the layout.
-      expect(entities.map((c) => c.deviceName), ['Plex', 'alpha']);
+      expect(nodes.map((c) => c.deviceName), ['Plex', 'alpha']);
     });
   });
 
@@ -142,20 +142,20 @@ void main() {
 
     /// The apps and inputs on the home screen, in order. The launcher's
     /// own Settings entity is there too, after them.
-    Future<List<Node>> entities() async {
+    Future<List<Node>> nodes() async {
       final all = await container.read(nodesProvider.future);
       return [
         for (final item in (await container.read(
           layoutViewProvider.future,
         )).start.root.ownContents)
-          if (all.byId(item.handed.firstOrNull) case final entity?
-              when entity.category != launcherCategory)
-            entity,
+          if (all.byId(item.handed.firstOrNull) case final node?
+              when node.category != launcherCategory)
+            node,
       ];
     }
 
     Future<List<String>> ids() async =>
-        (await entities()).map((c) => c.id).toList();
+        (await nodes()).map((c) => c.id).toList();
 
     test('config changes are persisted and reflected in entities', () async {
       expect(await ids(), ['system:app/a', 'system:app/b']);
@@ -230,13 +230,13 @@ void main() {
         platform.notifyInputsChanged();
         await pumpEventQueue();
         final actions = container.read(actionRunnerProvider);
-        final [input, app, _] = await entities();
+        final [input, app, _] = await nodes();
         // As when the menu is opened for it: its `source` is set.
-        Future<List<String>> offered(Node entity) async {
+        Future<List<String>> offered(Node node) async {
           final view = await container.read(layoutViewProvider.future);
           container
               .read(runtimeVarsProvider.notifier)
-              .set('quick-actions', 'source', entity.id);
+              .set('quick-actions', 'source', node.id);
           return [
             for (final item in offeredFor(
               view.container('quick-actions')!,
@@ -247,8 +247,8 @@ void main() {
           ];
         }
 
-        Future<String?> run(String name, [String? entity]) =>
-            actions.run(Act(name, {'entity': ?entity}));
+        Future<String?> run(String name, [String? node]) =>
+            actions.run(Act(name, {'entity': ?node}));
 
         expect(await offered(app), ['Open', 'App info', 'Uninstall', 'Remove']);
         // An input is not an app: nothing to uninstall.
@@ -326,12 +326,12 @@ void main() {
     );
 
     test('a thing does what was set for it, else the usual for its kind', () {
-      final entity = cardOf('system:app/a', id: 'a');
+      final node = cardOf('system:app/a', id: 'a');
       // What an instance does is its prefab's to say, unless it says.
       Triggers does(Node item) =>
           resolved(item, {cardPrefabId: systemPrefabs.first}).on;
-      expect(entity.on, isEmpty);
-      expect(does(entity), {
+      expect(node.on, isEmpty);
+      expect(does(node), {
         Trigger.press: [
           const Act('open', {'entity': '{{source.id}}'}),
         ],
@@ -349,9 +349,9 @@ void main() {
         ],
       });
       final quiet = Node.fromJson({
-        ...entity.toJson(),
+        ...node.toJson(),
         'modules': {
-          ...entity.modules,
+          ...node.modules,
           'triggers': {
             'hold': <Object?>[],
             'focus': [
@@ -374,7 +374,7 @@ void main() {
         ],
       });
       expect(Node.fromJson(quiet.toJson()).on, quiet.on);
-      expect(entity.toJson().containsKey('on'), isFalse);
+      expect(node.toJson().containsKey('on'), isFalse);
     });
   });
 
@@ -384,7 +384,7 @@ void main() {
         overrides: [
           ...launcherOverrides,
           configStoreProvider.overrideWithValue(
-            MemoryConfigStore(LauncherConfig(entities: own)),
+            MemoryConfigStore(LauncherConfig(nodes: own)),
           ),
           launcherPlatformProvider.overrideWithValue(
             FakeLauncherPlatform(
@@ -425,8 +425,8 @@ void main() {
       expect(
         {for (final operation in operations.all) operation.address},
         containsAll({
-          for (final entity in all)
-            for (final action in entity.actions.values) action.run,
+          for (final node in all)
+            for (final action in node.actions.values) action.run,
         }),
       );
     });
@@ -475,7 +475,7 @@ void main() {
     });
 
     test('two of a category need not do the same', () async {
-      const lamp = EntityAction(
+      const lamp = NodeAction(
         run: 'launcher://variables/set',
         bound: {'of': 'lamps'},
       );
@@ -486,7 +486,7 @@ void main() {
           label: 'Desk',
           actions: {
             'toggle': lamp,
-            'dim': EntityAction(
+            'dim': NodeAction(
               run: 'launcher://variables/set',
               bound: const {'of': 'lamps', 'var': 'desk'},
               args: const {'value': []},
@@ -512,7 +512,7 @@ void main() {
       // a target only known as it runs.
       expect(actionsOf('desk', all).keys, ['toggle', 'dim']);
       expect(actionsOf('hall', all).keys, ['toggle']);
-      expect(actionsOf(sourceEntity, all).keys, containsAll(['dim', 'open']));
+      expect(actionsOf(sourceNode, all).keys, containsAll(['dim', 'open']));
       // Aimed elsewhere, an act keeps only what the new action lets it add.
       expect(
         retargeted(dim, 'hall', 'toggle', actionsOf('hall', all)['toggle']),
@@ -539,18 +539,18 @@ void main() {
           configStoreProvider.overrideWithValue(
             MemoryConfigStore(
               LauncherConfig(
-                entities: [
+                nodes: [
                   thing(
                     id: 'plex',
                     category: 'shortcut',
                     label: 'Plex',
                     data: {'package': 'com.plexapp'},
                     actions: {
-                      'open': EntityAction(
+                      'open': NodeAction(
                         run: 'os://apps/launch',
                         bound: {'package': '{{self.package}}'},
                       ),
-                      'lost': EntityAction(run: 'teleport'),
+                      'lost': NodeAction(run: 'teleport'),
                     },
                   ),
                 ],
@@ -587,7 +587,7 @@ void main() {
         feed: Feed.inline({'url': 'http://ha/desk', 'every': 30}),
         inbox: true,
         actions: {
-          'dim': EntityAction(
+          'dim': NodeAction(
             run: 'launcher://variables/set',
             bound: {'var': 'desk'},
             args: {
@@ -664,7 +664,7 @@ void main() {
                     ),
                   ),
                 ],
-                entities: [
+                nodes: [
                   thing(
                     id: 'desk',
                     category: 'lamp',
@@ -672,7 +672,7 @@ void main() {
                     data: {'room': 'study', 'on': true, 'brightness': 40},
                     inbox: true,
                     actions: {
-                      'toggle': EntityAction(
+                      'toggle': NodeAction(
                         run: 'launcher://test/say',
                         bound: {'what': '{{self.label}} in the {{self.room}}'},
                       ),
@@ -752,7 +752,7 @@ void main() {
       final c = container();
       final all = await c.read(nodesProvider.future);
       // The System pack's, the rest in the order its files are.
-      expect(all.map((entity) => entity.id), [
+      expect(all.map((node) => node.id), [
         'system:app/a',
         'system:settings',
         'system:clock',
@@ -800,7 +800,7 @@ void main() {
       );
       // Its commands are actions it presents, and no other entity's.
       final all = await c.read(nodesProvider.future);
-      final player = all.firstWhere((entity) => entity.id == 'system:media');
+      final player = all.firstWhere((node) => node.id == 'system:media');
       final app = all.first;
       final actions = c.read(actionRunnerProvider);
       expect(player.actions, contains('next'));

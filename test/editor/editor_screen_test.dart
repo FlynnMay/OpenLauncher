@@ -266,7 +266,7 @@ void main() {
         ],
         config: LauncherConfig(
           layout: homeLayout(['system:app/a']),
-          entities: [mine],
+          nodes: [mine],
           prefabs: [
             Prefab(
               id: 'own',

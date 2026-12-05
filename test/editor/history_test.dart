@@ -63,13 +63,13 @@ void main() {
     Moments moments() => container.read(historyProvider);
 
     /// Takes the cards that hold [entity] off the screen, as one edit.
-    Future<void> takeOff(String entity) async {
+    Future<void> takeOff(String node) async {
       await container
           .read(commandsProvider)
           .run(
             EditSlice([
               for (final item in config().layout.items)
-                if (item.handed.contains(entity))
+                if (item.handed.contains(node))
                   SliceEdit(LayoutAddress(item.id), const [RemoveNode()]),
             ]),
           );

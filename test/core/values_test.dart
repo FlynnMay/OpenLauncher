@@ -4,16 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/variables/variables.dart';
-import 'package:openlauncher/editor/settings/user_entity_form.dart';
+import 'package:openlauncher/editor/settings/user_node_form.dart';
 import 'package:openlauncher/features/components/marquee.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
-import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/sources/sources.dart';
 
 import '../support/packs.dart';
@@ -211,11 +210,11 @@ void main() {
 
   group("the user's entities", () {
     test('are saved and read back, the unreadable left out', () {
-      final entities = [
+      final nodes = [
         _asked('lounge', 'http://ha/x', every: 30, name: 'Lounge'),
         _fixed('motto', 'Hi'),
       ];
-      final saved = [for (final entity in entities) entityJsonOf(entity)];
+      final saved = [for (final node in nodes) entityJsonOf(node)];
       expect([
         for (final one in userNodesFromJson(saved)) entityJsonOf(one),
       ], saved);
@@ -231,7 +230,7 @@ void main() {
             'id': 'fast',
             'feed': {'url': 'http://x.test', 'every': 1},
           },
-        ]).map((entity) => (entity.id, entity.feed?.source?.every)),
+        ]).map((node) => (node.id, node.feed?.source?.every)),
         [('lounge', 30), ('motto', null), ('fast', HttpFeed.minEvery)],
       );
     });
@@ -273,8 +272,8 @@ void main() {
       });
       expect(jsonEncode(store.config.layout), layout);
       final read = LauncherConfig.fromJson(store.config.toJson());
-      expect(read.entities.map((entity) => entity.id), ['motto']);
-      expect(store.config.entities, hasLength(1));
+      expect(read.nodes.map((node) => node.id), ['motto']);
+      expect(store.config.nodes, hasLength(1));
     });
 
     test('the form keeps what it does not show, and makes actions', () {
@@ -300,13 +299,13 @@ void main() {
         label: 'Plex',
         data: {'text': 'Plex', 'colour': 'orange'},
         actions: {
-          'open': EntityAction(
+          'open': NodeAction(
             run: 'os://apps/launch',
             bound: {'package': 'com.plexapp'},
             label: 'Open',
             icon: 'play',
           ),
-          'tell': EntityAction(
+          'tell': NodeAction(
             run: 'os://media/command',
             args: {
               'command': ['next', 'previous'],
@@ -314,13 +313,13 @@ void main() {
           ),
         },
       );
-      final form = userEntityToForm(made);
+      final form = userNodeToForm(made);
       expect(
-        entityJsonOf(userEntityFromForm(form, operations, was: made)),
+        entityJsonOf(userNodeFromForm(form, operations, was: made)),
         entityJsonOf(made),
       );
       // Binding an argument takes it from what an act may say.
-      final bound = userEntityFromForm(
+      final bound = userNodeFromForm(
         {
           ...form,
           'kind': 'http',
@@ -339,7 +338,7 @@ void main() {
         was: made,
       );
       expect(bound.actions, const {
-        'skip': EntityAction(
+        'skip': NodeAction(
           run: 'os://media/command',
           bound: {'command': 'next'},
         ),
@@ -492,7 +491,7 @@ void main() {
         ),
       );
       Future<Object?> askedWith(Map<String, Object?> args) async {
-        final provider = entityDataWithProvider((
+        final provider = nodeDataWithProvider((
           id: 'system:weather',
           args: jsonEncode(args),
         ));
@@ -547,7 +546,7 @@ void main() {
       };
       // What the card asks for is kept while it is read.
       for (final provider in [
-        entityDataWithProvider((
+        nodeDataWithProvider((
           id: 'system:weather',
           args: jsonEncode({'location': broome}),
         )),
@@ -599,13 +598,10 @@ void main() {
         await c.read(configProvider.notifier).patch({
           'packSettings': {'system': <String, Object?>{}},
         });
-        final entities = await c
+        final nodes = await c
             .read(nodesProvider.future)
             .timeout(const Duration(seconds: 5));
-        expect(
-          entities.where((entity) => entity.id == 'system:weather'),
-          isEmpty,
-        );
+        expect(nodes.where((node) => node.id == 'system:weather'), isEmpty);
       },
     );
 
@@ -619,7 +615,7 @@ void main() {
         ),
       );
       Future<void> ask(Map<String, Object?> args) async {
-        final provider = entityDataWithProvider((
+        final provider = nodeDataWithProvider((
           id: 'system:weather',
           args: jsonEncode(args),
         ));
@@ -669,18 +665,15 @@ void main() {
           },
         },
       });
-      final entities = await c
+      final nodes = await c
           .read(nodesProvider.future)
           .timeout(const Duration(seconds: 5));
-      expect(
-        entities.where((entity) => entity.id == 'system:weather'),
-        hasLength(1),
-      );
+      expect(nodes.where((node) => node.id == 'system:weather'), hasLength(1));
     });
 
     test('the weather waits while no location is given', () async {
       final c = container(LauncherConfig());
-      final provider = entityDataWithProvider((
+      final provider = nodeDataWithProvider((
         id: 'system:weather',
         args: jsonEncode({'unit': 'fahrenheit'}),
       ));
@@ -694,7 +687,7 @@ void main() {
     test("the user's own, fixed or asked for", () async {
       final c = container(
         LauncherConfig(
-          entities: [
+          nodes: [
             _fixed('motto', 'Hi'),
             _asked('lounge', 'http://ha.test/x'),
             _asked('broken', 'http://broken.test'),
@@ -728,7 +721,7 @@ void main() {
           configStoreProvider.overrideWithValue(
             MemoryConfigStore(
               LauncherConfig(
-                entities: [_fixed('motto', 'Hi'), _fixed('level', '30')],
+                nodes: [_fixed('motto', 'Hi'), _fixed('level', '30')],
               ),
             ),
           ),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/focus_drawer.dart';
@@ -18,10 +18,10 @@ Act actIn(Act act, Watch watch, Map<String, Object?> scope) => Act(act.name, {
 
 /// [container] without the nodes in it whose press cannot be done as its
 /// variables stand.
-Node offeredIn(Node container, Watch watch, Iterable<Node> entities) {
+Node offeredIn(Node container, Watch watch, Iterable<Node> nodes) {
   final scope = scopeOf(watch, container.id, container.vars, const {}).inner;
   bool proper(Node node) => (node.on[Trigger.press] ?? const []).every(
-    (act) => isProper(actIn(act, watch, scope), entities),
+    (act) => isProper(actIn(act, watch, scope), nodes),
   );
   Node pruned(Node node) => node.copyWith(
     children: [
@@ -33,8 +33,8 @@ Node offeredIn(Node container, Watch watch, Iterable<Node> entities) {
 }
 
 /// What can be pressed in [container], of what [offeredIn] leaves.
-List<Node> offeredFor(Node container, Watch watch, Iterable<Node> entities) => [
-  for (final node in offeredIn(container, watch, entities).all.skip(1))
+List<Node> offeredFor(Node container, Watch watch, Iterable<Node> nodes) => [
+  for (final node in offeredIn(container, watch, nodes).all.skip(1))
     if (node.on[Trigger.press]?.isNotEmpty ?? false) node,
 ];
 
@@ -121,17 +121,14 @@ class TileActions {
           component: component,
         );
       } on Object catch (error) {
-        final entity = _ref
-            .read(nodesProvider)
-            .value
-            ?.byId(told.arg(entityArg));
-        final what = switch (entity?.actions[act.name]?.label) {
+        final node = _ref.read(nodesProvider).value?.byId(told.arg(nodeArg));
+        final what = switch (node?.actions[act.name]?.label) {
           final String label when label.isNotEmpty => label.toLowerCase(),
           _ => act.name,
         };
         message = [
           'Could not $what',
-          if (entity != null) ' ${entity.name}',
+          if (node != null) ' ${node.name}',
           ': ${error is FormatException ? error.message : error}',
         ].join();
       }

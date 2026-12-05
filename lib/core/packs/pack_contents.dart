@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/packs/icon_sets.dart';
 import 'package:openlauncher/core/packs/pack.dart';
 import 'package:openlauncher/core/packs/pack_layout.dart';
-import 'package:openlauncher_domain/entities/entity_node.dart';
-import 'package:openlauncher_domain/entities/generator.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:openlauncher_domain/json/json_expand.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
@@ -15,6 +13,8 @@ import 'package:openlauncher_domain/layout/layout_model.dart';
 import 'package:openlauncher_domain/layout/layout_repair.dart';
 import 'package:openlauncher_domain/layout/screen.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/entity_json.dart';
+import 'package:openlauncher_domain/nodes/generator.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/nodes/node_names.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
@@ -195,7 +195,7 @@ class _Reading {
   void _read(PackKind kind, PackItem item) {
     switch (kind) {
       case PackKind.entity:
-        _readEntity(item);
+        _readNode(item);
       case PackKind.source:
         _named(sources, item, _readSource(item));
       case PackKind.generator:
@@ -217,7 +217,7 @@ class _Reading {
     into[item.name] = made;
   }
 
-  void _readEntity(PackItem item) {
+  void _readNode(PackItem item) {
     final node = nodeFromEntityJson(glue.defined(item.where, item.json));
     if (node == null) throw FormatException('${item.where} needs an "id"');
     nodes.add(node);
@@ -274,7 +274,7 @@ class _Reading {
 
   void _requireSourcesOfFeeds() {
     final generated = generators.values.map(
-      (generator) => nodeFromEntityJson(generator.entity),
+      (generator) => nodeFromEntityJson(generator.node),
     );
     for (final node in [...nodes, ...generated.nonNulls]) {
       if (node.feed case final feed?
@@ -349,7 +349,7 @@ Future<PackReading> _readingOf(Pack pack, PackReader read) async {
 /// own; a name it refers to is its own too unless it says another pack's.
 /// Template roots are its own only where they name one of its entities.
 class _Glue {
-  _Glue(this.pack, this.entities, this.fields);
+  _Glue(this.pack, this.nodes, this.fields);
 
   final Pack pack;
 
@@ -357,7 +357,7 @@ class _Glue {
   final Set<String> fields;
 
   /// Short ids of the entities it defines in `entities/`.
-  final Set<String> entities;
+  final Set<String> nodes;
 
   /// The other packs it names.
   final named = <String>{};
@@ -395,7 +395,7 @@ class _Glue {
 
   String _withRootsInFull(String text) => text.replaceAllMapped(_root, (root) {
     final name = root[2]!;
-    return entities.contains(name) &&
+    return nodes.contains(name) &&
             !_readByGenerators.contains(name) &&
             !_variablesOfGenerator.contains(name)
         ? '${root[1]}${pack.id}:$name'
@@ -426,7 +426,7 @@ class _Glue {
     onEntry: (key, value, walk) => switch ((key, value)) {
       ('prefab' || 'card' || 'template', final String prefab) => _ref(prefab),
       ('variables', final Map<Object?, Object?> vars) => _variablesInFull(vars),
-      ('entity', final String entity) => _ref(entity),
+      ('entity', final String node) => _ref(node),
       ('prefabRules', final Map<Object?, Object?> rules) => _rulesInFull(rules),
       _ => walk(value),
     },
@@ -492,12 +492,12 @@ class _Glue {
   }
 
   Object? _generator(String path, Object? json) => switch (json) {
-    {'entity': {'id': final String id} && final Map<Object?, Object?> entity} &&
+    {'entity': {'id': final String id} && final Map<Object?, Object?> node} &&
         final Map<Object?, Object?> json =>
       {
         ...json,
         'entity': {
-          ..._tree({...entity}..remove('id')) as Map<String, Object?>,
+          ..._tree({...node}..remove('id')) as Map<String, Object?>,
           'id': switch (id.replaceAll(_slot, '')) {
             final literal when literal.contains(':') => throw FormatException(
               '$path: "$id" must be a name without ":"',

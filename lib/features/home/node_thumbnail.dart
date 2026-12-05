@@ -2,22 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/features/home/picture.dart';
 
 /// An entity's picture: artwork, line art, or its name.
-class EntityArt extends StatelessWidget {
-  const EntityArt({super.key, required this.entity, this.padding = 14});
+class NodeThumbnail extends StatelessWidget {
+  const NodeThumbnail({super.key, required this.node, this.padding = 14});
 
-  final Node entity;
+  final Node node;
 
   /// Padding around a square icon.
   final double padding;
 
   /// Whether [entity] is line art.
-  static bool isBare(Node entity) =>
-      entity.data[NodePicture.shape] == NodePicture.lineArt;
+  static bool isBare(Node node) =>
+      node.data[NodePicture.shape] == NodePicture.lineArt;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +25,7 @@ class EntityArt extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Text(
-          entity.name,
+          node.name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
@@ -33,10 +33,10 @@ class EntityArt extends StatelessWidget {
         ),
       ),
     );
-    final path = entity.data[NodePicture.icon];
+    final path = node.data[NodePicture.icon];
     if (path is! String) return fallback;
-    if (isBare(entity)) return svgPicture(path);
-    final wide = entity.data[NodePicture.shape] == NodePicture.banner;
+    if (isBare(node)) return svgPicture(path);
+    final wide = node.data[NodePicture.shape] == NodePicture.banner;
     final image = Image(
       image: pictureAt(path),
       fit: wide ? BoxFit.cover : BoxFit.contain,
@@ -81,12 +81,12 @@ class NodeArt extends ConsumerWidget {
         errorBuilder: (_, _, _) => SvgPicture.string(_outline),
       );
     }
-    final entities = ref.watch(nodesProvider).value ?? const <Node>[];
+    final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
     final preview = [
       for (final item
           in ref.watch(layoutViewProvider).value?.node(node)?.contents ??
               const <Node>[])
-        ?entities.byId(item.handed.firstOrNull),
+        ?nodes.byId(item.handed.firstOrNull),
     ].take(_shown).toList();
     if (preview.isEmpty) return SvgPicture.string(_outline);
     return Padding(
@@ -104,7 +104,10 @@ class NodeArt extends ConsumerWidget {
                       child: i < preview.length
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(4),
-                              child: EntityArt(entity: preview[i], padding: 2),
+                              child: NodeThumbnail(
+                                node: preview[i],
+                                padding: 2,
+                              ),
                             )
                           : const SizedBox.shrink(),
                     ),

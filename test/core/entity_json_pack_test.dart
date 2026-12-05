@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher_domain/entities/entities.dart';
+import 'package:openlauncher_domain/nodes/nodes.dart';
 
 void main() {
   // Every entity the System pack writes, and the entities its generators
@@ -53,7 +53,7 @@ Map<String, Object?> _filledIn(Map<String, Object?> json) {
     if (actions.isNotEmpty)
       'actions': {
         for (final MapEntry(:key, :value) in actions.entries)
-          key: EntityAction.fromJson(value)!.toJson(),
+          key: NodeAction.fromJson(value)!.toJson(),
       },
     if (json['placed'] == true) 'placed': true,
   };

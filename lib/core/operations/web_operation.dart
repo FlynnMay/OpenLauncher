@@ -20,7 +20,7 @@ Operation webOperation(HttpService http) => Operation(
   },
   requiredArgs: const {'url'},
   run: (run) => http.request(
-    entityId: run.entityId,
+    nodeId: run.nodeId,
     method: (run.arg('method') ?? 'GET').toUpperCase(),
     url: run.required('url'),
     auth: run.arg('auth'),

@@ -838,7 +838,7 @@ void nestedTests() {
 }
 
 void unpackedTests() {
-  Layout placing(Layout layout) => layout.withEntities(
+  Layout placing(Layout layout) => layout.withNodes(
     ['app:a', 'app:b', 'app:c'],
     instance: (entity, id) =>
         Node.of(entity, id: id, prefab: 'card', variable: 'what'),

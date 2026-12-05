@@ -1,13 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher_domain/actions/act.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
-import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/values/template_fill.dart';
 
 class ImproperAct extends FormatException {
@@ -15,8 +14,8 @@ class ImproperAct extends FormatException {
 }
 
 /// Throws [ImproperAct] if there is none.
-({Node node, EntityAction action}) targetOf(Act act, Iterable<Node> nodes) {
-  final id = act.arg(entityArg);
+({Node node, NodeAction action}) targetOf(Act act, Iterable<Node> nodes) {
+  final id = act.arg(nodeArg);
   if (id == null || id.isEmpty) {
     throw ImproperAct('"${act.name}" names no entity');
   }
@@ -41,10 +40,10 @@ bool isProper(Act act, Iterable<Node> nodes) {
 }
 
 /// Every entity's, first of each name, when [target] is known only as it runs.
-Map<String, EntityAction> actionsOf(String? target, Iterable<Node> nodes) {
+Map<String, NodeAction> actionsOf(String? target, Iterable<Node> nodes) {
   if (nodes.byId(target) case final node?) return node.actions;
   final everyAction = nodes.expand((node) => node.actions.entries);
-  final firstOfEach = <String, EntityAction>{};
+  final firstOfEach = <String, NodeAction>{};
   for (final MapEntry(key: name, value: action) in everyAction) {
     firstOfEach.putIfAbsent(name, () => action);
   }
@@ -52,9 +51,9 @@ Map<String, EntityAction> actionsOf(String? target, Iterable<Node> nodes) {
 }
 
 /// Keeps only the arguments [action] lets an act add.
-Act retargeted(Act act, String target, String name, EntityAction? action) =>
+Act retargeted(Act act, String target, String name, NodeAction? action) =>
     Act(name, {
-      entityArg: target,
+      nodeArg: target,
       for (final MapEntry(:key, :value) in act.args.entries)
         if (action?.args.containsKey(key) ?? false) key: value,
     });
@@ -74,14 +73,14 @@ class ActionRunner {
     bool held = false,
     String? component,
   }) async {
-    final (operation, arguments, entityId, followUps) = act.isAddress
+    final (operation, arguments, nodeId, followUps) = act.isAddress
         ? (
             _operationAt(act.name),
             _withUrl(act.name, act.args),
-            act.arg(entityArg),
+            act.arg(nodeArg),
             const <FollowUp>[],
           )
-        : await _entityOperation(act, component);
+        : await _nodeOperation(act, component);
     return carryOut(
       operation,
       act,
@@ -90,7 +89,7 @@ class ActionRunner {
         screen: screen,
         held: held,
         component: component,
-        entityId: entityId,
+        nodeId: nodeId,
         followUps: followUps,
       ),
     );
@@ -101,7 +100,7 @@ class ActionRunner {
       (throw ImproperAct('There is nothing at "$address"'));
 
   Future<(Operation, Map<String, Object?>, String, List<FollowUp>)>
-  _entityOperation(Act act, String? caller) async {
+  _nodeOperation(Act act, String? caller) async {
     await _ref.read(configProvider.future);
     final (:node, :action) = targetOf(
       act,
@@ -139,7 +138,7 @@ class ActionRunner {
 
   /// An action a node keeps private or protected is for that node and what
   /// is under it; one asked from outside, such as the web, is declined.
-  void _requireOpenTo(Act act, Node node, EntityAction action, String? caller) {
+  void _requireOpenTo(Act act, Node node, NodeAction action, String? caller) {
     final within =
         caller != null &&
         (caller == node.id || caller.startsWith('${node.id}/'));
@@ -158,7 +157,7 @@ class ActionRunner {
       isWebAddress(address) ? {...args, 'url': address} : args;
 
   Map<String, Object?> _arguments(
-    EntityAction action,
+    NodeAction action,
     Act act,
     Map<String, Object?> scope,
   ) {
@@ -186,19 +185,19 @@ class ActionRunner {
   ) async {
     final message = await operation.run(run);
     for (final next in run.followUps) {
-      await _followUp(next, run.entityId);
+      await _followUp(next, run.nodeId);
     }
     return message;
   }
 
   /// Runs what comes after an action, through [carryOut] again so the web
   /// editor still sends the TV's work to the TV.
-  Future<void> _followUp(FollowUp next, String? entityId) {
+  Future<void> _followUp(FollowUp next, String? nodeId) {
     final operation = _operationAt(next.address);
     return carryOut(
       operation,
-      Act(next.address, {...next.args, entityArg: ?entityId}),
-      OperationRun(next.args, entityId: entityId),
+      Act(next.address, {...next.args, nodeArg: ?nodeId}),
+      OperationRun(next.args, nodeId: nodeId),
     );
   }
 }

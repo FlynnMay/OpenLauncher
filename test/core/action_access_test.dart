@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
@@ -45,18 +45,18 @@ void main() {
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(
             LauncherConfig(
-              entities: [
+              nodes: [
                 thing(
                   id: 'desk',
                   category: 'lamp',
                   label: 'Desk',
                   actions: {
-                    'wave': EntityAction(run: 'launcher://test/say'),
-                    'tidy': EntityAction(
+                    'wave': NodeAction(run: 'launcher://test/say'),
+                    'tidy': NodeAction(
                       run: 'launcher://test/say',
                       access: NodeAccess.protected,
                     ),
-                    'hide': EntityAction(
+                    'hide': NodeAction(
                       run: 'launcher://test/say',
                       access: NodeAccess.private,
                     ),

@@ -23,18 +23,18 @@ extension LayoutRepair on Layout {
   Layout normalised() => _Repair(this).repaired();
 
   /// Matches the layout to the entities that exist. Instances of missing
-  /// entities are dropped ([known] defaults to [entityIds]). Unplaced
-  /// [entityIds] not in [removed] are appended to the [inbox] as made by
+  /// entities are dropped ([known] defaults to [nodeIds]). Unplaced
+  /// [nodeIds] not in [removed] are appended to the [inbox] as made by
   /// [instance], given ids from [names]; one it makes nothing of is left out.
-  Layout withEntities(
-    Iterable<String> entityIds, {
-    required Node? Function(String entityId, String id) instance,
+  Layout withNodes(
+    Iterable<String> nodeIds, {
+    required Node? Function(String nodeId, String id) instance,
     Map<String, String> names = const {},
     Set<String>? known,
   }) {
     // A node can be handed like an entity.
     final there = {
-      ...known ?? entityIds,
+      ...known ?? nodeIds,
       for (final node in all)
         if (node.isContainer || node.isInstance) node.id,
     };
@@ -51,14 +51,14 @@ extension LayoutRepair on Layout {
       // Whatever names an entity places it: a card, or what a card became.
       placed.addAll(item.handed);
     }
-    String autoId(String entityId) {
-      final id = freeId(Node.autoId(entityId, names[entityId]), itemIds);
+    String autoId(String nodeId) {
+      final id = freeId(Node.autoId(nodeId, names[nodeId]), itemIds);
       itemIds.add(id);
       return id;
     }
 
     final unplaced = [
-      for (final id in entityIds)
+      for (final id in nodeIds)
         if (placed.add(id)) ?instance(id, autoId(id)),
     ];
     return kept.rebuild(

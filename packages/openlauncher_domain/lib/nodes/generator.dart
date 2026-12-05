@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
-import 'package:openlauncher_domain/entities/entity_node.dart';
 import 'package:openlauncher_domain/json/shallow_equality.dart';
+import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/values/template.dart';
 import 'package:openlauncher_domain/values/template_fill.dart';
@@ -14,12 +14,12 @@ import 'package:openlauncher_domain/values/template_fill.dart';
 class Generator {
   const Generator({
     required this.from,
-    required this.entity,
+    required this.node,
     this.where,
     this.tables = const {},
   });
 
-  static const maxEntities = 500;
+  static const maxNodes = 500;
 
   /// A source of the same pack, by name.
   final String from;
@@ -27,13 +27,13 @@ class Generator {
   /// Rows it does not hold for are skipped.
   final String? where;
 
-  final Map<String, Object?> entity;
+  final Map<String, Object?> node;
 
   /// Table name -> key -> value.
   final Map<String, Object?> tables;
 
   static Generator? fromJson(Object? json) => switch (json) {
-    {'from': final String from, 'entity': final Map<Object?, Object?> entity}
+    {'from': final String from, 'entity': final Map<Object?, Object?> node}
         when from.isNotEmpty =>
       Generator(
         from: from,
@@ -41,8 +41,8 @@ class Generator {
           final String where when where.trim().isNotEmpty => where,
           _ => null,
         },
-        entity: {
-          for (final MapEntry(:key, :value) in entity.entries)
+        node: {
+          for (final MapEntry(:key, :value) in node.entries)
             if (key is String) key: value,
         },
         tables: switch (json['tables']) {
@@ -60,14 +60,14 @@ class Generator {
     'from': from,
     'where': ?where,
     if (tables.isNotEmpty) 'tables': tables,
-    'entity': entity,
+    'entity': node,
   };
 
   /// Whether the entities it makes are called [id]: its entity's id has no
   /// slot, so it makes just that one.
-  bool makes(String id) => entity['id'] == id;
+  bool makes(String id) => node['id'] == id;
 
-  /// One node per row it holds for, up to [maxEntities]; the first with an
+  /// One node per row it holds for, up to [maxNodes]; the first with an
   /// id is the one. `{{settings...}}` reads [settings], the pack's plain
   /// values, and each name in [params] the value its source was asked with,
   /// so a pack can have the user's prefix in its ids or labels.
@@ -78,7 +78,7 @@ class Generator {
   }) {
     final made = <String, Node>{};
     for (final row in rows) {
-      if (made.length == maxEntities) break;
+      if (made.length == maxNodes) break;
       Object? lookup(String root) => switch (root) {
         'row' => row,
         'settings' => settings,
@@ -89,7 +89,7 @@ class Generator {
           when !isTruthy(Template.parse(where).evaluate(lookup))) {
         continue;
       }
-      final json = fillSlots(entity, {
+      final json = fillSlots(node, {
         'row',
         'settings',
         'tables',
@@ -111,7 +111,7 @@ class Generator {
       other is Generator &&
       other.from == from &&
       other.where == where &&
-      mapsEqual(other.entity, entity) &&
+      mapsEqual(other.node, node) &&
       mapsEqual(other.tables, tables);
 
   @override

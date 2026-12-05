@@ -165,9 +165,9 @@ class Node {
     );
   }
 
-  /// An instance of [prefab] handed [entityId] in its [variable].
+  /// An instance of [prefab] handed [nodeId] in its [variable].
   factory Node.of(
-    String entityId, {
+    String nodeId, {
     required String id,
     required String prefab,
     required String variable,
@@ -186,7 +186,7 @@ class Node {
     overrides: overrides,
     modules: {
       variablesModule.name: variablesToJson({
-        variable: Variable(entityId, type: VarType.entity),
+        variable: Variable(nodeId, type: VarType.entity),
       }),
       if (style.isNotEmpty) styleModule.name: style,
       if (on.isNotEmpty) triggersModule.name: triggersToJson(on),
@@ -335,11 +335,11 @@ class Node {
     }
   }
 
-  /// A readable id for an instance of [entityId]: from the dotted name its
+  /// A readable id for an instance of [nodeId]: from the dotted name its
   /// id ends in (an app's package), else from its [name], else from the end
   /// of its id.
-  static String autoId(String entityId, [String? name]) {
-    final tail = entityId.split(RegExp('[:/]')).last;
+  static String autoId(String nodeId, [String? name]) {
+    final tail = nodeId.split(RegExp('[:/]')).last;
     return tail.contains('.')
         ? packageSlug(tail)
         : slugOf(name ?? '', slugOf(tail));

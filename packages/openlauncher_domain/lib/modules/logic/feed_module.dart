@@ -1,7 +1,7 @@
-import 'package:openlauncher_domain/entities/entity_action.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
+import 'package:openlauncher_domain/nodes/node_action.dart';
 
 /// Where its live values come from, laid over its variables: a `source`
 /// (an address, or a source of its pack), or one written `inline`.

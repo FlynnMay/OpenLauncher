@@ -7,8 +7,8 @@ import 'package:openlauncher_domain/sources/source.dart';
 /// An action an entity defines: the operation it runs and the arguments it
 /// binds from the entity's own values.
 @immutable
-class EntityAction {
-  const EntityAction({
+class NodeAction {
+  const NodeAction({
     required this.run,
     this.bound = const {},
     this.args = const {},
@@ -37,13 +37,13 @@ class EntityAction {
 
   /// What is done next, in order, once this has succeeded: each is an address
   /// and its `with`, filled like this one's. Not run if this fails.
-  final List<EntityAction> then;
+  final List<NodeAction> then;
 
   /// Who can tell it to run.
   final NodeAccess access;
 
-  static EntityAction? fromJson(Object? json) => switch (json) {
-    {'run': final String run} => EntityAction(
+  static NodeAction? fromJson(Object? json) => switch (json) {
+    {'run': final String run} => NodeAction(
       run: run,
       bound: jsonStringKeyed(json['with']),
       args: _choicesFrom(json['args']),
@@ -58,9 +58,9 @@ class EntityAction {
       access: NodeAccess.named(json['access'], NodeAccess.public),
       then: switch (json['then']) {
         final List<Object?> several => [
-          for (final one in several) ?EntityAction.fromJson(one),
+          for (final one in several) ?NodeAction.fromJson(one),
         ],
-        final one => [?EntityAction.fromJson(one)],
+        final one => [?NodeAction.fromJson(one)],
       },
     ),
     _ => null,
@@ -89,7 +89,7 @@ class EntityAction {
 
   @override
   bool operator ==(Object other) =>
-      other is EntityAction &&
+      other is NodeAction &&
       other.run == run &&
       other.label == label &&
       other.icon == icon &&

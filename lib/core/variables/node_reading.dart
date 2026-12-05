@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entity_data.dart';
+import 'package:openlauncher/core/nodes/node_data.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher_domain/layout/layout.dart';
@@ -48,7 +48,7 @@ class _NodeReading {
 
   Object? read(NodePath path) {
     final (start, children) = _start(path);
-    if (start == null) return _entityOrNothing(path);
+    if (start == null) return _nodeOrNothing(path);
     final node = _followed(start, children);
     if (node == null) return null;
     final module = path.module;
@@ -71,7 +71,7 @@ class _NodeReading {
     return (null, const []);
   }
 
-  Object? _entityOrNothing(NodePath path) => path.module == null
+  Object? _nodeOrNothing(NodePath path) => path.module == null
       ? _watch(nodeDataProvider(path.idOf(path.segments.length)))
       : null;
 

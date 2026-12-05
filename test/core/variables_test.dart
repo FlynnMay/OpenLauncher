@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/variables/variables.dart';
@@ -295,7 +295,7 @@ void main() {
                     builder: (context, ref, _) => switch (ref
                         .watch(nodesProvider)
                         .value
-                        ?.where((entity) => entity.id == 'system:media')
+                        ?.where((node) => node.id == 'system:media')
                         .firstOrNull) {
                       null => const SizedBox(),
                       _ => NodeView(component: item),
@@ -540,7 +540,7 @@ void main() {
                       builder: (context, ref, _) => switch (ref
                           .watch(nodesProvider)
                           .value
-                          ?.where((entity) => entity.id == 'system:media')
+                          ?.where((node) => node.id == 'system:media')
                           .firstOrNull) {
                         null => const SizedBox(),
                         _ => NodeView(component: item),

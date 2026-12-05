@@ -1,42 +1,41 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/components/components.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/pack_contents.dart';
 import 'package:openlauncher/core/sources/asked_source_id.dart';
 import 'package:openlauncher/core/sources/pack_settings_of.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 import 'package:openlauncher/server/api/api_responses.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
-import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 /// What the TV knows about its entities: pictures, feed values, actions, and
 /// what is playing.
-class EntityRoutes implements ApiRoutes {
-  EntityRoutes(this._ref);
+class NodeRoutes implements ApiRoutes {
+  NodeRoutes(this._ref);
 
   final Ref _ref;
 
   @override
   void addTo(Router router) {
     router
-      ..get('/api/icon', _entityPicture)
+      ..get('/api/icon', _nodePicture)
       ..get('/api/playing/art', _nowPlayingCover)
       ..get('/api/feed', _feedValueFetchedByTv)
       ..post('/api/act', _runAct);
   }
 
-  Future<Response> _entityPicture(Request request) async {
-    final entity = await _existingEntity(request);
-    if (entity == null) return errorResponse(404, 'Unknown entity');
-    final path = entity.data[NodePicture.icon] as String?;
+  Future<Response> _nodePicture(Request request) async {
+    final node = await _existingNode(request);
+    if (node == null) return errorResponse(404, 'Unknown entity');
+    final path = node.data[NodePicture.icon] as String?;
     // Line art may be SVG markup rather than a file.
     if (path != null &&
         path.startsWith('<') &&
-        entity.data[NodePicture.shape] == NodePicture.lineArt) {
+        node.data[NodePicture.shape] == NodePicture.lineArt) {
       return svgResponse(path);
     }
     return serveImmutableFile(request, path, 'No icon');
@@ -78,10 +77,10 @@ class EntityRoutes implements ApiRoutes {
 
   Future<SourceAt?> _feedOf(String id) async {
     final asked = AskedSourceId.parse(id);
-    return asked == null ? _entitiesFeed(id) : _askedFeed(asked);
+    return asked == null ? _nodesFeed(id) : _askedFeed(asked);
   }
 
-  Future<SourceAt?> _entitiesFeed(String id) async {
+  Future<SourceAt?> _nodesFeed(String id) async {
     final nodes = await _ref.read(nodesProvider.future);
     final node = nodes.byId(id);
     return node?.feed?.at(node.id);
@@ -120,7 +119,7 @@ class EntityRoutes implements ApiRoutes {
     }
   }
 
-  Future<Node?> _existingEntity(Request request) async {
+  Future<Node?> _existingNode(Request request) async {
     final id = request.url.queryParameters['id'];
     final nodes = await _ref.read(nodesProvider.future);
     return id == null ? null : nodes.byId(id);

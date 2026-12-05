@@ -20,7 +20,7 @@ class OperationRun {
     this.screen,
     this.held = false,
     this.component,
-    this.entityId,
+    this.nodeId,
     this.followUps = const [],
   });
 
@@ -34,7 +34,7 @@ class OperationRun {
   final String? component;
 
   /// The entity whose action this is, if it is an entity's.
-  final String? entityId;
+  final String? nodeId;
 
   /// What is run after it, once it has succeeded.
   final List<FollowUp> followUps;

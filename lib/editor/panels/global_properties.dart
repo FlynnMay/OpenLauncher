@@ -34,12 +34,9 @@ class GlobalProperties extends ConsumerWidget {
           ),
         ),
         ValuesSettings(
-          entities: config.entities,
-          onEntities: (entities) => changeSettings(
-            context,
-            ref,
-            (c) => c.copyWith(entities: entities),
-          ),
+          nodes: config.nodes,
+          onNodes: (nodes) =>
+              changeSettings(context, ref, (c) => c.copyWith(nodes: nodes)),
         ),
         const PrefabList(),
         Section('Notifications', open: false, [

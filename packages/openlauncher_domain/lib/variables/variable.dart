@@ -330,7 +330,7 @@ bool Function(Map<String, Object?> one) _valueOf(VarType type) =>
 /// entity-typed value is one of [entities], id to label. [exposable] adds
 /// the tick a prefab's own variables have.
 Field variableOptions({
-  Map<String, String> entities = const {},
+  Map<String, String> nodes = const {},
   Map<String, String> premade = const {},
   bool exposable = false,
 }) => Field(
@@ -399,7 +399,7 @@ Field variableOptions({
         // Keeps a saved one that is not there now.
         if (one['value'] case final String saved when saved.isNotEmpty)
           saved: saved,
-        ...entities,
+        ...nodes,
       },
       when: _valueOf(VarType.entity),
     ),
