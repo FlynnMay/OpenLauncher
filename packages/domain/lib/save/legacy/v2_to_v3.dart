@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:openlauncher_domain/save/migrations/save_json.dart';
+import 'package:openlauncher_domain/save/legacy/legacy_json.dart';
 
 const _addresses = {
   'launchApp': 'os://apps/launch',
@@ -22,7 +22,7 @@ const _addresses = {
   'removeItem': 'launcher://layout/remove',
 };
 
-void operationsByAddress(Json save, Device device) {
+void operationsByAddress(Json save) {
   for (final entity in objectsIn(save, 'entities')) {
     _actionsByAddress(jsonObject(entity['actions']));
   }
@@ -58,7 +58,7 @@ const _layoutAddresses = {
   'remove': 'launcher://layout/remove',
 };
 
-void feedsAsSources(Json save, Device device) {
+void feedsAsSources(Json save) {
   for (final entity in objectsIn(save, 'entities')) {
     _feedAsSource(entity);
   }
@@ -177,7 +177,7 @@ String _pathsWithSystemIds(String code) => code.replaceAllMapped(
       : root[0]!,
 );
 
-void packIds(Json save, Device device) {
+void packIds(Json save) {
   for (final key in ['names', 'iconOverrides']) {
     if (save[key] case final Json byEntity) {
       save[key] = _entityKeyed(byEntity);
@@ -265,7 +265,7 @@ const _menuOptions = {
   'spacing': 4,
 };
 
-void quickActionsAsPrefab(Json save, Device device) =>
+void quickActionsAsPrefab(Json save) =>
     layerRoots(save).forEach(_quickActionsAsPrefabIn);
 
 void _quickActionsAsPrefabIn(Json pane) {
@@ -294,7 +294,7 @@ Json _quickActionsInstance(Json menu) {
   };
 }
 
-void templatesRecorded(Json save, Device device) =>
+void templatesRecorded(Json save) =>
     layerRoots(save).forEach(_templatesRecordedIn);
 
 void _templatesRecordedIn(Json pane) {
@@ -313,7 +313,7 @@ void _templatesRecordedIn(Json pane) {
   }
 }
 
-void closeOnPressRecorded(Json save, Device device) {
+void closeOnPressRecorded(Json save) {
   layerRoots(save).forEach(_closeOnPressRecordedIn);
   prefabRoots(save).forEach(_closeOnPressRecordedIn);
 }
@@ -742,6 +742,8 @@ class _NodeConverter {
     _CellRect? at,
     _Cells? parentCells,
   }) {
+    // Already a node with modules: run again, it is left as it is.
+    if (json.containsKey('modules') && !json.containsKey('kind')) return json;
     final node = _OldNode(json);
     final modules = _Modules()
       ..moveOptions(node.options, node.optionsKind, prefabs);
@@ -863,7 +865,7 @@ class _ChildPlacement {
       };
 }
 
-void nodesAndModules(Json save, Device device) {
+void nodesAndModules(Json save) {
   final converter = _NodeConverter(_prefabKinds(save), _dockedPrefabs(save));
   for (final layer in objectsIn(layoutOf(save) ?? const {}, 'layers')) {
     if (layer['root'] case final Json root) {

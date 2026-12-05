@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/launcher_config.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
-import 'package:openlauncher_domain/save/migrations/migrations.dart';
+import 'package:openlauncher_domain/save/migration.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -40,25 +40,13 @@ final configStoreProvider = Provider<ConfigStore>(
 
 class FileConfigStore implements ConfigStore {
   FileConfigStore({
-    this.device,
     this.startingLayout,
     Future<Directory> Function()? dir,
   }) : _directory = dir ?? getApplicationSupportDirectory;
 
   final Future<Layout> Function()? startingLayout;
-  final Future<Device> Function()? device;
   final Future<Directory> Function() _directory;
   final _lastWritten = <String, String>{};
-
-  Future<Device> _device() async {
-    try {
-      return await device?.call().timeout(const Duration(seconds: 5)) ??
-          Device.unknown;
-    } on Object catch (error) {
-      debugPrint('Bringing the config up to date without the device: $error');
-      return Device.unknown;
-    }
-  }
 
   static String _fileName(String id) => '${Uri.encodeComponent(id)}.json';
 
@@ -91,10 +79,7 @@ class FileConfigStore implements ConfigStore {
       return LauncherConfig();
     }
     try {
-      final config = LauncherConfig.fromJson(
-        json,
-        device: needsDevice(json) ? await _device() : Device.unknown,
-      );
+      final config = LauncherConfig.fromJson(json);
       if (version < saveVersion) {
         await keepUnmigratedCopy();
         await save(config);

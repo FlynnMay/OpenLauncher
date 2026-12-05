@@ -1,6 +1,6 @@
-import 'package:openlauncher_domain/save/migrations/save_json.dart';
+import 'package:openlauncher_domain/save/legacy/legacy_json.dart';
 
-void inlineDocksCentred(Json save, Device device) {
+void inlineDocksCentred(Json save) {
   layerRoots(save).forEach(_inlineDocksCentredIn);
   prefabRoots(save).forEach(_inlineDocksCentredIn);
   if (save['iconOverrides'] case final Json pictures) {
@@ -31,7 +31,7 @@ Iterable<Json> _heldNodes(Json node) => switch (node['modules']) {
 
 const _visuals = {'text', 'picture', 'icon', 'meter', 'appWidget', 'preview'};
 
-void panelsWrittenOut(Json save, Device device) {
+void panelsWrittenOut(Json save) {
   for (final layer in objectsIn(layoutOf(save) ?? const {}, 'layers')) {
     if (layer['root'] case final Json root) {
       layer['root'] = _panelsWrittenOutIn(root, isRoot: true);

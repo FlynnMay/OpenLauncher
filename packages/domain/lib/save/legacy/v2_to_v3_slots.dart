@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/save/migrations/save_json.dart';
+import 'package:openlauncher_domain/save/legacy/legacy_json.dart';
 
 class _Template {
   const _Template({
@@ -125,7 +125,7 @@ int _differenceCount(Json modules, Json base) => _differences(
   base,
 ).values.fold(0, (count, changed) => count + changed.length);
 
-void templatesLinked(Json save, Device device) {
+void templatesLinked(Json save) {
   final userTemplates = <String, _Template>{};
   for (final prefab in objectsIn(save, 'prefabs')) {
     if (prefab['id'] case final String id when prefab['template'] == true) {

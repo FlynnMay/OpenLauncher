@@ -2,7 +2,7 @@
 library;
 
 export 'package:openlauncher_domain/save/app_version.dart';
-export 'package:openlauncher_domain/save/migrations/migrations.dart';
+export 'package:openlauncher_domain/save/migration.dart';
 
 export 'config_controller.dart';
 export 'config_store.dart';

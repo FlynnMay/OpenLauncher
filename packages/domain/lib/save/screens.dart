@@ -2,7 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
-import 'package:openlauncher_domain/save/migrations/migrations.dart';
+import 'package:openlauncher_domain/save/migration.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
 /// The saved layout: the screens, and the one the launcher opens on.

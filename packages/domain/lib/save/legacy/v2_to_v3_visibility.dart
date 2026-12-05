@@ -1,6 +1,6 @@
-import 'package:openlauncher_domain/save/migrations/save_json.dart';
+import 'package:openlauncher_domain/save/legacy/legacy_json.dart';
 
-void visibilityAsModule(Json save, Device device) {
+void visibilityAsModule(Json save) {
   _visibilityAsModuleIn(save['layout']);
   _visibilityAsModuleIn(save['prefabs']);
 }

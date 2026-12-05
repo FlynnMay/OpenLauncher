@@ -1,4 +1,4 @@
-import 'package:openlauncher_domain/save/migrations/save_json.dart';
+import 'package:openlauncher_domain/save/legacy/legacy_json.dart';
 
 const _newLayer = 'launcher://layers/new';
 const _raiseLayer = 'launcher://layers/raise';
@@ -122,8 +122,10 @@ Json _objectRewritten(Json object) {
   return object;
 }
 
-void overlaysForLayers(Json save, Device device) {
-  if (layoutOf(save) case final layout?) _layersAsScreens(layout);
+void overlaysForLayers(Json save) {
+  if (layoutOf(save) case final layout? when layout.containsKey('layers')) {
+    _layersAsScreens(layout);
+  }
   for (final key in const ['layout', 'prefabs', 'entities']) {
     if (save[key] != null) save[key] = _rewrittenIn(save[key]);
   }

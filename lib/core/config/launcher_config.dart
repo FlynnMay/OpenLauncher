@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
 import 'package:openlauncher_domain/save/app_version.dart';
-import 'package:openlauncher_domain/save/migrations/migrations.dart';
+import 'package:openlauncher_domain/save/migration.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 import 'package:openlauncher_domain/updates/update_options.dart';
 
@@ -191,14 +191,12 @@ class LauncherConfig {
   );
 
   /// Throws [FormatException] for a save from a newer release.
-  factory LauncherConfig.fromJson(
-    Json saved, {
-    Device device = Device.unknown,
-  }) => LauncherConfig._current(_upToDate(saved, device));
+  factory LauncherConfig.fromJson(Json saved) =>
+      LauncherConfig._current(_upToDate(saved));
 
-  static Json _upToDate(Json saved, Device device) {
+  static Json _upToDate(Json saved) {
     try {
-      return migrate(saved, device: device);
+      return migrate(saved);
     } on FormatException catch (error) {
       if (isNewer(saved)) rethrow;
       _reportUnreadableLayout(error);

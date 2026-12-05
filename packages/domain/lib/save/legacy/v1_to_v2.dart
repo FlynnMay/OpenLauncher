@@ -1,8 +1,8 @@
-import 'package:openlauncher_domain/save/migrations/save_json.dart';
+import 'package:openlauncher_domain/save/legacy/legacy_json.dart';
 
 const _goneOperations = {'forceStopApp', 'runSetup', 'setHomeButton'};
 
-void withoutAdbActions(Json save, Device device) =>
+void withoutAdbActions(Json save) =>
     _GoneActs(objectsIn(save, 'entities')).dropFrom(save);
 
 class _GoneActs {
