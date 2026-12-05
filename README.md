@@ -268,6 +268,84 @@ launchers find it from there.
 Versions are plain `X.Y.Z`. Publish releases as normal releases: one marked
 as a pre-release is not seen by the launcher.
 
+## Glossary
+
+The words the code, the packs and the editor use, one meaning each. Issue #48
+moves the code to these words; until it is done, older code may still use the
+words in the last column.
+
+### The tree
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Node | Anything in the launcher's tree; its modules decide what it shows and does. | `card-3`, `system:media` | entity, component |
+| Module | One part of a node that adds a look or a behaviour, with fields the editor shows. | text, picture, layout, overlay, triggers | |
+| Screen | A node at the top of what fills the display, which you can move between. | `home` | |
+| Overlay | A node shown over the screen while its open variable is set, floating or docked to an edge. | sidebar, quick actions | dock |
+| Prefab | A saved node tree that can be placed many times. | `system:app-card` | |
+| Instance | A placed copy of a prefab that stores only what it changes. | `card-3` | |
+| Variant | A named alternative version of a prefab. | `app-card@banner` | |
+| Override | A change you make to something you didn't author, such as an instance or a pack node. | a renamed app, a custom icon | names, icon overrides |
+| Pack | An installable bundle that is itself a node, holding nodes, prefabs, sources, generators, fields and assets. | system, material, homeassistant | |
+| Generator | Makes one child node of its pack for each row a source returns. | apps: `os://apps` rows become app nodes | |
+| Save | Everything you changed, kept by the host: a shared library plus each client's screens. | | config, launcher config |
+
+### Values
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Variable | A named value on a node, with an access level; runtime variables are never saved. | `launcher.wallpaperEvery`, `sidebar.open` | node data, setting, runtime vars |
+| Address | The path to a node or a value inside it. | `pack:node/child#module.field` | |
+| Expression | A small formula inside double braces. | `{{row.banner ? 'banner' : 'icon'}}` | |
+| Template | Text that contains expressions. | `Now: {{system:media.title}}` | |
+| Resolver | The one piece of code that turns an address into its current value. | | value provider, scope lookups, node value provider |
+| Source | Where values or rows come from: the web, the device (`os://`) or the launcher (`launcher://`). | `os://apps`, `https://…/api/states` | endpoint, feed |
+| Field | The typed description of a value, which decides the input the editor shows for it. | a colour, a location, a choice | field spec, premade field |
+
+### Doing
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Trigger | An event on a node that runs a list of steps. | press, hold, focus, blur, reveal, hide | |
+| Action | A named list of steps a node offers to others. | open, info, uninstall | |
+| Step | One thing to do: run a node's action, or call an operation. | `{"do": "open", "node": "{{self.app}}"}` | act |
+| Operation | Something the launcher itself can do, at an `os://` or `launcher://` address. | `os://apps/launch` | |
+| Edit | The only way to change the Save, with undo. | | command, edit slice |
+| Slice | The part of the tree an edit targets. | `layout:home/main` | |
+| History | The list of edits that undo and redo walk through. | | command log |
+
+### Running it
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Host | The program that keeps the Save, packs and secrets, takes every edit and tells each client. | inside the TV app, or on a PC, Pi or Docker | server, config server |
+| Client | Anything that shows or edits the launcher and connects to a host. | Lounge TV, a phone, a VIDAA page, the editor | |
+| Link | How a client reaches its host: local when the host is in the same app, network otherwise. | | TV API, TV link |
+| Protocol | The messages a link carries, such as edits, revisions, device reports and fetches. | | |
+| Pairing | The one time step that lets a client talk to a host and gives it a name. | | |
+| Device report | What a client tells its host about its device, so the editor can preview it. | installed apps, TV inputs, permissions | |
+
+### The code
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Domain | The package of plain Dart rules and data shapes, with no Flutter. | | |
+| Engine | The Flutter package every client runs: nodes, packs and areas, without knowing what device it's on or where its host is. | | |
+| Kernel | The part of the engine every area relies on: host link, node registry, resolver, actions, operations, sources and runtime variables. | | |
+| Area | One launcher feature in its own folder, registered by a single file. | overlays, apps, screens | operations manager |
+| Service | The code in an area that does what its operations declare. | | |
+| Capability | Something a device may offer, written as an interface. | Apps, Inputs, NowPlaying | launcher platform |
+| Adapter | One way to provide capabilities: Android, or fake for tests. | | |
+| App | A thin program that picks areas, adapters and a link, then starts the engine or the host. | tv, editor, host, phone, vidaa | |
+| Module view | The widget code that draws one module. | | drawer |
+| Form | The editor panel for one module, generated from its fields unless it needs custom work. | | module editor, settings |
+
+Words that are not used: entity, component, endpoint, feed, act, command,
+config, setting, pack setting, dock, drawer, media, platform, node data,
+operations manager, kind, server, remote adapter. **Layout** means only the
+module that arranges children (cells, line, free); the saved screens are part
+of the Save. **Scope** stays inside the resolver.
+
 ## Development
 
 ```bash
