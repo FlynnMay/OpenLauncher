@@ -8,8 +8,8 @@ import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/components/components.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
@@ -19,6 +19,7 @@ import 'package:openlauncher_domain/slice/slice.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
+import '../support/things.dart';
 
 class _Tv extends TvApi {
   final sent = <String>[];
@@ -39,18 +40,18 @@ class _Tv extends TvApi {
   }
 }
 
-const _entity = Entity(
+final _entity = thing(
   id: 'system:app/a',
   category: appCategory,
   label: 'Alpha',
   data: {'package': 'a'},
   actions: {
-    'open': EntityAction(
+    'open': NodeAction(
       run: 'os://apps/launch',
       bound: {'package': '{{self.package}}'},
       label: 'Open',
     ),
-    'uninstall': EntityAction(
+    'uninstall': NodeAction(
       run: 'os://apps/uninstall',
       bound: {'package': '{{self.package}}'},
       label: 'Uninstall',
@@ -59,14 +60,14 @@ const _entity = Entity(
 );
 
 TvState _state() => TvState(
-  entities: [
+  nodes: [
     _entity,
-    const Entity(
+    thing(
       id: 'system:device',
       category: 'device',
       label: 'Device',
       actions: {
-        'access': EntityAction(run: 'os://access/change', args: {'access': []}),
+        'access': NodeAction(run: 'os://access/change', args: {'access': []}),
       },
     ),
   ],
@@ -169,7 +170,7 @@ void main() {
 
       states.add(
         TvState(
-          entities: const [_entity],
+          nodes: [_entity],
           config: LauncherConfig(layout: homeLayout(['system:app/a'])),
           visuals: const [],
           nowPlaying: NowPlaying(
@@ -199,7 +200,7 @@ void main() {
       );
       addTearDown(container.dispose);
       // As the screen does: nothing is read from the TV for no one.
-      container.listen(entitiesProvider, (_, _) {});
+      container.listen(nodesProvider, (_, _) {});
       final actions = container.read(actionRunnerProvider);
 
       // The TV is sent the act as written, entity and all.
@@ -255,7 +256,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      container.listen(entitiesProvider, (_, _) {});
+      container.listen(nodesProvider, (_, _) {});
     });
 
     Future<String?> run(Act act) =>
@@ -300,7 +301,7 @@ void main() {
         tvStateProvider.overrideWith(
           (ref) => Stream.value(
             TvState(
-              entities: const [_entity],
+              nodes: [_entity],
               config: LauncherConfig(layout: homeLayout(['system:app/a'])),
               visuals: const [],
               access: const {Access.homeButton: false},

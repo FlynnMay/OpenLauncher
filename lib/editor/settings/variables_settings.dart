@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
+import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
-import 'package:openlauncher_domain/nodes/field.dart';
+import 'package:openlauncher/editor/tv/tv.dart';
+import 'package:openlauncher_domain/fields/field_spec.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
 /// A component's variables, generated from [variableOptions].
@@ -58,7 +60,8 @@ class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
+    final premade = ref.watch(premadeFieldsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,7 +72,11 @@ class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
           ),
         ListField(
           option: variableOptions(
-            entities: {for (final entity in entities) entity.id: entity.label},
+            nodes: {for (final node in nodes) node.id: node.name},
+            premade: {
+              for (final MapEntry(:key, :value) in premade.entries)
+                key: value.label.isEmpty ? key : value.label,
+            },
             exposable: widget.exposable,
           ),
           records: [
@@ -113,12 +120,27 @@ class InstanceVariables extends ConsumerWidget {
         name,
   };
 
-  Field _option(String name, Variable variable, Map<String, String> entities) {
+  Field _option(
+    String name,
+    Variable variable,
+    Map<String, String> nodes,
+    Map<String, FieldSpec> premade,
+    TvApi api,
+  ) {
     final value = variable.value;
+    final field = premade[variable.field];
+    if (variable.type == VarType.field && field != null) {
+      return field.toField(
+        name,
+        markRequired: variable.required,
+        findAt: (_, text) => api.premadeFieldOptions(variable.field!, text),
+      );
+    }
+    final label = variable.required ? '$name *' : name;
     return switch (variable.type) {
       VarType.number => Field(
         name,
-        name,
+        label,
         FieldKind.number,
         min: -1000000,
         max: 1000000,
@@ -127,19 +149,19 @@ class InstanceVariables extends ConsumerWidget {
       ),
       VarType.bool => Field(
         name,
-        name,
+        label,
         FieldKind.toggle,
         defaultValue: value == true,
       ),
       VarType.colour => Field(
         name,
-        name,
+        label,
         FieldKind.colour,
         defaultValue: value,
       ),
       VarType.entity => Field(
         name,
-        name,
+        label,
         FieldKind.choice,
         unset: 'None',
         defaultValue: value,
@@ -147,12 +169,12 @@ class InstanceVariables extends ConsumerWidget {
           // Keeps a saved one that is not there now.
           for (final saved in [value, own[name]?.value])
             if (saved is String && saved.isNotEmpty) saved: saved,
-          ...entities,
+          ...nodes,
         },
       ),
       _ => Field(
         name,
-        name,
+        label,
         FieldKind.template,
         defaultValue: value?.toString(),
       ),
@@ -163,15 +185,17 @@ class InstanceVariables extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final names = shown(declared, own);
     if (names.isEmpty) return const SizedBox.shrink();
-    final entities = {
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
-        entity.id: entity.label,
+    final nodes = {
+      for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
+        node.id: node.name,
     };
+    final premade = ref.watch(premadeFieldsProvider);
+    final api = ref.read(tvApiProvider);
     Variables without(String name) => {...own}..remove(name);
     final fields = optionFields(
       options: [
-        for (final name in names) _option(name, declared[name]!, entities),
+        for (final name in names)
+          _option(name, declared[name]!, nodes, premade, api),
       ],
       values: {for (final name in names) name: ?own[name]?.value},
       // A value put back to the prefab's is not stored.
@@ -181,11 +205,7 @@ class InstanceVariables extends ConsumerWidget {
         for (final name in names)
           if (next[name] case final value?)
             // Typed as declared, so an entity it holds is known as one.
-            name: Variable(
-              value,
-              type: declared[name]!.type,
-              access: declared[name]!.access,
-            ),
+            name: declared[name]!.withValue(value),
       }),
     );
     return Column(

@@ -3,8 +3,8 @@ import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/media/media_dirs.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/updates/updates.dart';
@@ -28,11 +28,14 @@ final List<Override> tvOverrides = [
     // A new store per state, so the config is re-read.
     (ref) => TvConfigStore(ref.watch(tvStateProvider.future)),
   ),
-  entitiesProvider.overrideWith(
-    (ref) async => (await ref.watch(tvStateProvider.future)).entities,
+  nodesProvider.overrideWith(
+    (ref) async => (await ref.watch(tvStateProvider.future)).nodes,
   ),
   packsProvider.overrideWith(
     (ref) async => (await ref.watch(tvStateProvider.future)).packs,
+  ),
+  packLoadErrorsProvider.overrideWith(
+    (ref) async => (await ref.watch(tvStateProvider.future)).packErrors,
   ),
   packReaderProvider.overrideWith((ref) => ref.watch(tvApiProvider).packFile),
   actionRunnerProvider.overrideWith(

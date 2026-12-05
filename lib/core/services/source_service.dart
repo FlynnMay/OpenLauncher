@@ -8,10 +8,10 @@ class SourceService {
 
   final Ref _ref;
 
-  /// Fetches source [name] of the pack the entity [entityId] belongs to again,
+  /// Fetches source [name] of the pack the entity [nodeId] belongs to again,
   /// now. Nothing happens for an entity of no pack or a source it lacks.
-  Future<String?> fetchAgain(String? entityId, String name) async {
-    final pack = HttpService.packOf(entityId);
+  Future<String?> fetchAgain(String? nodeId, String name) async {
+    final pack = HttpService.packOf(nodeId);
     if (pack != null) await fetchSourceAgain(_ref, pack, name);
     return null;
   }

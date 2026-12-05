@@ -3,10 +3,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 
 /// An instance of the prefab a card is, handed what [ref] names; or with
 /// a [kind], a primitive of that kind.
@@ -22,12 +22,11 @@ Node _item(
     ? cardOf(ref ?? id, id: id, w: w, h: h, x: x, y: y)
     : drawn(id, kind, w: w, h: h, x: x, y: y);
 
-Entity _entity(String name) => Entity(
+Node _entity(String name) => thing(
   id: 'system:app/$name',
   category: appCategory,
   label: name,
-  prefab: cardPrefabId,
-  placed: true,
+  inbox: true,
 );
 
 Screen _home(Node root) => Screen(id: 'home', root: root);
@@ -276,7 +275,7 @@ void main() {
       expect(Layout.fromJson(json).normalised().toJson(), json);
 
       // New entities turn up in the inbox, however deep it is.
-      final shown = layout.withEntities([
+      final shown = layout.withNodes([
         'system:app/a',
         'system:app/b',
         'system:app/c',
@@ -439,7 +438,7 @@ void main() {
   group('a new layout', () {
     test('a new home screen is one container as tall as the screen', () {
       final layout = homeLayout(['system:app/b', 'system:app/gone'])
-          .withEntities(['system:app/a', 'system:app/b'], instance: placedCard);
+          .withNodes(['system:app/a', 'system:app/b'], instance: placedCard);
       // The quick actions come after it, an instance of the System pack's.
       final [item, menu] = layout.start.root.children;
       expect(menu.prefab, 'system:quick-actions');
@@ -493,7 +492,7 @@ void main() {
     expect(Layout.fromJson(json).toJson(), json);
     expect(
       layout
-          .withEntities(['system:app/x'], instance: placedCard)
+          .withNodes(['system:app/x'], instance: placedCard)
           .start
           .root
           .spacing,
@@ -535,7 +534,7 @@ void main() {
   });
 
   group('resolveLayout', () {
-    final entities = [_entity('a'), _entity('b'), _entity('c')];
+    final nodes = [_entity('a'), _entity('b'), _entity('c')];
 
     test('matches items to entities, folders, widgets and containers', () {
       final config = LauncherConfig(
@@ -565,7 +564,7 @@ void main() {
       // As the launcher draws it, with what docks resolved.
       final view = layoutWith(
         withDockedInstances(config.layout, systemPrefabMap),
-        entities,
+        nodes,
         systemPrefabMap,
       );
       final [folder, clock, container, games] = view.start.root.children;
@@ -608,7 +607,7 @@ void main() {
       );
       final entries = layoutWith(
         config.layout,
-        entities,
+        nodes,
         systemPrefabMap,
       ).start.root.children.where((e) => e.isInstance);
       expect(entries.map((e) => e.handed.firstOrNull), [
@@ -746,10 +745,10 @@ void main() {
             Node.layout(id: 'inner', w: 5),
           ],
         );
-        final [entity, widget, inner] = container.shown;
-        expect((entity.w, entity.h), (2, 2));
-        expect(entity.variant, 'row');
-        expect(entity.overrides, {
+        final [node, widget, inner] = container.shown;
+        expect((node.w, node.h), (2, 2));
+        expect(node.variant, 'row');
+        expect(node.overrides, {
           'name': {
             'modules': {
               'visibility': {'visible': false},
@@ -803,7 +802,7 @@ void main() {
             ),
           ],
         ),
-        const [Entity(id: 'system:app/a', category: appCategory, label: 'A')],
+        [thing(id: 'system:app/a', category: appCategory, label: 'A')],
         systemPrefabMap,
       );
       expect(view.start.root.shown.first.variant, 'row');

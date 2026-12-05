@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/variables.dart';
@@ -15,8 +14,9 @@ import 'package:openlauncher/editor/tv/tv.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
+import '../support/things.dart';
 
-const _entity = Entity(
+final _entity = thing(
   id: 'system:app/a',
   category: appCategory,
   label: 'Alpha',
@@ -35,7 +35,7 @@ void main() {
       state ??
           TvState(
             packs: [systemPack],
-            entities: const [_entity],
+            nodes: [_entity],
             config: LauncherConfig(layout: homeLayout(['system:app/a'])),
             visuals: const [],
           ),
@@ -252,41 +252,21 @@ void main() {
   });
 
   testWidgets('what can be added is under headings that close', (tester) async {
-    const mine = Entity(
-      id: 'mine',
-      category: 'mine',
-      label: 'Mine',
-      prefab: cardPrefabId,
-    );
+    final mine = thing(id: 'mine', category: 'launcher', label: 'Mine');
     await pump(
       tester,
-      const Size(1600, 1400),
+      Size(1600, 1400),
       state: TvState(
         packs: [systemPack],
-        entities: const [
-          Entity(
-            id: 'system:app/a',
-            category: appCategory,
-            label: 'Alpha',
-            prefab: cardPrefabId,
-          ),
-          Entity(
-            id: 'system:app/b',
-            category: appCategory,
-            label: 'Beta',
-            prefab: cardPrefabId,
-          ),
-          Entity(
-            id: 'system:clock',
-            category: 'clock',
-            label: 'Clock',
-            prefab: 'system:clock',
-          ),
+        nodes: [
+          thing(id: 'system:app/a', category: appCategory, label: 'Alpha'),
+          thing(id: 'system:app/b', category: appCategory, label: 'Beta'),
+          thing(id: 'system:clock', category: 'clock', label: 'Clock'),
           mine,
         ],
         config: LauncherConfig(
           layout: homeLayout(['system:app/a']),
-          entities: const [mine],
+          nodes: [mine],
           prefabs: [
             Prefab(
               id: 'own',
@@ -299,7 +279,13 @@ void main() {
               name: 'Edited clock',
               root: Node.layout(
                 id: 'root',
-                vars: const {'clock': Variable(null, type: VarType.entity)},
+                vars: const {
+                  'clock': Variable(
+                    null,
+                    type: VarType.entity,
+                    accepts: ['clock'],
+                  ),
+                },
               ),
             ),
           ],

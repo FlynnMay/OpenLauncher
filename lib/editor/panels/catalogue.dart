@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/panels/object_tree.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
-import 'package:openlauncher/features/home/entity_art.dart';
+import 'package:openlauncher/features/home/node_thumbnail.dart';
 
 /// Everything that can be added: dragged onto the screen or tapped to go to
 /// the inbox. Dragging something back here removes it.
@@ -49,13 +49,12 @@ class _CatalogueState extends ConsumerState<Catalogue> {
     final visuals = ref.watch(tvStateProvider).value?.visuals ?? const [];
     final prefabs = ref.watch(prefabsProvider);
     final counts = placedCounts(config.layout);
-    // Only an entity with a prefab can be placed.
+    // Only an entity some prefab is the card of can be placed.
     final all = [
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
-        if (entity.prefab != null) entity,
+      for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
+        if (cardFor(prefabs, node.category) != null) node,
     ];
-    final own = {for (final entity in config.entities) entity.id};
+    final own = {for (final node in config.nodes) node.id};
     // A pack's ids start with its own; the user's have none.
     String? packOf(String id) => switch (id.indexOf(':')) {
       -1 => null,
@@ -119,21 +118,26 @@ class _CatalogueState extends ConsumerState<Catalogue> {
         prefab.card != null || prefab.root.edge != null
         ? dockedOffer(prefab)
         : prefabOffer(prefab);
-    _Offer? entity(Entity entity) =>
-        switch (instanceFor(entity, layout, prefabs)) {
-          final item? => _Offer(
-            Dragged(
-              item: item,
-              label: entity.label,
-              picture: EntityArt(entity: entity, padding: 4),
-            ),
-            backed: !EntityArt.isBare(entity),
-            count: counts[entity.id] ?? 0,
-          ),
-          null => null,
-        };
-    List<_Offer> entities(Iterable<Entity> which) {
-      final offers = [for (final one in which) ?entity(one)];
+    _Offer? node(Node node) => switch (instanceFor(
+      node.id,
+      node.category,
+      node.deviceName,
+      layout,
+      prefabs,
+    )) {
+      final item? => _Offer(
+        Dragged(
+          item: item,
+          label: node.name,
+          picture: NodeThumbnail(node: node, padding: 4),
+        ),
+        backed: !NodeThumbnail.isBare(node),
+        count: counts[node.id] ?? 0,
+      ),
+      null => null,
+    };
+    List<_Offer> nodes(Iterable<Node> which) {
+      final offers = [for (final one in which) ?node(one)];
       // Unplaced first.
       return [
         ...offers.where((offer) => offer.count == 0),
@@ -145,12 +149,12 @@ class _CatalogueState extends ConsumerState<Catalogue> {
     // alone in theirs together.
     _Group packGroup(String pack) {
       final made = [
-        for (final entity in all)
-          if (!own.contains(entity.id) && packOf(entity.id) == pack) entity,
+        for (final node in all)
+          if (!own.contains(node.id) && packOf(node.id) == pack) node,
       ];
       final sizes = <String, int>{};
-      for (final entity in made) {
-        sizes[entity.category] = (sizes[entity.category] ?? 0) + 1;
+      for (final node in made) {
+        sizes[node.category] = (sizes[node.category] ?? 0) + 1;
       }
       final mine = [
         for (final prefab in prefabs.values)
@@ -160,13 +164,13 @@ class _CatalogueState extends ConsumerState<Catalogue> {
         _Group('Prefabs', [for (final prefab in mine) ?offerOf(prefab)]),
         _Group(
           'Entities',
-          entities(made.where((entity) => sizes[entity.category] == 1)),
+          nodes(made.where((node) => sizes[node.category] == 1)),
         ),
         for (final MapEntry(key: category, value: size) in sizes.entries)
           if (size > 1)
             _Group(
               categories[category] ?? category,
-              entities(made.where((entity) => entity.category == category)),
+              nodes(made.where((node) => node.category == category)),
             ),
       ]);
     }
@@ -196,8 +200,8 @@ class _CatalogueState extends ConsumerState<Catalogue> {
       ]),
       for (final pack in {
         for (final prefab in prefabs.values) ?packOf(prefab.id),
-        for (final entity in all)
-          if (!own.contains(entity.id)) ?packOf(entity.id),
+        for (final node in all)
+          if (!own.contains(node.id)) ?packOf(node.id),
       })
         packGroup(pack),
       _Group('User prefabs', [
@@ -219,10 +223,8 @@ class _CatalogueState extends ConsumerState<Catalogue> {
             ),
         for (final prefab in prefabs.values)
           if (packOf(prefab.id) == null) ?offerOf(prefab),
-        ...entities(
-          all.where(
-            (entity) => own.contains(entity.id) || packOf(entity.id) == null,
-          ),
+        ...nodes(
+          all.where((node) => own.contains(node.id) || packOf(node.id) == null),
         ),
       ]),
     ];

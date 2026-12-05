@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
@@ -32,7 +32,7 @@ class Inspector extends ConsumerWidget {
         : objectName(
             one.item,
             ref.watch(configProvider).value?.layout,
-            ref.watch(entitiesProvider).value ?? const [],
+            ref.watch(nodesProvider).value ?? const [],
             prefabs: ref.watch(prefabsProvider),
           );
 

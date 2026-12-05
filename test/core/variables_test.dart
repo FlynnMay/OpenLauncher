@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/variables/variables.dart';
@@ -95,14 +95,14 @@ void main() {
 
     test('is written short where there is nothing more to say', () {
       expect(const Variable('system:app/a').toJson(), 'system:app/a');
-      expect(const Variable(3, access: VarAccess.public).toJson(), {
+      expect(const Variable(3, access: NodeAccess.public).toJson(), {
         'value': 3,
         'access': 'public',
       });
       expect(Variable.fromJson('x').value, 'x');
       expect(
         Variable.fromJson({'value': 1, 'access': 'private'}).access,
-        VarAccess.private,
+        NodeAccess.private,
       );
     });
   });
@@ -141,24 +141,25 @@ void main() {
         'box',
         textModule.name,
         vars: const {
-          'secret': Variable('s', access: VarAccess.private),
+          'secret': Variable('s', access: NodeAccess.private),
           'handed': Variable('h'),
-          'open': Variable('o', access: VarAccess.public),
+          'open': Variable('o', access: NodeAccess.public),
           'app': Variable(
             'system:app/a',
             type: VarType.entity,
-            access: VarAccess.public,
+            access: NodeAccess.public,
           ),
           // Text that happens to be an id is only text.
           'said': Variable('system:app/a'),
         },
       );
       final c = container(layout([item]));
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       final held = c.listen(componentDataProvider('box'), (_, _) {});
       addTearDown(held.close);
       final scope = scopeOf(c.read, 'box', item.vars, const {'outer': 1});
       expect(scope.own.keys, {
+        readerKey,
         'outer',
         'secret',
         'handed',
@@ -166,7 +167,14 @@ void main() {
         'app',
         'said',
       });
-      expect(scope.inner.keys, {'outer', 'handed', 'open', 'app', 'said'});
+      expect(scope.inner.keys, {
+        readerKey,
+        'outer',
+        'handed',
+        'open',
+        'app',
+        'said',
+      });
       expect(scope.public.keys, {'open', 'app'});
       // One that holds an entity stands for it; it is the variable that
       // says so, not what it happens to be set to.
@@ -198,10 +206,10 @@ void main() {
       final item = drawn(
         'lamp',
         textModule.name,
-        vars: const {'on': Variable(false, access: VarAccess.public)},
+        vars: const {'on': Variable(false, access: NodeAccess.public)},
       );
       final c = container(layout([item]));
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       final seen = <String>[];
       final held = c.listen(
         templateProvider("{{lamp.on == true ? 'lit' : 'dark'}}"),
@@ -285,9 +293,9 @@ void main() {
                   height: 80,
                   child: Consumer(
                     builder: (context, ref, _) => switch (ref
-                        .watch(entitiesProvider)
+                        .watch(nodesProvider)
                         .value
-                        ?.where((entity) => entity.id == 'system:media')
+                        ?.where((node) => node.id == 'system:media')
                         .firstOrNull) {
                       null => const SizedBox(),
                       _ => NodeView(component: item),
@@ -530,9 +538,9 @@ void main() {
                     height: 80,
                     child: Consumer(
                       builder: (context, ref, _) => switch (ref
-                          .watch(entitiesProvider)
+                          .watch(nodesProvider)
                           .value
-                          ?.where((entity) => entity.id == 'system:media')
+                          ?.where((node) => node.id == 'system:media')
                           .firstOrNull) {
                         null => const SizedBox(),
                         _ => NodeView(component: item),
@@ -577,7 +585,7 @@ void main() {
                 id: 'main',
                 name: 'Apps',
                 vars: const {
-                  'tint': Variable('red', access: VarAccess.public),
+                  'tint': Variable('red', access: NodeAccess.public),
                   'kept': Variable('x'),
                 },
                 children: [
@@ -594,7 +602,7 @@ void main() {
           ],
         ),
       );
-      await c.read(entitiesProvider.future);
+      await c.read(nodesProvider.future);
       final held = [
         for (final id in ['main', 'games'])
           c.listen(componentDataProvider(id), (_, _) {}),

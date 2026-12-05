@@ -113,7 +113,7 @@ void main() {
       (widget) => widget is DockedNode && widget.container.id == id,
     );
 
-    Node entity(String package) =>
+    Node node(String package) =>
         cardOf('system:app/$package', id: 'i-$package');
 
     testWidgets('holding OK offers quick actions instead of opening', (
@@ -205,8 +205,8 @@ void main() {
       final vars = ProviderScope.containerOf(
         tester.element(find.byType(OpenLauncherApp)),
       ).read(runtimeVarsProvider.notifier);
-      Future<void> openFor(String entity) async {
-        vars.set('pick', 'target', entity);
+      Future<void> openFor(String node) async {
+        vars.set('pick', 'target', node);
         vars.set('pick', openVar, true);
         await tester.pumpAndSettle();
       }
@@ -324,7 +324,7 @@ void main() {
                   folderOf('games', title: 'Games')
                       .withValue(dockModule.name, 'position', 'bottom')
                       .withValue(dockModule.name, 'height', 270)
-                      .holds(children: [entity('pkg.b')]),
+                      .holds(children: [node('pkg.b')]),
                 ],
               ),
             ],
@@ -399,7 +399,7 @@ void main() {
         contains(const Color(0x55FFFFFF)),
       );
 
-      final entity = tester.widget<AnimatedContainer>(
+      final node = tester.widget<AnimatedContainer>(
         find
             .ancestor(
               of: find.text('Alpha').first,
@@ -408,7 +408,7 @@ void main() {
             .first,
       );
       expect(
-        (entity.decoration! as BoxDecoration).color,
+        (node.decoration! as BoxDecoration).color,
         const Color(0xFFB71C1C),
       );
       // Still works as an entity.
@@ -483,7 +483,7 @@ void main() {
         id: id,
         columns: 2,
         style: {...style, 'padding': 16},
-        children: [entity(package)],
+        children: [node(package)],
       );
       await pumpApp(
         tester,
@@ -522,12 +522,12 @@ void main() {
       final alpha = tile('Alpha'), beta = tile('Beta');
       expect(beta.width, closeTo(alpha.width, 1e-6));
       expect(beta.height, closeTo(alpha.height, 1e-6));
-      for (final (entity, container) in [
+      for (final (node, container) in [
         (alpha, box('Alpha')),
         (beta, box('Beta')),
       ]) {
-        expect(entity.left - container.left, closeTo(16, 1e-6));
-        expect(entity.top - container.top, closeTo(16, 1e-6));
+        expect(node.left - container.left, closeTo(16, 1e-6));
+        expect(node.top - container.top, closeTo(16, 1e-6));
       }
     });
 
@@ -554,7 +554,7 @@ void main() {
                       id: 'short',
                       columns: 2,
                       style: _boxed,
-                      children: [entity('pkg.a'), entity('pkg.b')],
+                      children: [node('pkg.a'), node('pkg.b')],
                       x: 2,
                       y: 1,
                       w: 8,
@@ -616,7 +616,7 @@ void main() {
                   columns: 2,
                   style: _boxed,
                   scroll: scroll,
-                  children: [entity('pkg.a'), entity('pkg.b'), entity('pkg.c')],
+                  children: [node('pkg.a'), node('pkg.b'), node('pkg.c')],
                 ),
               ]),
             ],
@@ -681,7 +681,7 @@ void main() {
           id: 'p',
           columns: 2,
           scroll: const {'across': true},
-          children: [entity('pkg.a'), entity('pkg.b'), entity('pkg.c')],
+          children: [node('pkg.a'), node('pkg.b'), node('pkg.c')],
         );
         final shown = CellMetrics.shown(container, 400);
         // The editor has only the grid's own box, three columns wide here.
@@ -785,11 +785,7 @@ void main() {
                     id: 'p',
                     columns: 2,
                     scroll: {'across': true, ...rules, ...style},
-                    children: [
-                      entity('pkg.a'),
-                      entity('pkg.b'),
-                      entity('pkg.c'),
-                    ],
+                    children: [node('pkg.a'), node('pkg.b'), node('pkg.c')],
                   ),
                 ]),
               ],
@@ -966,7 +962,7 @@ void main() {
               home(
                 [Node.layout(id: 'main')],
                 [
-                  sidebarOf('left', 'left').holds(children: [entity('pkg.c')]),
+                  sidebarOf('left', 'left').holds(children: [node('pkg.c')]),
                 ],
               ),
             ],
@@ -1017,7 +1013,7 @@ void main() {
                       sidebarOf('left', 'left')
                           .withValue(dockModule.name, 'opening', opening)
                           .withValue(dockModule.name, 'reveal', reveal)
-                          .holds(children: [entity('pkg.c')]),
+                          .holds(children: [node('pkg.c')]),
                     ],
                   ),
                 ],
@@ -1063,7 +1059,7 @@ void main() {
                 // Padded, so what is in it sits below the bar's edge.
                 [Node.layout(id: 'main', style: _boxed)],
                 [
-                  sidebarOf('top', 'top').holds(children: [entity('pkg.c')]),
+                  sidebarOf('top', 'top').holds(children: [node('pkg.c')]),
                 ],
               ),
             ],

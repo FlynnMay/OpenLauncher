@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
@@ -27,15 +27,15 @@ String containerName(Node container) {
 String objectName(
   Node item,
   Layout? layout,
-  List<Entity> entities, {
+  List<Node> nodes, {
   Map<String, Prefab> prefabs = const {},
 }) {
   if (item.isInstance) {
     if (item.name.isNotEmpty && !item.name.contains('{{')) return item.name;
     final handed = item.handed.firstOrNull;
-    if (entities.byId(handed)?.label case final label?) return label;
+    if (nodes.byId(handed)?.name case final label?) return label;
     if (layout?.node(handed ?? '') case final node? when node.id != item.id) {
-      return objectName(node, layout, entities, prefabs: prefabs);
+      return objectName(node, layout, nodes, prefabs: prefabs);
     }
     final name = prefabs[item.prefab]?.name ?? 'Prefab';
     return switch (item.edge) {
@@ -77,7 +77,7 @@ class ObjectTree extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = ref.watch(editedLayoutProvider);
     if (layout == null) return const SizedBox.shrink();
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
     final selection = ref.watch(selectionProvider);
     final prefab = ref.watch(editedPrefabProvider);
     final prefabs = ref.watch(prefabsProvider);
@@ -94,7 +94,7 @@ class ObjectTree extends ConsumerWidget {
           // A prefab's parts go by the id that overrides name them by.
           label: prefab != null
               ? item.id
-              : objectName(item, layout, entities, prefabs: prefabs),
+              : objectName(item, layout, nodes, prefabs: prefabs),
           // An instance is marked as one, in colour, and says of what.
           leading: item.isInstance
               ? Tooltip(
@@ -110,7 +110,7 @@ class ObjectTree extends ConsumerWidget {
           trailing: prefab == null
               ? null
               : Text(
-                  '${objectName(item, real, entities, prefabs: prefabs)}'
+                  '${objectName(item, real, nodes, prefabs: prefabs)}'
                   '${item.hidden ? ' · hidden' : ''}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/overlays/overlays.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 
 /// The entity [container]'s entity-typed variables hold, [runtime] values
 /// first.
-Entity? _subject(
+Node? _subject(
   Node container,
   Map<String, Object?>? runtime,
-  Iterable<Entity> entities,
+  Iterable<Node> nodes,
 ) => container
     .handedWith(runtime ?? const {})
-    .map(entities.byId)
+    .map(nodes.byId)
     .nonNulls
     .firstOrNull;
 
 /// The entity the menu [id] was opened for.
-Entity? subjectOf(WidgetRef ref, String id) {
+Node? subjectOf(WidgetRef ref, String id) {
   final container = ref.watch(
     layoutViewProvider.select((layout) => layout.value?.container(id)),
   );
@@ -28,7 +28,7 @@ Entity? subjectOf(WidgetRef ref, String id) {
   return _subject(
     container,
     ref.watch(runtimeVarsProvider.select((all) => all[id])),
-    ref.watch(entityShapesProvider).value ?? const [],
+    ref.watch(nodeShapesProvider).value ?? const [],
   );
 }
 
@@ -59,10 +59,10 @@ class _DockHostState extends ConsumerState<DockHost> {
       if (open == (_was[id] ?? false)) continue;
       // A menu with no applicable actions is not shown.
       if (open) {
-        final entities =
-            ref.read(entityShapesProvider).value ?? const <Entity>[];
-        if (_subject(container, all[id], entities) != null &&
-            offeredFor(container, ref.read, entities).isEmpty) {
+        final nodes = ref.read(nodeShapesProvider).value ?? const <Node>[];
+        final shapes = ref.read(nodeShapesProvider).value ?? const <Node>[];
+        if (_subject(container, all[id], nodes) != null &&
+            offeredFor(container, ref.read, shapes).isEmpty) {
           Future.microtask(() => vars.set(id, openVar, false));
           continue;
         }

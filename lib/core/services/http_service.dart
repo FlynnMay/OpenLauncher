@@ -23,16 +23,16 @@ class HttpService {
   static const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
   /// The pack an entity belongs to: the part of its id before the colon.
-  static String? packOf(String? entityId) =>
-      entityId != null && entityId.contains(':')
-      ? entityId.substring(0, entityId.indexOf(':'))
+  static String? packOf(String? nodeId) =>
+      nodeId != null && nodeId.contains(':')
+      ? nodeId.substring(0, nodeId.indexOf(':'))
       : null;
 
   /// Sends [method] to [url]. A [body] map goes as JSON, text as it is. With
-  /// [auth], the profile of the pack that [entityId] belongs to signs it, if
+  /// [auth], the profile of the pack that [nodeId] belongs to signs it, if
   /// it is for the profile's host. Throws unless the answer is a 2xx.
   Future<String?> request({
-    required String? entityId,
+    required String? nodeId,
     required String method,
     required String url,
     String? auth,
@@ -45,7 +45,7 @@ class HttpService {
       ..headers.addAll({
         if (body != null && body is! String) 'content-type': 'application/json',
         ...headers,
-        ...await _signature(packOf(entityId), auth, address),
+        ...await _signature(packOf(nodeId), auth, address),
       });
     if (body != null) request.body = body is String ? body : jsonEncode(body);
     final response = await http.Response.fromStream(

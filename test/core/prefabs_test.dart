@@ -52,7 +52,7 @@ void main() {
           },
         ),
       );
-      expect(tile.entityVar, 'thing');
+      expect(tile.nodeVar, 'thing');
       final item = tile.instance('system:clock', id: 'c')!;
       expect((item.prefab, item.w), ('acme:tile', 2.0));
       expect(item.handed, ['system:clock']);

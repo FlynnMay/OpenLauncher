@@ -6,8 +6,8 @@ import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/server/api/api_responses.dart';
 import 'package:openlauncher/server/api/command_routes.dart';
 import 'package:openlauncher/server/api/config_routes.dart';
-import 'package:openlauncher/server/api/entity_routes.dart';
 import 'package:openlauncher/server/api/media_routes.dart';
+import 'package:openlauncher/server/api/node_routes.dart';
 import 'package:openlauncher/server/api/pack_routes.dart';
 import 'package:openlauncher/server/api/state_routes.dart';
 import 'package:openlauncher/server/auth.dart';
@@ -52,7 +52,7 @@ class ConfigApi {
       StateRoutes(_ref, _statePublisher),
       ConfigRoutes(_ref),
       CommandRoutes(_ref),
-      EntityRoutes(_ref),
+      NodeRoutes(_ref),
       MediaRoutes(_ref),
       PackRoutes(_ref),
     ]) {

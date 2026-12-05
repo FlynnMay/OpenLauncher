@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
@@ -14,8 +14,8 @@ import 'package:openlauncher/editor/stage/snapping.dart';
 import 'package:openlauncher/editor/stage/stage_geometry.dart';
 import 'package:openlauncher/editor/stage/tv_screen.dart';
 import 'package:openlauncher/features/home/docked_node.dart';
-import 'package:openlauncher/features/home/entity_art.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
+import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher_domain/commands/commands.dart';
 import 'package:openlauncher_domain/slice/slice.dart';
@@ -149,10 +149,10 @@ class _StageState extends ConsumerState<Stage> {
       );
     }
     final source = item.handed.firstOrNull ?? '';
-    final entity = ref.read(entitiesProvider).value?.byId(source);
+    final node = ref.read(nodesProvider).value?.byId(source);
     return boxed(
-      entity != null
-          ? handle(entity.label, EntityArt(entity: entity, padding: 4), still)
+      node != null
+          ? handle(node.name, NodeThumbnail(node: node, padding: 4), still)
           : handle(
               source.isEmpty ? 'Prefab' : source,
               NodeArt(node: source),

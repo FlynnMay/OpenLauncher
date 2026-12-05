@@ -16,7 +16,7 @@ const coreLayers = [
   'updates',
   'prefabs',
   'sources',
-  'entities',
+  'nodes',
   'variables',
   'layout',
   'screens',

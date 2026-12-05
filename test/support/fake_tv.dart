@@ -108,7 +108,7 @@ class FakeTv extends TvApi {
   }
 
   TvState _stateWith(LauncherConfig config) => TvState(
-    entities: _state.entities,
+    nodes: _state.nodes,
     config: config,
     visuals: _state.visuals,
     packs: _state.packs,

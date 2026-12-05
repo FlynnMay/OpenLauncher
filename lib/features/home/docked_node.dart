@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/home/dock_host.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
@@ -151,7 +151,7 @@ class _DockedNodeState extends ConsumerState<DockedNode>
       : offeredIn(
           _container,
           ref.watch,
-          ref.watch(entityShapesProvider).value ?? const [],
+          ref.watch(nodeShapesProvider).value ?? const [],
         );
 
   /// The container [shown] in its box. Keyed so it keeps its state as what is

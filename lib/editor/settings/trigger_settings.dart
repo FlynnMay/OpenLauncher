@@ -2,11 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
-import 'package:openlauncher_domain/nodes/nodes.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
 /// Action chains per trigger. An act is an entity and one of that entity's
@@ -57,7 +57,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
   }
 
   /// The entity id [target] stands for, where the editor can tell.
-  String? _entityOf(String? target) {
+  String? _nodeOf(String? target) {
     final name = _variable.firstMatch(target ?? '')?.group(1);
     if (name == null) return target;
     return switch (widget.scope[name]?.value) {
@@ -69,10 +69,10 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
   /// What an act can be aimed at, under headings: entity variables in scope,
   /// then every entity with an action, by pack, with the categories packs
   /// name and hold several of on their own. Saved targets are kept.
-  Map<String, Map<String, String>> _targets(List<Entity> entities) {
+  Map<String, Map<String, String>> _targets(List<Node> nodes) {
     final acting = [
-      for (final entity in entities)
-        if (entity.actions.isNotEmpty) entity,
+      for (final node in nodes)
+        if (node.actions.isNotEmpty) node,
     ];
     final named = ref.watch(categoriesProvider);
     final packs = {
@@ -80,37 +80,37 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         pack.id: pack.name,
     };
     final sizes = <String, int>{};
-    for (final entity in acting) {
-      sizes[entity.category] = (sizes[entity.category] ?? 0) + 1;
+    for (final node in acting) {
+      sizes[node.category] = (sizes[node.category] ?? 0) + 1;
     }
-    bool alone(Entity entity) =>
-        !named.containsKey(entity.category) || sizes[entity.category] == 1;
+    bool alone(Node node) =>
+        !named.containsKey(node.category) || sizes[node.category] == 1;
     final groups = <String, Map<String, String>>{
       'Variables': {
         for (final MapEntry(key: name, value: variable) in widget.scope.entries)
           if (variable.type == VarType.entity)
-            '{{$name.id}}': switch (entities.byId(_entityOf('{{$name.id}}'))) {
-              final entity? => '$name (${entity.label})',
+            '{{$name.id}}': switch (nodes.byId(_nodeOf('{{$name.id}}'))) {
+              final node? => '$name (${node.name})',
               _ => name,
             },
       },
     };
-    void add(String heading, Iterable<Entity> which) {
+    void add(String heading, Iterable<Node> which) {
       if (which.isEmpty) return;
       groups[heading] = {
         ...?groups[heading],
-        for (final entity in which) entity.id: entity.label,
+        for (final node in which) node.id: node.name,
       };
     }
 
-    for (final entity in acting) {
-      if (entity.category == userCategory) {
-        add('Custom', [entity]);
-      } else if (alone(entity)) {
-        final pack = entity.id.contains(':')
-            ? entity.id.substring(0, entity.id.indexOf(':'))
+    for (final node in acting) {
+      if (node.category == userCategory) {
+        add('Custom', [node]);
+      } else if (alone(node)) {
+        final pack = node.id.contains(':')
+            ? node.id.substring(0, node.id.indexOf(':'))
             : '';
-        add(packs[pack] ?? (pack.isEmpty ? 'Other' : pack), [entity]);
+        add(packs[pack] ?? (pack.isEmpty ? 'Other' : pack), [node]);
       }
     }
     for (final MapEntry(key: category, value: label) in named.entries) {
@@ -123,7 +123,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     groups['TV'] = {...?groups['TV'], ..._areas(Operation.device)};
     for (final trigger in widget.triggers) {
       for (final act in _acts(trigger)) {
-        final target = act.arg(entityArg);
+        final target = act.arg(nodeArg);
         if (act.isAddress ||
             target == null ||
             groups.values.any((choices) => choices.containsKey(target))) {
@@ -144,7 +144,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   /// [from] aimed at [target], an entity or an area: the same action or
   /// operation where it has one, else its first. Null if it has none.
-  Act? _aimed(String target, Act? from, List<Entity> entities) {
+  Act? _aimed(String target, Act? from, List<Node> nodes) {
     if (target.contains('://')) {
       final there = ref.read(operationsRegistryProvider).inArea(target);
       if (there.isEmpty) return null;
@@ -156,13 +156,13 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
           if (operation.args.containsKey(key)) key: value,
       });
     }
-    final offered = actionsOf(_entityOf(target), entities);
+    final offered = actionsOf(_nodeOf(target), nodes);
     if (offered.isEmpty) return null;
     final name = offered.containsKey(from?.name)
         ? from!.name
         : offered.keys.first;
     return from == null || from.isAddress
-        ? Act(name, {entityArg: target})
+        ? Act(name, {nodeArg: target})
         : retargeted(from, target, name, offered[name]);
   }
 
@@ -175,14 +175,14 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   /// An act's two dropdowns: side by side where there is room, else the
   /// action under the entity.
-  Widget _pair(Widget entity, Widget action, VoidCallback onRemoved) =>
+  Widget _pair(Widget node, Widget action, VoidCallback onRemoved) =>
       LayoutBuilder(
         builder: (context, constraints) {
           final remove = _remove('Remove action', onRemoved);
           return constraints.maxWidth >= 420
               ? Row(
                   children: [
-                    Expanded(child: entity),
+                    Expanded(child: node),
                     const SizedBox(width: 6),
                     Expanded(child: action),
                     remove,
@@ -193,7 +193,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
                   children: [
                     Row(
                       children: [
-                        Expanded(child: entity),
+                        Expanded(child: node),
                         remove,
                       ],
                     ),
@@ -234,7 +234,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
   Widget _row(
     Trigger trigger,
     int index,
-    List<Entity> entities,
+    List<Node> nodes,
     Map<String, Map<String, String>> targets,
   ) {
     final acts = _acts(trigger);
@@ -246,10 +246,10 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     final registry = ref.watch(operationsRegistryProvider);
     final target = act.isAddress
         ? Operation.areaOf(act.name)
-        : act.arg(entityArg);
+        : act.arg(nodeArg);
     final actions = act.isAddress
-        ? const <String, EntityAction>{}
-        : actionsOf(_entityOf(target), entities);
+        ? const <String, NodeAction>{}
+        : actionsOf(_nodeOf(target), nodes);
     // What the second box offers, and what the chosen one is told.
     final offered = act.isAddress
         ? {for (final one in registry.inArea(target!)) one.address: one.label}
@@ -268,7 +268,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
           groups: targets,
           hint: 'Entity',
           onChanged: (next) {
-            if (_aimed(next, act, entities) case final aimed?) put(aimed);
+            if (_aimed(next, act, nodes) case final aimed?) put(aimed);
           },
         ),
         ChoiceBox<String>(
@@ -306,10 +306,10 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
           options: argFields(args),
           values: {
             for (final MapEntry(:key, :value) in act.args.entries)
-              if (key != entityArg) key: value,
+              if (key != nodeArg) key: value,
           },
           onChanged: (told) => put(
-            Act(act.name, {if (!act.isAddress) entityArg: target, ...told}),
+            Act(act.name, {if (!act.isAddress) nodeArg: target, ...told}),
           ),
         ),
       ],
@@ -320,7 +320,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
   /// first action.
   Widget _draft(
     Trigger trigger,
-    List<Entity> entities,
+    List<Node> nodes,
     Map<String, Map<String, String>> targets,
   ) => _act([
     _pair(
@@ -329,7 +329,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         groups: targets,
         hint: 'Entity',
         onChanged: (target) {
-          final aimed = _aimed(target, null, entities);
+          final aimed = _aimed(target, null, nodes);
           if (aimed == null) return;
           setState(() => _drafts.remove(trigger));
           _change(trigger, [..._acts(trigger), aimed]);
@@ -347,7 +347,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   List<Widget> _trigger(
     Trigger trigger,
-    List<Entity> entities,
+    List<Node> nodes,
     Map<String, Map<String, String>> targets,
   ) {
     final theme = Theme.of(context);
@@ -382,8 +382,8 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
       if (acts.isEmpty && inherits)
         Text('Prefab actions disabled', style: theme.textTheme.bodySmall),
       for (final index in Iterable<int>.generate(acts.length))
-        _row(trigger, index, entities, targets),
-      if (_drafts.contains(trigger)) _draft(trigger, entities, targets),
+        _row(trigger, index, nodes, targets),
+      if (_drafts.contains(trigger)) _draft(trigger, nodes, targets),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -399,8 +399,8 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
-    final targets = _targets(entities);
+    final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
+    final targets = _targets(nodes);
     final shown = [
       for (final trigger in widget.triggers)
         if (_acts(trigger).isNotEmpty ||
@@ -417,7 +417,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
       children: [
         if (shown.isEmpty)
           Text('No triggers', style: Theme.of(context).textTheme.bodySmall),
-        for (final trigger in shown) ..._trigger(trigger, entities, targets),
+        for (final trigger in shown) ..._trigger(trigger, nodes, targets),
         if (shown.isNotEmpty && addable.isNotEmpty) const Divider(height: 16),
         if (addable.isNotEmpty)
           Align(

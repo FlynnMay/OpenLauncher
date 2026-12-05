@@ -16,7 +16,7 @@ enum Trigger {
   final String label;
 }
 
-const entityArg = 'entity';
+const nodeArg = 'entity';
 
 /// One saved action: an entity's action by name (`{"do": "open", "entity":
 /// "..."}`), or an address called directly (`{"run":

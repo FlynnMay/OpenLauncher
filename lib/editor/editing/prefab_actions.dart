@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/variables.dart';
@@ -92,13 +92,16 @@ void openPrefab(WidgetRef ref, String prefabId, {Node? from}) {
   // One already on the trail is gone back to.
   final at = trail.indexWhere((mode) => mode.id == prefabId);
   if (nested && at >= 0) return backPrefab(ref, at + 1);
-  final entities = ref.read(entitiesProvider).value ?? const <Entity>[];
+  final nodes = ref.read(nodesProvider).value ?? const <Node>[];
   final placed = ref.read(configProvider).value?.layout.all ?? const [];
   final prefabs = ref.read(prefabsProvider);
   // A card that opens instances of a prefab is shown with one of them.
   final opensOthers = prefabs.values.any((opened) => opened.card == prefabId);
   final sample =
-      entities.where((entity) => entity.prefab == prefabId).firstOrNull?.id ??
+      nodes
+          .where((node) => prefabs[prefabId]?.takes(node.category) ?? false)
+          .firstOrNull
+          ?.id ??
       (opensOthers
           ? placed
                 .where(
@@ -107,7 +110,7 @@ void openPrefab(WidgetRef ref, String prefabId, {Node? from}) {
                 )
                 .firstOrNull
                 ?.id
-          : entities.where((entity) => entity.placed).firstOrNull?.id);
+          : nodes.where((node) => node.inbox).firstOrNull?.id);
   // What [from] was handed, read through the prefab around it.
   String? held(String name) => switch (from?.vars[name]?.value) {
     final String value when !value.contains('{{') && value.isNotEmpty => value,

@@ -1,9 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:openlauncher/core/components/weather.dart';
 import 'package:openlauncher_domain/config/app_version.dart';
 import 'package:openlauncher_domain/config/migrations/migrations.dart';
-import 'package:openlauncher_domain/entities/entity.dart';
-import 'package:openlauncher_domain/entities/user_entities.dart';
 import 'package:openlauncher_domain/layout/layout.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
@@ -83,8 +80,7 @@ class LauncherConfig {
     this.wallpapers = const [],
     this.wallpaperEvery = 0,
     this.toasts = const ToastOptions(),
-    this.entities = const [],
-    this.place,
+    this.nodes = const [],
     this.prefabs = const [],
     this.updates = const UpdateOptions(),
     this.packSettings = const {},
@@ -116,8 +112,7 @@ class LauncherConfig {
   String? get wallpaper => wallpapers.firstOrNull;
 
   final ToastOptions toasts;
-  final List<Entity> entities;
-  final Place? place;
+  final List<Node> nodes;
   final List<Prefab> prefabs;
   final UpdateOptions updates;
 
@@ -130,7 +125,6 @@ class LauncherConfig {
     'toasts',
     'updates',
     'entities',
-    'place',
     'prefabs',
     'names',
     'iconSources',
@@ -177,8 +171,7 @@ class LauncherConfig {
     List<String>? wallpapers,
     int? wallpaperEvery,
     ToastOptions? toasts,
-    List<Entity>? entities,
-    Place? Function()? place,
+    List<Node>? nodes,
     List<Prefab>? prefabs,
     UpdateOptions? updates,
     Map<String, Map<String, Object?>>? packSettings,
@@ -191,8 +184,7 @@ class LauncherConfig {
     wallpapers: wallpapers ?? this.wallpapers,
     wallpaperEvery: wallpaperEvery ?? this.wallpaperEvery,
     toasts: toasts ?? this.toasts,
-    entities: entities ?? this.entities,
-    place: place == null ? this.place : place(),
+    nodes: nodes ?? this.nodes,
     prefabs: prefabs ?? this.prefabs,
     updates: updates ?? this.updates,
     packSettings: packSettings ?? this.packSettings,
@@ -232,8 +224,7 @@ class LauncherConfig {
       final Map<Object?, Object?> toasts => ToastOptions.fromJson(toasts),
       _ => const ToastOptions(),
     },
-    entities: userEntitiesFromJson(json['entities']),
-    place: placeFromJson(json['place']),
+    nodes: userNodesFromJson(json['entities']),
     prefabs: Prefab.listFromJson(json['prefabs']),
     updates: switch (json['updates']) {
       final Map<Object?, Object?> updates => UpdateOptions.fromJson(updates),
@@ -241,28 +232,6 @@ class LauncherConfig {
     },
     packSettings: _packSettings(json['packSettings']),
   );
-
-  static Place? placeFromJson(Object? json) => switch (json) {
-    {
-      'name': final String name,
-      'latitude': final num latitude,
-      'longitude': final num longitude,
-    } =>
-      (
-        name: name,
-        latitude: latitude.toDouble(),
-        longitude: longitude.toDouble(),
-      ),
-    _ => null,
-  };
-
-  static Map<String, Object?>? placeToJson(Place? place) => place == null
-      ? null
-      : {
-          'name': place.name,
-          'latitude': place.latitude,
-          'longitude': place.longitude,
-        };
 
   /// Pack id -> its saved settings; anything that is not a map of plain
   /// values is left out.
@@ -274,7 +243,8 @@ class LauncherConfig {
     };
   }
 
-  /// One pack's setting key -> value, keeping only text, numbers and ticks.
+  /// One pack's setting key -> value, keeping only plain ones: see
+  /// [_isPlain].
   static Map<String, Object?> _settingValues(Object? json) {
     if (json is! Map) return const {};
     return {
@@ -283,8 +253,21 @@ class LauncherConfig {
     };
   }
 
-  static bool _isPlain(Object? value) =>
-      value is String || value is num || value is bool;
+  /// Text, a number, a tick, or a list or map of these a few levels deep.
+  static bool _isPlain(Object? value, [int depth = 0]) => switch (value) {
+    String() || num() || bool() => true,
+    final List<Object?> list =>
+      depth < _deepest && list.every((one) => _isPlain(one, depth + 1)),
+    final Map<Object?, Object?> map =>
+      depth < _deepest &&
+          map.entries.every(
+            (entry) => entry.key is String && _isPlain(entry.value, depth + 1),
+          ),
+    _ => false,
+  };
+
+  /// How many lists and maps a setting's value may nest.
+  static const _deepest = 4;
 
   static Map<String, String> _strings(Object? json) => {
     if (json is Map)
@@ -316,8 +299,7 @@ class LauncherConfig {
     'wallpapers': wallpapers,
     'wallpaperEvery': wallpaperEvery,
     'toasts': toasts.toJson(),
-    'entities': [for (final entity in entities) entity.toJson()],
-    'place': ?placeToJson(place),
+    'entities': [for (final node in nodes) entityJsonOf(node)],
     'prefabs': [for (final prefab in prefabs) prefab.toJson()],
     'updates': updates.toJson(),
     if (packSettings.isNotEmpty) 'packSettings': packSettings,

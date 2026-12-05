@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/entities/entity_data.dart';
+import 'package:openlauncher/core/nodes/node_data.dart';
 import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher_domain/values/values.dart';
 
@@ -7,7 +7,7 @@ import 'package:openlauncher_domain/values/values.dart';
 /// variables.
 final valueProvider = Provider.autoDispose.family<Object?, String>(
   (ref, root) =>
-      ref.watch(entityDataProvider(root)) ??
+      ref.watch(nodeDataProvider(root)) ??
       ref.watch(componentDataProvider(root)),
 );
 

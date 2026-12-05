@@ -109,7 +109,7 @@ void main() {
   testWidgets("a prefab's chain shows as its own until changed", (
     tester,
   ) async {
-    const open = Act('open', {'entity': sourceEntity});
+    const open = Act('open', {'entity': sourceNode});
     await show(
       tester,
       defaults: const {
@@ -126,7 +126,7 @@ void main() {
     await choose(tester, find.text('Open'), 'App info');
     expect(on, {
       Trigger.press: [
-        const Act('info', {'entity': sourceEntity}),
+        const Act('info', {'entity': sourceNode}),
       ],
     });
     expect(find.text('From prefab'), findsNothing);

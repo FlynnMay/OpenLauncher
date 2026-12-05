@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/features/home/entity_art.dart';
+import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher/features/modules/visual_look.dart';
 
 /// A small picture of another node and what is in it.

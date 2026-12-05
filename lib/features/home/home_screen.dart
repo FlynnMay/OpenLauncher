@@ -3,8 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/access/access.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/overlays/overlays.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/services/services.dart';
@@ -38,7 +38,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = ref.watch(layoutViewProvider);
-    final entities = ref.watch(entityShapesProvider).value ?? const <Entity>[];
+    final nodes = ref.watch(nodeShapesProvider).value ?? const <Node>[];
     final overlays = ref.watch(overlaysProvider);
     final current = ref.watch(currentScreenProvider);
     final keys = ref.watch(_dockKeysProvider);
@@ -136,7 +136,7 @@ class HomeScreen extends ConsumerWidget {
                         top: _padding.top,
                         right: _padding.right,
                         child: _Header(
-                          settingsPlaced: _hasSettings(layout, entities),
+                          settingsPlaced: _hasSettings(layout, nodes),
                         ),
                       ),
                     ];
@@ -234,11 +234,11 @@ class HomeScreen extends ConsumerWidget {
   );
 
   /// Whether something placed opens the settings.
-  static bool _hasSettings(Layout layout, List<Entity> entities) {
+  static bool _hasSettings(Layout layout, List<Node> nodes) {
     final opening = {
-      for (final entity in entities)
-        if (entity.actions.values.any((action) => action.run == _settings))
-          entity.id,
+      for (final node in nodes)
+        if (node.actions.values.any((action) => action.run == _settings))
+          node.id,
     };
     return layout.items.any((item) => item.handed.any(opening.contains));
   }

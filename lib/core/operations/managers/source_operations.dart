@@ -18,7 +18,7 @@ class SourceOperationsManager extends OperationsManager {
       label: 'Fetch a source again',
       args: {'source': const []},
       requiredArgs: const {'source'},
-      run: (run) => _sources.fetchAgain(run.entityId, run.required('source')),
+      run: (run) => _sources.fetchAgain(run.nodeId, run.required('source')),
     ),
   ];
 }

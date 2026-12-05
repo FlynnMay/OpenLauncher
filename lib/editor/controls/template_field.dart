@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/variables/variables.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
 
 /// A template text field with a value picker and a live preview. Committed on
 /// Enter or blur.
@@ -93,22 +94,21 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final own = ref.watch(
-      configProvider.select((config) => config.value?.entities ?? const []),
+      configProvider.select((config) => config.value?.nodes ?? const []),
     );
     final fed = [
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
-        if (entity.feed != null && own.byId(entity.id) == null) entity,
+      for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
+        if (node.feed != null && own.byId(node.id) == null) node,
     ];
     // Watched so each value's current fields can be offered.
     final values = {
-      for (final entity in [...fed, ...own])
-        entity.label: [
-          entity.id,
+      for (final node in [...fed, ...own])
+        node.name: [
+          node.id,
           ...valuePaths(
-            entity.id,
-            ref.watch(valueProvider(entity.id)),
-          ).keys.where((path) => path != entity.id).take(_mostParts),
+            node.id,
+            ref.watch(valueProvider(node.id)),
+          ).keys.where((path) => path != node.id).take(_mostParts),
         ],
     };
     final problem = Template.parse(widget.value).problem;

@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
@@ -129,52 +129,51 @@ void main() {
     }
 
     test('makes the apps, as the launcher always has', () async {
-      final entities = await container().read(entitiesProvider.future);
-      final app = entities.byId(appId('a.b'))!;
+      final nodes = await container().read(nodesProvider.future);
+      final app = nodes.byId(appId('a.b'))!;
       expect(app.category, appCategory);
-      expect(app.label, 'AB');
-      expect(app.prefab, cardPrefabId);
-      expect(app.placed, isTrue);
+      expect(app.name, 'AB');
+      expect(app.inbox, isTrue);
       expect(app.data, {
         'package': 'a.b',
-        Entity.icon: '/a.png',
-        Entity.shape: Entity.banner,
+        NodePicture.icon: '/a.png',
+        NodePicture.shape: NodePicture.banner,
       });
       expect(app.actions.keys, ['open', 'info', 'uninstall']);
       expect(
         app.actions['open'],
-        isA<EntityAction>()
+        isA<NodeAction>()
             .having((action) => action.run, 'run', 'os://apps/launch')
             .having((action) => action.bound, 'bound', {
               'package': '{{self.package}}',
             }),
       );
-      expect(entities.byId(appId('c.d'))!.data[Entity.shape], 'icon');
+      expect(nodes.byId(appId('c.d'))!.data[NodePicture.shape], 'icon');
       expect(
-        entities.byId(appId('e.f'))!.data.containsKey(Entity.icon),
+        nodes.byId(appId('e.f'))!.data.containsKey(NodePicture.icon),
         isFalse,
       );
     });
 
     test('makes the inputs, numbered, with a picture of each kind', () async {
       final c = container();
-      final entities = await c.read(entitiesProvider.future);
-      final hdmi = entities.byId(inputId('hw2'))!;
+      final nodes = await c.read(nodesProvider.future);
+      final hdmi = nodes.byId(inputId('hw2'))!;
       expect(hdmi.category, inputCategory);
       expect(hdmi.data['input'], 'hw2');
       expect(hdmi.data['number'], '2');
-      expect(hdmi.data[Entity.shape], Entity.lineArt);
+      expect(hdmi.data[NodePicture.shape], NodePicture.lineArt);
       expect(
-        File(hdmi.data[Entity.icon]! as String).readAsStringSync(),
+        File(hdmi.data[NodePicture.icon]! as String).readAsStringSync(),
         File('packs/system/images/input-hdmi.svg').readAsStringSync(),
       );
-      final tuner = entities.byId(inputId('tuner'))!;
+      final tuner = nodes.byId(inputId('tuner'))!;
       expect(tuner.data.containsKey('number'), isFalse);
-      expect(tuner.data[Entity.icon], endsWith('input-tuner.svg'));
+      expect(tuner.data[NodePicture.icon], endsWith('input-tuner.svg'));
 
       await c
           .read(actionRunnerProvider)
-          .run(Act('open', {entityArg: inputId('hw2')}));
+          .run(Act('open', {nodeArg: inputId('hw2')}));
       expect(platform.launched, ['hw2']);
     });
 
@@ -281,11 +280,11 @@ void main() {
 
   group('a feed', () {
     test('an action\'s follow ups are an address, or a list of them', () {
-      final one = EntityAction.fromJson({
+      final one = NodeAction.fromJson({
         'run': 'launcher://sources/fetch',
         'with': {'source': 'states'},
       })!;
-      final single = EntityAction.fromJson({
+      final single = NodeAction.fromJson({
         'run': 'https://x.test/a',
         'then': {
           'run': 'launcher://sources/fetch',
@@ -293,15 +292,15 @@ void main() {
         },
       })!;
       expect(single.then, [one]);
-      final several = EntityAction.fromJson({
+      final several = NodeAction.fromJson({
         'run': 'https://x.test/a',
         'then': [one.toJson(), one.toJson()],
       })!;
       expect(several.then, hasLength(2));
       for (final action in [single, several]) {
-        expect(EntityAction.fromJson(action.toJson()), action);
+        expect(NodeAction.fromJson(action.toJson()), action);
       }
-      expect(EntityAction.fromJson({'run': 'https://x.test/a'})!.then, isEmpty);
+      expect(NodeAction.fromJson({'run': 'https://x.test/a'})!.then, isEmpty);
     });
 
     test('is only a pack\'s own when the launcher says so', () {
@@ -379,26 +378,26 @@ void main() {
           'label': '{{settings.prefix}} {{row.name}}',
         },
       })!;
-      final made = prefixed.entitiesFrom(
+      final made = prefixed.nodesFrom(
         [
           {'id': 'a', 'name': 'Lamp'},
         ],
         settings: {'prefix': 'Lounge'},
       );
-      expect((made.single.id, made.single.label), ('Lounge/a', 'Lounge Lamp'));
+      expect((made.single.id, made.single.name), ('Lounge/a', 'Lounge Lamp'));
     });
 
     test('makes an entity of each row it holds for', () {
-      final made = generator.entitiesFrom([
+      final made = generator.nodesFrom([
         {'package': 'a.b', 'label': 'AB', 'icon': '/a.png', 'banner': true},
         {'package': 'c.d', 'label': 'CD', 'banner': false},
         {'package': 'skip.me', 'label': 'Skip'},
         {'package': 'a.b', 'label': 'Again'},
       ]);
-      expect(made.map((entity) => entity.id), ['app/a.b', 'app/c.d']);
+      expect(made.map((node) => node.id), ['app/a.b', 'app/c.d']);
       final ab = made.first;
-      expect(ab.label, 'AB');
-      expect(ab.placed, isTrue);
+      expect(ab.name, 'AB');
+      expect(ab.inbox, isTrue);
       expect(ab.data, {'package': 'a.b', 'icon': '/a.png', 'shape': 'banner'});
       // No icon: none in its data.
       expect(made.last.data.containsKey('icon'), isFalse);
@@ -410,10 +409,10 @@ void main() {
     });
 
     test('makes no more than its limit', () {
-      final made = generator.entitiesFrom([
-        for (var i = 0; i < Generator.maxEntities + 5; i++) {'package': '$i'},
+      final made = generator.nodesFrom([
+        for (var i = 0; i < Generator.maxNodes + 5; i++) {'package': '$i'},
       ]);
-      expect(made, hasLength(Generator.maxEntities));
+      expect(made, hasLength(Generator.maxNodes));
     });
   });
 
@@ -463,10 +462,10 @@ void main() {
     }
 
     final system = _pack('sys', {
-      'sources/apps.json': {'url': 'os://apps', 'watch': true},
-      'sources/inputs.json': {'url': 'os://inputs'},
-      'generators/apps.json': _apps,
-      'generators/inputs.json': {
+      'apps/source.json': {'url': 'os://apps', 'watch': true},
+      'inputs/source.json': {'url': 'os://inputs'},
+      'apps/generator.json': _apps,
+      'inputs/generator.json': {
         'from': 'inputs',
         'entity': {
           'id': 'socket/{{row.id}}',
@@ -474,13 +473,13 @@ void main() {
           'data': {'kind': '{{row.kind}}', 'icon': 'pack:sys/images/lamp.svg'},
         },
       },
-      'entities/lamp.json': {
+      'lamp/entity.json': {
         'id': 'lamp',
         'label': 'Lamp',
         'data': {'icon': 'pack:sys/images/none.svg'},
       },
       'images/lamp.svg': _lamp,
-      'prefabs/tile.json': {
+      'tile/prefab.json': {
         'id': 'tile',
         'name': 'Tile',
         'root': {'id': 'tile'},
@@ -489,31 +488,28 @@ void main() {
 
     test('a built-in pack makes entities from the device', () async {
       final c = container({'sys': system});
-      final entities = await c.read(entitiesProvider.future);
+      final nodes = await c.read(nodesProvider.future);
       // Its names given its own id.
-      final app = entities.byId('sys:app/a.b')!;
+      final app = nodes.byId('sys:app/a.b')!;
       expect(app.data, {'package': 'a.b', 'icon': '/a.png', 'shape': 'banner'});
       expect(app.actions['open']!.run, 'os://apps/launch');
-      expect(entities.byId('sys:app/skip.me'), isNull);
+      expect(nodes.byId('sys:app/skip.me'), isNull);
 
       // A pack's picture is given as its file; one it does not have, not
       // at all.
-      final input = entities.byId('sys:socket/hw1')!;
+      final input = nodes.byId('sys:socket/hw1')!;
       expect(input.data['kind'], 'hdmi');
       expect(File(input.data['icon']! as String).readAsStringSync(), _lamp);
-      expect(entities.byId('sys:lamp')!.data.containsKey('icon'), isFalse);
+      expect(nodes.byId('sys:lamp')!.data.containsKey('icon'), isFalse);
 
       expect(c.read(prefabsProvider)['sys:tile']?.name, 'Tile');
     });
 
     test('a watched source is read again when the device says', () async {
       final c = container({'sys': system});
-      final held = c.listen(entitiesProvider, (_, _) {});
+      final held = c.listen(nodesProvider, (_, _) {});
       addTearDown(held.close);
-      expect(
-        (await c.read(entitiesProvider.future)).byId('sys:app/c.d'),
-        isNull,
-      );
+      expect((await c.read(nodesProvider.future)).byId('sys:app/c.d'), isNull);
 
       platform.apps = [
         ...platform.apps,
@@ -522,7 +518,7 @@ void main() {
       platform.notifyAppsChanged();
       await pumpEventQueue();
       expect(
-        (await c.read(entitiesProvider.future)).byId('sys:app/c.d'),
+        (await c.read(nodesProvider.future)).byId('sys:app/c.d'),
         isNotNull,
       );
     });
@@ -534,27 +530,123 @@ void main() {
         (await refused(
           store,
           _pack('ha', {
-            'entities/x.json': {'id': 'x', 'feed': 'nowhere'},
+            'x/entity.json': {'id': 'x', 'feed': 'nowhere'},
           }),
         )).message,
-        contains('not in sources/'),
+        contains('not a source'),
       );
       await store.install(
         Stream.value(
           _pack('ha', {
-            'sources/time.json': {'url': 'launcher://clock'},
-            'entities/lounge.json': {'id': 'lounge', 'feed': 'time'},
+            'time/source.json': {'url': 'launcher://clock'},
+            'lounge/entity.json': {'id': 'lounge', 'feed': 'time'},
           }),
         ),
       );
-      final lounge = (await c.read(entitiesProvider.future)).byId('ha:lounge')!;
+      final lounge = (await c.read(nodesProvider.future)).byId('ha:lounge')!;
       expect(lounge.feed?.at(lounge.id)?.id, 'ha:time');
-      final held = c.listen(entityDataProvider('ha:lounge'), (_, _) {});
+      final held = c.listen(nodeDataProvider('ha:lounge'), (_, _) {});
       addTearDown(held.close);
       await pumpEventQueue();
       expect(held.read(), containsPair('time', isA<String>()));
       // Sent and saved as it was written.
-      expect(lounge.toJson()['feed'], 'time');
+      expect(entityJsonOf(lounge)['feed'], 'time');
+    });
+
+    test('a pack file may be JSONC, a .json one may not', () async {
+      final c = container(const {});
+      final store = c.read(packStoreProvider);
+      await store.install(
+        Stream.value(
+          _pack('ha', {
+            'x/entity.jsonc': '{ "id": "x", // a comment\n "name": "X", }',
+          }),
+        ),
+      );
+      expect((await store.list()).any((pack) => pack.id == 'ha'), isTrue);
+      expect(
+        (await refused(
+          store,
+          _pack('hb', {
+            'x/entity.json': '{ "id": "x", // a comment\n "name": "X" }',
+          }),
+        )).message,
+        startsWith('x/entity.json:1:'),
+      );
+    });
+
+    test('a source variable is typed and read as its own name', () async {
+      final c = container(const {});
+      final store = c.read(packStoreProvider);
+      await store.install(
+        Stream.value(
+          _pack('ha', {
+            'place/entity.json': {'id': 'place'},
+            'x/field/place.json': {'extends': 'text'},
+            'x/source.json': {
+              'url': 'https://x.test/{{place}}',
+              'variables': {
+                'place': {'type': 'place', 'value': 'A', 'required': true},
+              },
+            },
+            'x/generator.json': {
+              'from': 'x',
+              'entity': {'id': 'made', 'label': '{{place}}'},
+            },
+          }),
+        ),
+      );
+      final contents = (await c.read(packContentsProvider.future))
+          .singleWhere((one) => one.pack.id == 'ha');
+      final place = contents.sources['x']!.variables['place']!;
+      expect((place.field, place.required), ('ha:place', true));
+      // An entity of the same name does not take the slot from it.
+      expect(contents.generators['x']!.node['label'], '{{place}}');
+    });
+
+    test('a source variable cannot take a name the launcher reads', () async {
+      final store = container(const {}).read(packStoreProvider);
+      expect(
+        (await refused(
+          store,
+          _pack('ha', {
+            'x/source.json': {
+              'url': 'https://x.test/a',
+              'variables': {
+                'settings': {'value': 1},
+              },
+            },
+          }),
+        )).message,
+        contains('a name the launcher reads itself'),
+      );
+    });
+
+    test('a pack\'s defs.jsonc is chunks every file in it can use', () async {
+      final c = container(const {});
+      final store = c.read(packStoreProvider);
+      await store.install(
+        Stream.value(
+          _pack('ha', {
+            'defs.jsonc': '{ "\$defs": { "light": { "name": "Lamp" } } }',
+            'x/entity.jsonc': '{ "id": "x", "\$use": "light" }',
+          }),
+        ),
+      );
+      final contents = await c.read(packContentsProvider.future);
+      final node = contents
+          .singleWhere((one) => one.pack.id == 'ha')
+          .nodes
+          .single;
+      expect(node.id, 'ha:x');
+      expect(node.deviceName, 'Lamp');
+      expect(
+        (await refused(
+          store,
+          _pack('hb', {'x/entity.json': '{ "id": "x", "\$use": "missing" }'}),
+        )).message,
+        contains('"missing" is not defined'),
+      );
     });
 
     test('a pack writes short names, given its own id as it loads', () async {
@@ -566,14 +658,14 @@ void main() {
       // What it defines is its own: no other pack's name in it.
       expect(
         await why({
-          'entities/x.json': {'id': 'other:x'},
+          'x/entity.json': {'id': 'other:x'},
         }),
-        contains('must be a name without ":"'),
+        contains('must be letters, digits, "_" and "-"'),
       );
       expect(
         await why({
-          'sources/states.json': {'url': 'os://apps'},
-          'generators/x.json': {
+          'states/source.json': {'url': 'os://apps'},
+          'x/generator.json': {
             'from': 'states',
             'entity': {'id': 'other:{{row.id}}'},
           },
@@ -582,36 +674,40 @@ void main() {
       );
       expect(
         await why({
-          'generators/x.json': {
+          'x/generator.json': {
             'from': 'states',
             'entity': {'id': '{{row.id}}'},
           },
         }),
-        contains('not in sources/'),
+        contains('not a source'),
       );
       expect(
         await why({
-          'sources/x.json': {'url': 'ftp://x'},
+          'x/source.json': {'url': 'ftp://x'},
         }),
         contains('"url"'),
       );
-      expect(await why({'entities/x.json': '{'}), contains('not JSON'));
+      expect(await why({'x/entity.json': '{'}), startsWith('x/entity.json:1:'));
 
       await store.install(
         Stream.value(
           _pack('ha', {
-            'entities/lounge.json': {
+            'lounge/entity.json': {
               'id': 'lounge',
               'label': 'Lounge',
-              'prefab': 'tile',
+              'category': 'light',
             },
-            'prefabs/tile.json': {
+            'tile/prefab.json': {
               'id': 'tile',
               'root': {
                 'id': 'tile',
                 'modules': {
                   'variables': {
-                    'source': {'value': 'lounge', 'type': 'entity'},
+                    'source': {
+                      'value': 'lounge',
+                      'type': 'entity',
+                      'accepts': ['light'],
+                    },
                   },
                   'triggers': {
                     'press': [
@@ -636,9 +732,11 @@ void main() {
           }),
         ),
       );
-      final lounge = (await c.read(entitiesProvider.future)).byId('ha:lounge')!;
-      expect((lounge.label, lounge.prefab), ('Lounge', 'ha:tile'));
-      final tile = c.read(prefabsProvider)['ha:tile']!.root;
+      final lounge = (await c.read(nodesProvider.future)).byId('ha:lounge')!;
+      expect(lounge.name, 'Lounge');
+      final prefabs = c.read(prefabsProvider);
+      expect(cardFor(prefabs, lounge.category)?.id, 'ha:tile');
+      final tile = prefabs['ha:tile']!.root;
       expect(tile.vars['source']?.value, 'ha:lounge');
       expect(tile.on[Trigger.press], [
         const Act('toggle', {'entity': 'ha:lounge'}),
@@ -655,7 +753,7 @@ void main() {
       final c = container({'sys': system});
       final store = c.read(packStoreProvider);
       final card = {
-        'prefabs/card.json': {
+        'card/prefab.json': {
           'id': 'card',
           'root': {'id': 'card', 'prefab': 'sys:tile'},
         },

@@ -57,16 +57,23 @@ class Prefab {
   Triggers get on => root.on;
 
   /// The variable an entity is handed in: the root's first that holds one.
-  String? get entityVar => vars.entries
+  String? get nodeVar => vars.entries
       .where((entry) => entry.value.type == VarType.entity)
       .firstOrNull
       ?.key;
 
-  /// An instance handed [entityId], at its size; null if it takes no
+  /// Whether it is a card for entities of [category]: its entity variable
+  /// lists it.
+  bool takes(String category) => switch (nodeVar) {
+    final name? => vars[name]?.takes(category) ?? false,
+    null => false,
+  };
+
+  /// An instance handed [nodeId], at its size; null if it takes no
   /// entity.
-  Node? instance(String entityId, {required String id}) => switch (entityVar) {
+  Node? instance(String nodeId, {required String id}) => switch (nodeVar) {
     final variable? => Node.of(
-      entityId,
+      nodeId,
       id: id,
       prefab: this.id,
       variable: variable,
@@ -287,4 +294,13 @@ Node resolved(Node instance, Map<String, Prefab> prefabs, [int depth = 0]) {
     ),
     [for (final child in root.children) part(child)],
   );
+}
+
+/// The prefab that is the card of entities of [category]: the first by id
+/// that takes it.
+Prefab? cardFor(Map<String, Prefab> prefabs, String category) {
+  for (final id in prefabs.keys.toList()..sort()) {
+    if (prefabs[id]!.takes(category)) return prefabs[id];
+  }
+  return null;
 }

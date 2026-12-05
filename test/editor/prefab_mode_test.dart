@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
+import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
@@ -13,16 +14,17 @@ import 'package:openlauncher/editor/panels/panels.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
+import 'package:openlauncher_domain/fields/field_spec.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
+import '../support/things.dart';
 
-const _alpha = Entity(
+final _alpha = thing(
   id: 'system:app/a',
   category: appCategory,
   label: 'Alpha',
-  prefab: cardPrefabId,
-  placed: true,
+  inbox: true,
 );
 
 void main() {
@@ -33,7 +35,7 @@ void main() {
     final tv = FakeTv(
       TvState(
         packs: [systemPack],
-        entities: const [_alpha],
+        nodes: [_alpha],
         config: config ?? LauncherConfig(layout: homeLayout(['system:app/a'])),
         visuals: const [
           (module: 'text', label: 'Text', w: 2, h: 1, values: {}),
@@ -433,7 +435,7 @@ void main() {
     var own = const <String, Variable>{};
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [entitiesProvider.overrideWith((ref) async => const [])],
+        overrides: [nodesProvider.overrideWith((ref) async => const [])],
         child: MaterialApp(
           home: Scaffold(
             body: StatefulBuilder(
@@ -462,5 +464,44 @@ void main() {
     await tester.tap(find.byTooltip('Revert to prefab'));
     await tester.pumpAndSettle();
     expect(own, isEmpty);
+  });
+
+  testWidgets('a card variable typed as a premade field shows that field', (
+    tester,
+  ) async {
+    var own = const <String, Variable>{};
+    final location = FieldSpec.fromJson({
+      'type': 'choice',
+      'label': 'Location',
+      'help': 'Empty uses the System setting.',
+      'from': {'url': 'https://x.test/?q={{query}}', 'label': '{{row.name}}'},
+    })!;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          nodesProvider.overrideWith((ref) async => const []),
+          premadeFieldsProvider.overrideWithValue({
+            'system:location': location,
+          }),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: InstanceVariables(
+              declared: const {
+                'place': Variable(
+                  '',
+                  type: VarType.field,
+                  field: 'system:location',
+                ),
+              },
+              own: own,
+              onChanged: (next) => own = next,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Location'), findsOneWidget);
+    expect(find.text('Empty uses the System setting.'), findsOneWidget);
   });
 }

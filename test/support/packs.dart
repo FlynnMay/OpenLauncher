@@ -10,12 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/packs/pack_layout.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
 import 'package:openlauncher_domain/editing/docked_prefabs.dart';
+import 'package:openlauncher_domain/fields/field_spec.dart';
 
 /// The launcher's own Material set as `tool/material_pack.dart` wrote it,
 /// with no font loaded.
@@ -39,6 +41,17 @@ const materialPack = Pack(
 final systemPack =
     Pack.fromJson(
       jsonDecode(File('packs/system/pack.json').readAsStringSync()),
+      library: FieldLibrary({
+        for (final file in Directory('packs/system').listSync(recursive: true))
+          if (file is File)
+            if (PackFile.of(file.path.substring('packs/system/'.length))
+                case final PackFile found when found.kind == PackKind.field)
+              for (final item in found.items(
+                file.path,
+                jsonDecode(file.readAsStringSync()),
+              ))
+                'system:${item.name}': item.json,
+      }),
     )!.copyWith(
       builtIn: true,
       files: [
@@ -76,7 +89,7 @@ const sectionId = 'system:section';
 const appCategory = 'app';
 const inputCategory = 'input';
 const launcherCategory = 'launcher';
-const sourceEntity = '{{source.id}}';
+const sourceNode = '{{source.id}}';
 String appId(String package) => 'system:app/$package';
 String inputId(String input) => 'system:input/$input';
 
@@ -89,10 +102,10 @@ Map<String, Prefab> get systemPrefabMap => {
   for (final prefab in systemPrefabs) prefab.id: prefab,
 };
 
-/// An instance of [prefab], the app card unless said, handed [entityId] in
+/// An instance of [prefab], the app card unless said, handed [nodeId] in
 /// its `source` variable, as the System pack's cards take it.
 Node cardOf(
-  String entityId, {
+  String nodeId, {
   required String id,
   String prefab = cardPrefabId,
   double w = 1,
@@ -104,7 +117,7 @@ Node cardOf(
   Style style = const {},
   Triggers on = const {},
 }) => Node.of(
-  entityId,
+  nodeId,
   id: id,
   prefab: prefab,
   variable: 'source',
@@ -143,8 +156,8 @@ Node drawn(
   },
 ).sized(w, h, x: x, y: y);
 
-/// [cardOf] as `withEntities` places an entity.
-Node? placedCard(String entityId, String id) => cardOf(entityId, id: id);
+/// [cardOf] as `withNodes` places an entity.
+Node? placedCard(String nodeId, String id) => cardOf(nodeId, id: id);
 
 /// [instance] holding [nodes] in its slot [slot].
 Node holding(Node instance, List<Node> nodes, {String slot = 'content'}) =>

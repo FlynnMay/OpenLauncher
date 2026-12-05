@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/nodes.dart';
 
 void main() {
   testWidgets("the user's entities are made in the form, actions and all", (
     tester,
   ) async {
-    var entities = <Entity>[];
+    var nodes = <Node>[];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -24,10 +26,8 @@ void main() {
             body: SingleChildScrollView(
               child: StatefulBuilder(
                 builder: (context, setState) => ValuesSettings(
-                  entities: entities,
-                  place: null,
-                  onEntities: (next) => setState(() => entities = next),
-                  onPlace: (_) {},
+                  nodes: nodes,
+                  onNodes: (next) => setState(() => nodes = next),
                 ),
               ),
             ),
@@ -54,14 +54,14 @@ void main() {
     await tester.pumpAndSettle();
     await name('Add entity', 'Plex Shortcut');
     // Its id comes from its name; until told otherwise it asks an address.
-    expect(entities.single.id, 'plex-shortcut');
-    expect(entities.single.label, 'Plex Shortcut');
-    expect(entities.single.feed?.inline, containsPair('every', 60));
+    expect(nodes.single.id, 'plex-shortcut');
+    expect(nodes.single.name, 'Plex Shortcut');
+    expect(nodes.single.feed?.inline, containsPair('every', 60));
 
     await name('Add action', 'open');
     // The first operation there is, with nothing bound: the act says it all.
-    expect(entities.single.actions, const {
-      'open': EntityAction(run: 'os://apps/launch', args: {'package': []}),
+    expect(nodes.single.actions, const {
+      'open': NodeAction(run: 'os://apps/launch', args: {'package': []}),
     });
     await tester.enterText(
       find.widgetWithText(TextField, 'package'),
@@ -69,8 +69,8 @@ void main() {
     );
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(entities.single.actions, const {
-      'open': EntityAction(
+    expect(nodes.single.actions, const {
+      'open': NodeAction(
         run: 'os://apps/launch',
         bound: {'package': 'com.plexapp'},
       ),

@@ -1,31 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/components/weather.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
-import 'package:openlauncher/editor/settings/place_search.dart';
-import 'package:openlauncher/editor/settings/user_entity_form.dart';
+import 'package:openlauncher/editor/settings/user_node_form.dart';
 import 'package:openlauncher_domain/sources/sources.dart';
 
-/// Built-in values with their current reading, the TV's place, and the user's
-/// own entities: what each reads and the actions it defines.
+/// Built-in values with their current reading, and the user's own entities: what each reads and the actions it defines.
 class ValuesSettings extends ConsumerWidget {
-  const ValuesSettings({
-    super.key,
-    required this.entities,
-    required this.place,
-    required this.onEntities,
-    required this.onPlace,
-  });
+  const ValuesSettings({super.key, required this.nodes, required this.onNodes});
 
-  final List<Entity> entities;
-  final Place? place;
-  final void Function(List<Entity> entities) onEntities;
-  final void Function(Place? place) onPlace;
+  final List<Node> nodes;
+  final void Function(List<Node> nodes) onNodes;
 
   /// Most fields listed per value.
   static const _mostParts = 12;
@@ -62,39 +51,20 @@ class ValuesSettings extends ConsumerWidget {
           'Use a value in any text field as {{name}}; it updates live.',
         ),
       ),
-      for (final entity
-          in ref.watch(entitiesProvider).value ?? const <Entity>[])
-        if (entity.feed != null && entities.byId(entity.id) == null)
-          reading(entity.id, ref.watch(valueProvider(entity.id))),
+      for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
+        if (node.feed != null && nodes.byId(node.id) == null)
+          reading(node.id, ref.watch(valueProvider(node.id))),
       const SizedBox(height: 12),
-      PlaceSearch(
-        said: switch (place) {
-          null => 'Location and weather need a location.',
-          final place => 'Location: ${place.name}',
-        },
-        onChosen: onPlace,
-      ),
-      if (place != null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => onPlace(null),
-            child: const Text('Clear location'),
-          ),
-        ),
       const Divider(height: 24),
       ListField(
-        option: userEntityOptions(operations),
-        records: [for (final entity in entities) userEntityToForm(entity)],
+        option: userNodeOptions(operations),
+        records: [for (final node in nodes) userNodeToForm(node)],
         onChanged: (told) {
-          final taken = {
-            ...reservedIds,
-            for (final entity in entities) entity.id,
-          };
-          onEntities([
+          final taken = {...reservedIds, for (final node in nodes) node.id};
+          onNodes([
             for (final one in told)
               // A new one's id is derived from its name.
-              userEntityFromForm(
+              userNodeFromForm(
                 {
                   'id': () {
                     final id = freeId(slugOf('${one['name']}', 'value'), taken);
@@ -104,15 +74,15 @@ class ValuesSettings extends ConsumerWidget {
                   ...one,
                 },
                 operations,
-                was: entities.byId('${one['id']}'),
+                was: nodes.byId('${one['id']}'),
               ),
           ]);
         },
         after: (one) {
           final id = '${one['id']}';
-          final entity = entities.byId(id)!;
-          final url = '${entity.feed?.inline?['url'] ?? ''}';
-          final asked = entity.feed?.inline != null;
+          final node = nodes.byId(id)!;
+          final url = '${node.feed?.inline?['url'] ?? ''}';
+          final asked = node.feed?.inline != null;
           final address = HttpFeed.addressOf(url);
           return [
             if (asked && url.isNotEmpty && address == null)

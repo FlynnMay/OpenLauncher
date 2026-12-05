@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/entities/entities.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
@@ -27,7 +27,7 @@ class PrefabBar extends ConsumerWidget {
     final mode = trail.lastOrNull;
     final shown = prefab.variantNamed(mode?.variant);
     final byDefault = shown == prefab.defaultVariant;
-    final entities = ref.watch(entitiesProvider).value ?? const <Entity>[];
+    final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
     final docked = ref.watch(configProvider).value?.layout.docked ?? const [];
     final pack = ref.watch(shippedByProvider(prefab.id));
     final modified =
@@ -139,7 +139,7 @@ class PrefabBar extends ConsumerWidget {
                     hint: 'Nothing',
                     groups: {
                       'Entities': {
-                        for (final entity in entities) entity.id: entity.label,
+                        for (final node in nodes) node.id: node.name,
                       },
                       'Docked': {
                         for (final container in docked)

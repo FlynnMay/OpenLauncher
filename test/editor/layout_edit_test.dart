@@ -9,7 +9,7 @@ import 'package:openlauncher_domain/slice/slice.dart';
 
 import '../support/packs.dart';
 
-Node entity(String id, {double w = 1, double h = 1, double? x, double? y}) =>
+Node node(String id, {double w = 1, double h = 1, double? x, double? y}) =>
     cardOf('system:app/$id', id: id, w: w, h: h, x: x, y: y);
 
 /// The Dock fields [container] is offered.
@@ -56,11 +56,7 @@ void main() {
   group('settle', () {
     test('the fixed item gets its cell and what was there moves aside', () {
       final settled = settle(
-        [
-          entity('a', x: 0, y: 0),
-          entity('b', x: 1, y: 0),
-          entity('new', x: 0, y: 0),
-        ],
+        [node('a', x: 0, y: 0), node('b', x: 1, y: 0), node('new', x: 0, y: 0)],
         3,
         fixed: 'new',
       );
@@ -71,13 +67,13 @@ void main() {
     });
 
     test('an item with no wish takes the first free cell', () {
-      final settled = settle([entity('a', x: 0, y: 0), entity('b')], 2);
+      final settled = settle([node('a', x: 0, y: 0), node('b')], 2);
       expect((settled[1].x, settled[1].y), (1, 0));
     });
 
     test('nothing is wider than the container or left overlapping', () {
       final settled = settle(
-        [entity('a', w: 5, x: 3, y: 0), entity('b', w: 2, h: 2, x: 0, y: 0)],
+        [node('a', w: 5, x: 3, y: 0), node('b', w: 2, h: 2, x: 0, y: 0)],
         3,
         fixed: 'a',
       );
@@ -88,17 +84,17 @@ void main() {
 
   group('dropItem', () {
     final flow = home(
-      Node.layout(id: 'p', children: [entity('a'), entity('b'), entity('c')]),
+      Node.layout(id: 'p', children: [node('a'), node('b'), node('c')]),
     );
 
     test(
       'goes in front of an item of a container that flows, or to its end',
       () {
         expect(
-          ids(dropItem(flow, entity('n'), const Drop('p', before: 'b')), 'p'),
+          ids(dropItem(flow, node('n'), const Drop('p', before: 'b')), 'p'),
           ['a', 'n', 'b', 'c'],
         );
-        expect(ids(dropItem(flow, entity('n'), const Drop('p')), 'p'), [
+        expect(ids(dropItem(flow, node('n'), const Drop('p')), 'p'), [
           'a',
           'b',
           'c',
@@ -108,7 +104,7 @@ void main() {
     );
 
     test('moves an item that is already there instead of adding it', () {
-      final moved = dropItem(flow, entity('c'), const Drop('p', before: 'a'));
+      final moved = dropItem(flow, node('c'), const Drop('p', before: 'a'));
       expect(ids(moved, 'p'), ['c', 'a', 'b']);
     });
 
@@ -118,10 +114,10 @@ void main() {
           id: 'p',
           mode: LayoutMode.grid,
           columns: 4,
-          children: [entity('a', x: 1, y: 0)],
+          children: [node('a', x: 1, y: 0)],
         ),
       );
-      final dropped = dropItem(grid, entity('n'), const Drop('p', x: 1, y: 0));
+      final dropped = dropItem(grid, node('n'), const Drop('p', x: 1, y: 0));
       expect(at(dropped, 'n'), (1, 0));
       expect(at(dropped, 'a'), isNot((1, 0)));
       // And survives the TV's own repairs unchanged.
@@ -130,12 +126,12 @@ void main() {
 
     test('lands where asked without a layout, pinned where it is put', () {
       final free = home(
-        Node.layout(id: 'p', mode: LayoutMode.free, children: [entity('a')]),
+        Node.layout(id: 'p', mode: LayoutMode.free, children: [node('a')]),
       );
       const rect = Rect.fromLTWH(100, 40, 200, 90);
       final dropped = dropItem(
         free,
-        entity('n'),
+        node('n'),
         Drop('p', rect: rect.box, size: const Size(800, 400).extent),
       );
       final n = findItems(dropped, {'n'}).single.item;
@@ -154,7 +150,7 @@ void main() {
                     Node.layout(
                       id: 'p',
                       mode: LayoutMode.free,
-                      children: [entity('s').copyWith(transform: stretched)],
+                      children: [node('s').copyWith(transform: stretched)],
                     ),
                   ),
                 ),
@@ -171,12 +167,12 @@ void main() {
         Node.layout(
           id: 'p',
           children: [
-            entity('a'),
+            node('a'),
             Node.layout(id: 'inner', w: 3, h: 2),
           ],
         ),
       );
-      final moved = dropItem(nested, entity('a'), const Drop('inner'));
+      final moved = dropItem(nested, node('a'), const Drop('inner'));
       expect(ids(moved, 'p'), ['inner']);
       expect(ids(moved, 'inner'), ['a']);
     });
@@ -186,7 +182,7 @@ void main() {
         Node.layout(id: 'p'),
         removed: {'system:app/n', 'system:app/z'},
       );
-      expect(dropItem(layout, entity('n'), const Drop('p')).removed, {
+      expect(dropItem(layout, node('n'), const Drop('p')).removed, {
         'system:app/z',
       });
     });
@@ -218,7 +214,7 @@ void main() {
 
     test('only containers are ever refused', () {
       final layout = home(nest(Node.maxDepth, 'p'));
-      expect(refusal(layout, entity('a'), 'p+++'), isNull);
+      expect(refusal(layout, node('a'), 'p+++'), isNull);
     });
 
     test(
@@ -260,9 +256,9 @@ void main() {
           mode: LayoutMode.grid,
           columns: 2,
           children: [
-            entity('a', x: 0, y: 0),
-            sidebarOf('left', 'left').holds(children: [entity('b')]),
-            entity('c', x: 0, y: 0),
+            node('a', x: 0, y: 0),
+            sidebarOf('left', 'left').holds(children: [node('b')]),
+            node('c', x: 0, y: 0),
           ],
         ),
       );
@@ -282,7 +278,7 @@ void main() {
         Node.layout(
           id: 'p',
           children: [
-            entity('a'),
+            node('a'),
             cardOf('system:app/a', id: 'again'),
           ],
         ),
@@ -298,8 +294,8 @@ void main() {
         Node.layout(
           id: 'p',
           children: [
-            entity('a'),
-            Node.layout(id: 'inner', children: [entity('b'), entity('c')]),
+            node('a'),
+            Node.layout(id: 'inner', children: [node('b'), node('c')]),
           ],
         ),
       );
@@ -316,11 +312,11 @@ void main() {
         mode: LayoutMode.grid,
         columns: 4,
         children: [
-          entity('a', x: 0, y: 0),
-          entity('b', x: 1, y: 0),
+          node('a', x: 0, y: 0),
+          node('b', x: 1, y: 0),
           Node.layout(
             id: 'inner',
-            children: [entity('c'), entity('d', w: 2)],
+            children: [node('c'), node('d', w: 2)],
             w: 4,
             h: 2,
             x: 0,
@@ -444,11 +440,11 @@ void main() {
       Node.layout(
         id: 'p',
         children: [
-          entity('a'),
+          node('a'),
           cardOf('f', id: 'opens', prefab: folderPrefabId),
           folderOf('f').holds(
             children: [
-              entity('b'),
+              node('b'),
               cardOf('system:app/a', id: 'a2'),
             ],
           ),
@@ -468,7 +464,7 @@ void main() {
       Node.layout(
         id: 'p',
         children: [
-          entity('a'),
+          node('a'),
           cardOf('system:app/a', id: 'again'),
           drawn('w', textModule.name),
         ],
@@ -519,7 +515,7 @@ void main() {
         (made.isInstance, made.children.single.id),
         (true, 'games#content'),
       );
-      final drawn = resolved(holding(made, [entity('a')]), prefabs);
+      final drawn = resolved(holding(made, [node('a')]), prefabs);
       expect((drawn.name, drawn.dock), ('Folder', 'center'));
       expect(drawn.closeOnPress, isTrue);
       expect(drawn.style, folder.root.style);
@@ -575,7 +571,7 @@ void main() {
         (root) => root.copyWith(children: [...root.children, folder]),
       );
       expect(freeEdges(withFolder(folder)), ['right', 'top', 'bottom']);
-      expect(freeEdges(withFolder(holding(folder, [entity('a')]))), [
+      expect(freeEdges(withFolder(holding(folder, [node('a')]))), [
         'top',
         'bottom',
       ]);
@@ -624,13 +620,13 @@ void main() {
         mode: LayoutMode.grid,
         columns: 3,
         scroll: const {'across': true},
-        children: [entity('a', x: 0, y: 0), entity('b', w: 2, x: 6, y: 0)],
+        children: [node('a', x: 0, y: 0), node('b', w: 2, x: 6, y: 0)],
       );
       // Past its own columns while it scrolls, whatever their number.
       expect(withRule(container, 'layout', 'columns', 2).children.last.x, 6);
       final dropped = dropItem(
         home(container),
-        entity('c'),
+        node('c'),
         const Drop('p', x: 9, y: 0),
       );
       expect(findContainer(dropped, 'p')!.container.children.last.x, 9);
