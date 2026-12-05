@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/node.schema.json",
+  "id": "media",
+  "name": "Media Player",
+  "category": "media",
+  "modules": {
+    "source": { "from": "os://media" },
+    "actions": {
+      "playPause": {
+        "do": "os://media/command",
+        "with": { "command": "playPause" },
+        "label": "Play or pause",
+        "icon": "material:pause_circle"
+      },
+      "next": {
+        "do": "os://media/command",
+        "with": { "command": "next" },
+        "label": "Next",
+        "icon": "material:skip_next"
+      },
+      "previous": {
+        "do": "os://media/command",
+        "with": { "command": "previous" },
+        "label": "Previous",
+        "icon": "material:skip_previous"
+      }
+    }
+  }
+}

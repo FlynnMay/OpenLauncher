@@ -5,11 +5,11 @@ import 'package:openlauncher_domain/json/shallow_equality.dart';
 import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
-/// Turns a source's rows into entities, from a pack's
-/// `generators/<name>.json`: `{from, where, tables, entity}`. `entity` is
-/// Entity JSON whose `{{row...}}` slots are filled from each row; other slots
-/// (`self`, args) are left for when an action runs. `tables` are lookups the
-/// slots read as `{{get(tables.sky, row.code)}}`.
+/// Turns a source's rows into nodes, from a pack's `generator.json`:
+/// `{from, where, tables, node}`. `node` is node JSON whose `{{row...}}` slots
+/// are filled from each row; other slots (`self`, args) are left for when an
+/// action runs. `tables` are lookups the slots read as
+/// `{{get(tables.sky, row.code)}}`.
 @immutable
 class Generator {
   const Generator({
@@ -33,7 +33,7 @@ class Generator {
   final Map<String, Object?> tables;
 
   static Generator? fromJson(Object? json) => switch (json) {
-    {'from': final String from, 'entity': final Map<Object?, Object?> node}
+    {'from': final String from, 'node': final Map<Object?, Object?> node}
         when from.isNotEmpty =>
       Generator(
         from: from,
@@ -60,11 +60,11 @@ class Generator {
     'from': from,
     'where': ?where,
     if (tables.isNotEmpty) 'tables': tables,
-    'entity': node,
+    'node': node,
   };
 
-  /// Whether the entities it makes are called [id]: its entity's id has no
-  /// slot, so it makes just that one.
+  /// Whether the nodes it makes are called [id]: its node's id has no slot,
+  /// so it makes just that one.
   bool makes(String id) => node['id'] == id;
 
   /// One node per row it holds for, up to [maxNodes]; the first with an
@@ -76,9 +76,9 @@ class Generator {
     Map<String, Object?> settings = const {},
     Map<String, Object?> params = const {},
   }) {
-    final made = <String, Node>{};
+    final byId = <String, Node>{};
     for (final row in rows) {
-      if (made.length == maxNodes) break;
+      if (byId.length == maxNodes) break;
       Object? lookup(String root) => switch (root) {
         'row' => row,
         'settings' => settings,
@@ -95,15 +95,10 @@ class Generator {
         'tables',
         ...params.keys,
       }, lookup) as Map<String, Object?>;
-      // A value with nothing to say is left out.
-      if (json['data'] case final Map<String, Object?> data) {
-        data.removeWhere((_, value) => value == null);
-      }
-      if (nodeFromEntityJson(json) case final node?) {
-        made.putIfAbsent(node.id, () => node);
-      }
+      final made = Node.fromJson(_withoutEmptyVariables(json));
+      if (made.id.isNotEmpty) byId.putIfAbsent(made.id, made.withDeviceName);
     }
-    return [...made.values];
+    return [...byId.values];
   }
 
   @override
@@ -116,4 +111,21 @@ class Generator {
 
   @override
   int get hashCode => Object.hash(from, where);
+}
+
+// ---------------------------------------------------------------------------
+// Private
+// ---------------------------------------------------------------------------
+
+/// [json] without the variables whose value came out empty.
+Map<String, Object?> _withoutEmptyVariables(Map<String, Object?> json) {
+  if (json['modules'] case {
+    'variables': final Map<String, Object?> variables,
+  }) {
+    variables.removeWhere(
+      (_, variable) =>
+          variable == null || variable is Map && variable['value'] == null,
+    );
+  }
+  return json;
 }

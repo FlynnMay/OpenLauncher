@@ -146,17 +146,17 @@ void main() {
     });
 
     test('may name its schema', () {
-      final node = {r'$schema': schemaUrlOf(PackType.entity), 'id': 'clock'};
-      expect(problemsOf('entity.schema.json', node), isEmpty);
-      expect(jsonEncode(node), contains('entity.schema.json'));
+      final node = {r'$schema': schemaUrlOf(PackType.node), 'id': 'clock'};
+      expect(problemsOf('node.schema.json', node), isEmpty);
+      expect(jsonEncode(node), contains('node.schema.json'));
     });
 
     test('may hold several by name', () {
       final nodes = {
         'clock': {'id': 'clock'},
-        'date': {'id': 'date', 'label': 'Date'},
+        'date': {'id': 'date', 'name': 'Date'},
       };
-      expect(problemsOf('entity.schema.json', nodes), isEmpty);
+      expect(problemsOf('node.schema.json', nodes), isEmpty);
     });
   });
 }

@@ -1,6 +1,6 @@
 /// What a pack's JSON file holds.
 enum PackType {
-  entity({'id'}),
+  node({'id'}),
   field({'extends', 'type', 'label'}),
   source({'url'}),
   generator({'from'}),

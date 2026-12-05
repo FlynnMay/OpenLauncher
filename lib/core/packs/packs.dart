@@ -1,4 +1,4 @@
-/// Packs: installable content: fonts, icon sets, pictures, entities and
+/// Packs: installable content: fonts, icon sets, pictures, nodes and
 /// prefabs.
 library;
 

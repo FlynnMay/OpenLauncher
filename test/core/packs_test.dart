@@ -216,14 +216,14 @@ void main() {
           zipOf({
             'pack.jsonc':
                 '{ // the lamp pack\n  "id": "lamp", "name": "Lamp",\n}',
-            'lamp/entity.jsonc': '{ "id": "lamp" /* the one */ }',
+            'lamp/node.jsonc': '{ "id": "lamp" /* the one */ }',
             'none/source.json': jsonEncode({'url': 'http://x.test'}),
           }),
         ),
       );
       final pack = (await store.list()).single;
       expect(pack.name, 'Lamp');
-      expect(pack.files, ['lamp/entity.jsonc', 'none/source.json']);
+      expect(pack.files, ['lamp/node.jsonc', 'none/source.json']);
     });
 
     test(
@@ -247,14 +247,14 @@ void main() {
           Stream.value(
             zipOf({
               'pack.json': jsonEncode({'id': 'x'}),
-              'a/entity.json': '{}',
-              'a/entity.jsonc': '{}',
+              'a/node.json': '{}',
+              'a/node.jsonc': '{}',
             }),
           ),
         ),
       );
       expect(why.status, 400);
-      expect(why.message, contains('both a/entity.json and a/entity.jsonc'));
+      expect(why.message, contains('both a/node.json and a/node.jsonc'));
     });
 
     test('turns down what is not a pack', () async {

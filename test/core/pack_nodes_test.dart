@@ -10,9 +10,9 @@ void main() {
   final rows = StateProvider<List<Object?>>((ref) => const []);
   final generator = Generator.fromJson({
     'from': 'states',
-    'entity': {
+    'node': {
       'id': 'hub:light/{{row.id}}',
-      'label': '{{settings.prefix}}{{row.name}}',
+      'name': '{{settings.prefix}}{{row.name}}',
     },
   })!;
 

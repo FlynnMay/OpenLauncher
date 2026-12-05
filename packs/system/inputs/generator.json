@@ -1,23 +1,31 @@
 {
   "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/generator.schema.json",
   "from": "inputs",
-  "entity": {
+  "node": {
     "id": "input/{{row.id}}",
+    "name": "{{row.label}}",
     "category": "input",
-    "label": "{{row.label}}",
-    "placed": true,
-    "data": {
-      "input": "{{row.id}}",
-      "icon": "pack:system/images/input-{{row.type}}.svg",
-      "shape": "line",
-      "number": "{{row.label | match:(\\d+)\\s*$}}"
-    },
-    "actions": {
-      "open": {
-        "do": "os://inputs/switch",
-        "with": { "input": "{{self.input}}" },
-        "label": "Open",
-        "icon": "material:play_arrow"
+    "inbox": true,
+    "modules": {
+      "variables": {
+        "input": { "value": "{{row.id}}", "access": "public" },
+        "icon": {
+          "value": "pack:system/images/input-{{row.type}}.svg",
+          "access": "public"
+        },
+        "shape": { "value": "line", "access": "public" },
+        "number": {
+          "value": "{{row.label | match:(\\d+)\\s*$}}",
+          "access": "public"
+        }
+      },
+      "actions": {
+        "open": {
+          "do": "os://inputs/switch",
+          "with": { "input": "{{self.input}}" },
+          "label": "Open",
+          "icon": "material:play_arrow"
+        }
       }
     }
   }

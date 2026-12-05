@@ -57,7 +57,7 @@
     },
     "categories": {
       "type": "object",
-      "description": "What entity categories are called.",
+      "description": "What node categories are called.",
       "additionalProperties": {
         "type": "string"
       }

@@ -75,6 +75,11 @@ class PackFile {
   static bool isPackDefs(String path) =>
       path == 'defs.json' || path == 'defs.jsonc';
 
+  /// Whether [path] is an entity file, which is a node file now.
+  static bool isEntity(String path) =>
+      _flat.firstMatch(path)?[2] == 'entity' ||
+      _inFolder.firstMatch(path)?[2] == 'entity';
+
   /// Whether [path] is in a folder of the old layout.
   static bool isOld(String path) =>
       oldFolders.contains(path.split('/').first) && path.contains('/');

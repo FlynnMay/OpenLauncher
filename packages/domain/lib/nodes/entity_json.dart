@@ -50,6 +50,10 @@ extension NodeData on Node {
       key: Variable(value, access: NodeAccess.public),
   });
 
+  /// With its own name as the device's name, unless it has one.
+  Node withDeviceName() =>
+      vars.containsKey(deviceNameKey) ? this : withData({deviceNameKey: name});
+
   /// With [label] as its name.
   Node withLabel(String label) => copyWith(name: label);
 

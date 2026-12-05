@@ -22,7 +22,7 @@ void main() {
       'is not one of the folders with another purpose or an unknown type',
       () {
         expect(PackFile.of('images/prefab.json'), isNull);
-        expect(PackFile.of('icons/entity.json'), isNull);
+        expect(PackFile.of('icons/node.json'), isNull);
         expect(PackFile.of('entities/lamp.json'), isNull);
         expect(PackFile.of('weather/notes.json'), isNull);
         expect(PackFile.of('source.json'), isNull);
@@ -55,13 +55,17 @@ void main() {
         files({
           'lamp/source.json': '{"url": "os://lamps"}',
           'lamp/generator.json':
-              '{"from": "lamp", "entity": {"id": "l/{{row.id}}"}}',
-          'lamp/entity.json': '{"id": "lamp"}',
+              '{"from": "lamp", "node": {"id": "l/{{row.id}}"}}',
+          'lamp/node.json': '{"id": "lamp"}',
         }),
       );
       expect(contents.sources.keys, ['lamp']);
       expect(contents.generators.keys, ['lamp']);
       expect(contents.nodes.single.id, 'p:lamp');
+      // The pack is a node, holding the nodes it defines.
+      final node = contents.node;
+      expect((node.id, node.name, node.category), ('p', pack.name, 'pack'));
+      expect(node.children.single.id, 'p:lamp');
     });
 
     test('gives a card variable typed as a premade field its pack', () {
@@ -104,7 +108,7 @@ void main() {
       final contents = PackContents.parse(
         pack,
         files({
-          'lamp/entity.json': '{"id": "lamp"}',
+          'lamp/node.json': '{"id": "lamp"}',
           'lamp/prefab.json':
               '{"id": "card", "root": {"id": "root", "modules": {"variables": '
               '{"look": {"value": "{{lamp/icon#style.padding}}"}, '
@@ -118,11 +122,27 @@ void main() {
       expect(vars['half']!.value, '{{p:lamp / 2}}');
     });
 
+    test('a variable a tree declares is not the node of that name', () {
+      final contents = PackContents.parse(
+        pack,
+        files({
+          'lamp/node.json': '{"id": "lamp"}',
+          'lamp/prefab.json':
+              '{"id": "card", "root": {"id": "root", "modules": {"variables": '
+              '{"lamp": {"value": "lamp", "type": "entity"}, '
+              '"state": {"value": "{{lamp.state}}"}}}}}',
+        }),
+      );
+      final vars = contents.prefabs.single.vars;
+      expect(vars['lamp']!.value, 'p:lamp');
+      expect(vars['state']!.value, '{{lamp.state}}');
+    });
+
     test('refuses an id that is not a plain name, and a reserved variable', () {
       expect(
         () => PackContents.parse(
           pack,
-          files({'lamp/entity.json': '{"id": "light.kitchen"}'}),
+          files({'lamp/node.json': '{"id": "light.kitchen"}'}),
         ),
         throwsA(isA<FormatException>()),
       );
@@ -143,15 +163,15 @@ void main() {
       final contents = PackContents.parse(
         pack,
         files({
-          'defs.json': '{"\$defs": {"whole": {"label": "Pack"}, "local": {"label": "Pack"}}}',
-          'lamp/defs.json': '{"\$defs": {"local": {"label": "Feature"}}}',
-          'lamp/entity/a.json': '{"id": "a", "\$use": "local"}',
-          'lamp/entity/b.json': '{"id": "b", "\$use": "whole"}',
-          'other/entity.json': '{"id": "c", "\$use": "local"}',
+          'defs.json': '{"\$defs": {"whole": {"name": "Pack"}, "local": {"name": "Pack"}}}',
+          'lamp/defs.json': '{"\$defs": {"local": {"name": "Feature"}}}',
+          'lamp/node/a.json': '{"id": "a", "\$use": "local"}',
+          'lamp/node/b.json': '{"id": "b", "\$use": "whole"}',
+          'other/node.json': '{"id": "c", "\$use": "local"}',
         }),
       );
-      final labels = {for (final e in contents.nodes) e.id: e.name};
-      expect(labels, {'p:a': 'Feature', 'p:b': 'Pack', 'p:c': 'Pack'});
+      final names = {for (final node in contents.nodes) node.id: node.name};
+      expect(names, {'p:a': 'Feature', 'p:b': 'Pack', 'p:c': 'Pack'});
     });
 
     test('refuses a second source of the same name', () {

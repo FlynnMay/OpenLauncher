@@ -15,6 +15,7 @@ import 'package:openlauncher_domain/nodes/address.dart';
 import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/packs/generator.dart';
+import 'package:openlauncher_domain/packs/pack_node.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
 import 'package:openlauncher_domain/save/screens.dart';
 import 'package:openlauncher_domain/sources/source.dart';
@@ -22,24 +23,28 @@ import 'package:openlauncher_domain/tree/screen.dart';
 import 'package:openlauncher_domain/tree/tree_repair.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// A pack's entities, sources, generators, prefabs and screens. A pack writes short
-/// names; each is its own unless it says another pack's, `other:name`, and
-/// is read as `<pack>:<name>`.
+/// A pack's nodes, sources, generators, prefabs and screens. A pack writes
+/// short names; each is its own unless it says another pack's, `other:name`,
+/// and is read as `<pack>:<name>`.
 @immutable
 class PackContents {
-  const PackContents(
+  PackContents(
     this.pack, {
-    this.nodes = const [],
+    List<Node> nodes = const [],
     this.sources = const {},
     this.generators = const {},
     this.prefabs = const [],
     this.screens = const {},
     this.start,
     this.inbox,
-  });
+  }) : node = packNode(pack.id, pack.name, nodes);
 
   final Pack pack;
-  final List<Node> nodes;
+
+  /// The node the pack is; the nodes it defines are its children.
+  final Node node;
+
+  List<Node> get nodes => node.children;
 
   /// By file name.
   final Map<String, Source> sources;
@@ -69,12 +74,13 @@ class PackContents {
   };
 
   /// Whether [path] is one of the files read here. Files of the old layout
-  /// are, so that [parse] can say so.
+  /// and entity files are, so that [parse] can say so.
   static bool reads(String path) =>
       PackFile.isPackDefs(path) ||
       PackFile.defsFeatureOf(path) != null ||
       PackFile.of(path) != null ||
-      PackFile.isOld(path);
+      PackFile.isOld(path) ||
+      PackFile.isEntity(path);
 
   /// Reads [files], JSON text by path, giving the names in them their full
   /// ids. Throws a [FormatException] saying what is wrong.
@@ -85,6 +91,9 @@ class PackContents {
         '$old is in the old pack layout: a pack has a folder for each '
         'feature, holding files like source.jsonc or prefab.jsonc',
       );
+    }
+    if (files.keys.where(PackFile.isEntity).firstOrNull case final entity?) {
+      throw FormatException('$entity is a node now: name it node.json');
     }
     return _Reading(pack, _decoded(files)).contents();
   }
@@ -128,7 +137,7 @@ class _Reading {
       pack,
       {
         for (final (type, item) in items)
-          if (type == PackType.entity)
+          if (type == PackType.node)
             if (item.json['id'] case final String id) id,
       },
       {
@@ -194,7 +203,7 @@ class _Reading {
 
   void _read(PackType type, PackItem item) {
     switch (type) {
-      case PackType.entity:
+      case PackType.node:
         _readNode(item);
       case PackType.source:
         _named(sources, item, _readSource(item));
@@ -218,9 +227,12 @@ class _Reading {
   }
 
   void _readNode(PackItem item) {
-    final node = nodeFromEntityJson(glue.defined(item.where, item.json));
-    if (node == null) throw FormatException('${item.where} needs an "id"');
-    nodes.add(node);
+    if (glue.defined(item.where, item.json)
+        case {'id': final String _} && final Map<Object?, Object?> json) {
+      nodes.add(Node.fromJson(json).withDeviceName());
+    } else {
+      throw FormatException('${item.where} needs an "id"');
+    }
   }
 
   Generator _readGenerator(PackItem item) =>
@@ -231,7 +243,7 @@ class _Reading {
           variables: _variablesOfSource(item.json['from']),
         ),
       ) ??
-      (throw FormatException('${item.where} needs "from" and "entity"'));
+      (throw FormatException('${item.where} needs "from" and "node"'));
 
   /// The names the source called [name] takes, which its generator reads.
   Set<String> _variablesOfSource(Object? name) => {
@@ -273,10 +285,11 @@ class _Reading {
   }
 
   void _requireNamedSources() {
-    final generated = generators.values.map(
-      (generator) => nodeFromEntityJson(generator.node),
-    );
-    for (final node in [...nodes, ...generated.nonNulls]) {
+    final generated = [
+      for (final generator in generators.values)
+        if (generator.node['id'] is String) Node.fromJson(generator.node),
+    ];
+    for (final node in [...nodes, ...generated]) {
       if (node.source case final named?
           when !named.isAddress && named.name != null) {
         if (!sources.containsKey(named.name)) {
@@ -301,7 +314,7 @@ class _Reading {
   }
 }
 
-/// What the installed packs call entity categories, in their order.
+/// What the installed packs call node categories, in their order.
 final categoriesProvider = Provider<Map<String, String>>(
   (ref) => Pack.categoriesOf(ref.watch(packsProvider).value ?? const []),
 );
@@ -347,7 +360,7 @@ Future<PackReading> _readingOf(Pack pack, PackReader read) async {
 
 /// Gives the names a pack writes their full ids. The ids it defines are its
 /// own; a name it refers to is its own too unless it says another pack's.
-/// Template roots are its own only where they name one of its entities.
+/// Template roots are its own only where they name one of its nodes.
 class _Glue {
   _Glue(this.pack, this.nodes, this.fields);
 
@@ -356,7 +369,7 @@ class _Glue {
   /// Names of the premade fields it defines in `fields/`.
   final Set<String> fields;
 
-  /// Short ids of the entities it defines in `entities/`.
+  /// Short ids of the nodes it defines in `node.json` files.
   final Set<String> nodes;
 
   /// The other packs it names.
@@ -379,7 +392,7 @@ class _Glue {
     return name;
   }
 
-  /// [text] with the template roots that name its entities given in full.
+  /// [text] with the template roots that name its nodes given in full.
   /// Quoted text is left as it is.
   String _text(String text) => !isTemplate(text)
       ? text
@@ -397,18 +410,18 @@ class _Glue {
     final name = root[2]!;
     return nodes.contains(name) &&
             !_readByGenerators.contains(name) &&
-            !_variablesOfGenerator.contains(name)
+            !_local.contains(name)
         ? '${root[1]}${pack.id}:$name'
         : root[0]!;
   });
 
-  /// What a generator's slots read besides entities: an entity of the same
-  /// name is still reached as `pack:name`.
+  /// What a generator's slots read besides nodes: a node of the same name is
+  /// still reached as `pack:name`.
   static const _readByGenerators = {'row', 'settings', 'tables'};
 
-  /// The variables of the source the generator being read reads, whose names
-  /// are not entities either.
-  Set<String> _variablesOfGenerator = const {};
+  /// Names that are not nodes in what is being read: the variables a tree
+  /// declares, or those of the source a generator reads.
+  Set<String> _local = const {};
 
   static final _unquoted = RegExp('(\'[^\']*\'|"[^"]*")|[^\'"]+');
 
@@ -419,7 +432,7 @@ class _Glue {
   );
 
   /// [json] with its prefabs (named as instances, cards, templates or in
-  /// rules), entity variables, step nodes and template roots in full.
+  /// rules), node variables, step nodes and template roots in full.
   Object? _tree(Object? json) => walkJson(
     json,
     onText: _text,
@@ -476,27 +489,20 @@ class _Glue {
     _ => json,
   };
 
-  /// A generator's entity id is a template: its own text has no ":". Its
+  /// A generator's node id is a template: its own text has no ":". Its
   /// source's [variables] are read as they are.
   Object? generator(
     String path,
     Object? json, {
     Set<String> variables = const {},
-  }) {
-    _variablesOfGenerator = variables;
-    try {
-      return _generator(path, json);
-    } finally {
-      _variablesOfGenerator = const {};
-    }
-  }
+  }) => _withLocal(variables, () => _generator(path, json));
 
   Object? _generator(String path, Object? json) => switch (json) {
-    {'entity': {'id': final String id} && final Map<Object?, Object?> node} &&
+    {'node': {'id': final String id} && final Map<Object?, Object?> node} &&
         final Map<Object?, Object?> json =>
       {
         ...json,
-        'entity': {
+        'node': {
           ..._tree({...node}..remove('id')) as Map<String, Object?>,
           'id': switch (id.replaceAll(_slot, '')) {
             final literal when literal.contains(':') => throw FormatException(
@@ -509,12 +515,42 @@ class _Glue {
     _ => json,
   };
 
-  /// An entity, prefab or layout: [json] with its own id given in full.
+  /// A node, prefab or screen: [json] with its own id given in full. The
+  /// variables it declares are read as they are.
   Object? defined(String path, Object? json) => switch (json) {
     {'id': final Object? id} && final Map<Object?, Object?> json => {
-      ...?_tree({...json}..remove('id')) as Map<String, Object?>?,
+      ...?_withLocal(_declaredIn(json), () => _tree({...json}..remove('id')))
+          as Map<String, Object?>?,
       'id': _id(path, id),
     },
     _ => json,
   };
+
+  T _withLocal<T>(Set<String> names, T Function() read) {
+    _local = names;
+    try {
+      return read();
+    } finally {
+      _local = const {};
+    }
+  }
+
+  /// The names declared under `variables` anywhere in [json].
+  static Set<String> _declaredIn(Object? json, [Set<String>? into]) {
+    final names = into ?? <String>{};
+    switch (json) {
+      case final Map<Object?, Object?> map:
+        if (map['variables'] case final Map<Object?, Object?> variables) {
+          names.addAll(variables.keys.map((name) => '$name'));
+        }
+        for (final value in map.values) {
+          _declaredIn(value, names);
+        }
+      case final List<Object?> list:
+        for (final item in list) {
+          _declaredIn(item, names);
+        }
+    }
+    return names;
+  }
 }

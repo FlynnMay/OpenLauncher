@@ -21,24 +21,29 @@ const _lamp =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
     '<circle cx="5" cy="5" r="4"/></svg>';
 
-/// A generator of one entity per app, as a pack would write it.
+/// A generator of one node per app, as a pack would write it.
 const _apps = {
   'from': 'apps',
   'where': "{{row.package != 'skip.me'}}",
-  'entity': {
+  'node': {
     'id': 'app/{{row.package}}',
     'category': 'app',
-    'label': '{{row.label}}',
-    'placed': true,
-    'data': {
-      'package': '{{row.package}}',
-      'icon': '{{row.icon}}',
-      'shape': "{{row.banner ? 'banner' : 'icon'}}",
-    },
-    'actions': {
-      'open': {
-        'do': 'os://apps/launch',
-        'with': {'package': '{{row.package}}', 'from': '{{self.id}}'},
+    'name': '{{row.label}}',
+    'inbox': true,
+    'modules': {
+      'variables': {
+        'package': {'value': '{{row.package}}', 'access': 'public'},
+        'icon': {'value': '{{row.icon}}', 'access': 'public'},
+        'shape': {
+          'value': "{{row.banner ? 'banner' : 'icon'}}",
+          'access': 'public',
+        },
+      },
+      'actions': {
+        'open': {
+          'do': 'os://apps/launch',
+          'with': {'package': '{{row.package}}', 'from': '{{self.id}}'},
+        },
       },
     },
   },
@@ -367,9 +372,9 @@ void main() {
     test('reads the pack\'s settings, so a user can prefix its names', () {
       final prefixed = Generator.fromJson({
         'from': 'rows',
-        'entity': {
+        'node': {
           'id': '{{settings.prefix}}/{{row.id}}',
-          'label': '{{settings.prefix}} {{row.name}}',
+          'name': '{{settings.prefix}} {{row.name}}',
         },
       })!;
       final made = prefixed.nodesFrom(
@@ -381,7 +386,7 @@ void main() {
       expect((made.single.id, made.single.name), ('Lounge/a', 'Lounge Lamp'));
     });
 
-    test('makes an entity of each row it holds for', () {
+    test('makes a node of each row it holds for', () {
       final made = generator.nodesFrom([
         {'package': 'a.b', 'label': 'AB', 'icon': '/a.png', 'banner': true},
         {'package': 'c.d', 'label': 'CD', 'banner': false},
@@ -395,7 +400,7 @@ void main() {
       expect(ab.data, {'package': 'a.b', 'icon': '/a.png', 'shape': 'banner'});
       // No icon: none in its data.
       expect(made.last.data.containsKey('icon'), isFalse);
-      // What reads the entity is left for when the action runs.
+      // What reads the node is left for when the action runs.
       expect(ab.actions['open']!.bound, {
         'package': 'a.b',
         'from': '{{self.id}}',
@@ -461,16 +466,25 @@ void main() {
       'apps/generator.json': _apps,
       'inputs/generator.json': {
         'from': 'inputs',
-        'entity': {
+        'node': {
           'id': 'socket/{{row.id}}',
-          'label': '{{row.label}}',
-          'data': {'type': '{{row.type}}', 'icon': 'pack:sys/images/lamp.svg'},
+          'name': '{{row.label}}',
+          'modules': {
+            'variables': {
+              'type': {'value': '{{row.type}}', 'access': 'public'},
+              'icon': {'value': 'pack:sys/images/lamp.svg', 'access': 'public'},
+            },
+          },
         },
       },
-      'lamp/entity.json': {
+      'lamp/node.json': {
         'id': 'lamp',
-        'label': 'Lamp',
-        'data': {'icon': 'pack:sys/images/none.svg'},
+        'name': 'Lamp',
+        'modules': {
+          'variables': {
+            'icon': {'value': 'pack:sys/images/none.svg', 'access': 'public'},
+          },
+        },
       },
       'images/lamp.svg': _lamp,
       'tile/prefab.json': {
@@ -517,14 +531,19 @@ void main() {
       );
     });
 
-    test('an entity is fed by a source of its pack, sharing it', () async {
+    test('a node is fed by a source of its pack, sharing it', () async {
       final c = container(const {});
       final store = c.read(packStoreProvider);
       expect(
         (await refused(
           store,
           _pack('ha', {
-            'x/entity.json': {'id': 'x', 'source': 'nowhere'},
+            'x/node.json': {
+              'id': 'x',
+              'modules': {
+                'source': {'from': 'nowhere'},
+              },
+            },
           }),
         )).message,
         contains('not a source'),
@@ -533,7 +552,12 @@ void main() {
         Stream.value(
           _pack('ha', {
             'time/source.json': {'url': 'launcher://clock'},
-            'lounge/entity.json': {'id': 'lounge', 'source': 'time'},
+            'lounge/node.json': {
+              'id': 'lounge',
+              'modules': {
+                'source': {'from': 'time'},
+              },
+            },
           }),
         ),
       );
@@ -553,7 +577,7 @@ void main() {
       await store.install(
         Stream.value(
           _pack('ha', {
-            'x/entity.jsonc': '{ "id": "x", // a comment\n "name": "X", }',
+            'x/node.jsonc': '{ "id": "x", // a comment\n "name": "X", }',
           }),
         ),
       );
@@ -562,10 +586,10 @@ void main() {
         (await refused(
           store,
           _pack('hb', {
-            'x/entity.json': '{ "id": "x", // a comment\n "name": "X" }',
+            'x/node.json': '{ "id": "x", // a comment\n "name": "X" }',
           }),
         )).message,
-        startsWith('x/entity.json:1:'),
+        startsWith('x/node.json:1:'),
       );
     });
 
@@ -575,7 +599,7 @@ void main() {
       await store.install(
         Stream.value(
           _pack('ha', {
-            'place/entity.json': {'id': 'place'},
+            'place/node.json': {'id': 'place'},
             'x/field/place.json': {'extends': 'text'},
             'x/source.json': {
               'url': 'https://x.test/{{place}}',
@@ -585,7 +609,7 @@ void main() {
             },
             'x/generator.json': {
               'from': 'x',
-              'entity': {'id': 'made', 'label': '{{place}}'},
+              'node': {'id': 'made', 'name': '{{place}}'},
             },
           }),
         ),
@@ -594,8 +618,8 @@ void main() {
           .singleWhere((one) => one.pack.id == 'ha');
       final place = contents.sources['x']!.variables['place']!;
       expect((place.field, place.required), ('ha:place', true));
-      // An entity of the same name does not take the slot from it.
-      expect(contents.generators['x']!.node['label'], '{{place}}');
+      // A node of the same name does not take the slot from it.
+      expect(contents.generators['x']!.node['name'], '{{place}}');
     });
 
     test('a source variable cannot take a name the launcher reads', () async {
@@ -623,7 +647,7 @@ void main() {
         Stream.value(
           _pack('ha', {
             'defs.jsonc': '{ "\$defs": { "light": { "name": "Lamp" } } }',
-            'x/entity.jsonc': '{ "id": "x", "\$use": "light" }',
+            'x/node.jsonc': '{ "id": "x", "\$use": "light" }',
           }),
         ),
       );
@@ -637,7 +661,7 @@ void main() {
       expect(
         (await refused(
           store,
-          _pack('hb', {'x/entity.json': '{ "id": "x", "\$use": "missing" }'}),
+          _pack('hb', {'x/node.json': '{ "id": "x", "\$use": "missing" }'}),
         )).message,
         contains('"missing" is not defined'),
       );
@@ -652,7 +676,7 @@ void main() {
       // What it defines is its own: no other pack's name in it.
       expect(
         await why({
-          'x/entity.json': {'id': 'other:x'},
+          'x/node.json': {'id': 'other:x'},
         }),
         contains('must be letters, digits, "_" and "-"'),
       );
@@ -661,7 +685,7 @@ void main() {
           'states/source.json': {'url': 'os://apps'},
           'x/generator.json': {
             'from': 'states',
-            'entity': {'id': 'other:{{row.id}}'},
+            'node': {'id': 'other:{{row.id}}'},
           },
         }),
         contains('must be a name without ":"'),
@@ -670,7 +694,7 @@ void main() {
         await why({
           'x/generator.json': {
             'from': 'states',
-            'entity': {'id': '{{row.id}}'},
+            'node': {'id': '{{row.id}}'},
           },
         }),
         contains('not a source'),
@@ -681,14 +705,20 @@ void main() {
         }),
         contains('"url"'),
       );
-      expect(await why({'x/entity.json': '{'}), startsWith('x/entity.json:1:'));
+      expect(await why({'x/node.json': '{'}), startsWith('x/node.json:1:'));
+      expect(
+        await why({
+          'x/entity.json': {'id': 'x'},
+        }),
+        contains('x/entity.json is a node now: name it node.json'),
+      );
 
       await store.install(
         Stream.value(
           _pack('ha', {
-            'lounge/entity.json': {
+            'lounge/node.json': {
               'id': 'lounge',
-              'label': 'Lounge',
+              'name': 'Lounge',
               'category': 'light',
             },
             'tile/prefab.json': {
@@ -736,7 +766,7 @@ void main() {
         const Step('toggle', node: 'ha:lounge'),
         const Step('open', node: '{{source.id}}'),
       ]);
-      // A root is its entity's only where it names one; a variable is not.
+      // A root is its node's only where it names one; a variable is not.
       expect(
         tile.children.single.values('text')?['text'],
         "{{ha:lounge.state == 'on' ? 'On' : source.label}}",

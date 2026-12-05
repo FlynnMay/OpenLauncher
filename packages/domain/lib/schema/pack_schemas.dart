@@ -84,7 +84,6 @@ Schema _commonSchema() => _document(commonFile, 'Shared pieces', {
     'node': _node(),
     'action': _action(),
     'source': _source(),
-    'entity': _entity(),
     'fieldSpec': _fieldSpec(),
     ...moduleSchemas(),
   },
@@ -130,7 +129,7 @@ Schema _typeDocument(PackType type, Schema one) =>
 
 /// The schema of the one thing a file of [type] holds.
 Schema _oneOf(PackType type) => switch (type) {
-  PackType.entity => common('entity'),
+  PackType.node => common('node'),
   PackType.source => common('source'),
   PackType.field => _premadeField(),
   PackType.generator => _generator(),
@@ -146,12 +145,12 @@ Schema _premadeField() => objectOf({
 Schema _generator() => objectOf(
   {
     'from': text(description: 'The name of the source it reads.'),
-    'where': text(description: 'A row makes an entity only when this is true.'),
-    'entity': common('entity'),
+    'where': text(description: 'A row makes a node only when this is true.'),
+    'node': common('node'),
     'tables': {'type': 'object', 'description': 'Lookup data, read as tables.'},
   },
-  required: ['from', 'entity'],
-  description: 'An entity for each row a source answers.',
+  required: ['from', 'node'],
+  description: 'A node for each row a source answers.',
 );
 
 Schema _prefab() => objectOf(
@@ -196,7 +195,7 @@ Schema _manifest() => objectOf(
     },
     'categories': mapOf(
       text(),
-      description: 'What entity categories are called.',
+      description: 'What node categories are called.',
     ),
     'settings': mapOf(
       common('fieldSpec'),
@@ -335,7 +334,7 @@ Schema _variable() => {
 };
 
 // ---------------------------------------------------------------------------
-// Private: entities and sources
+// Private: actions and sources
 // ---------------------------------------------------------------------------
 
 Schema _action() => objectOf(
@@ -355,7 +354,7 @@ Schema _action() => objectOf(
     'then': {'type': 'array', 'items': common('step')},
   },
   required: ['do'],
-  description: 'What an entity can be told to do.',
+  description: 'What a node can be told to do.',
 );
 
 Map<String, Schema> _sourceProperties() => {
@@ -383,24 +382,6 @@ Schema _source() => objectOf(
   _sourceProperties(),
   required: ['url'],
   description: 'Where values come from.',
-);
-
-Schema _entity() => objectOf(
-  {
-    'id': text(description: 'A name without ":"; the pack adds its own.'),
-    'category': text(),
-    'label': text(),
-    'name': text(),
-    'data': {'type': 'object', 'description': 'Values read as {{id.key}}.'},
-    'source': {
-      'anyOf': [text(), common('source')],
-    },
-    'actions': mapOf(common('action')),
-    'prefab': text(),
-    'placed': toggle(),
-  },
-  required: ['id'],
-  description: 'Something with actions and readable values.',
 );
 
 // ---------------------------------------------------------------------------

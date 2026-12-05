@@ -63,18 +63,38 @@
       "99": "Thunderstorm"
     }
   },
-  "entity": {
+  "node": {
     "id": "weather",
+    "name": "Weather",
     "category": "weather",
-    "label": "Weather",
-    "data": {
-      "text": "{{round(row.current.temperature_2m)}}°",
-      "temperature": "{{row.current.temperature_2m}}",
-      "high": "{{row.daily.temperature_2m_max[0]}}",
-      "low": "{{row.daily.temperature_2m_min[0]}}",
-      "description": "{{get(tables.description, row.current.weather_code)}}",
-      "sky": "{{get(tables.sky, row.current.weather_code) ?? 'rain'}}",
-      "location": "{{location.name}}"
+    "modules": {
+      "variables": {
+        "text": {
+          "value": "{{round(row.current.temperature_2m)}}°",
+          "access": "public"
+        },
+        "temperature": {
+          "value": "{{row.current.temperature_2m}}",
+          "access": "public"
+        },
+        "high": {
+          "value": "{{row.daily.temperature_2m_max[0]}}",
+          "access": "public"
+        },
+        "low": {
+          "value": "{{row.daily.temperature_2m_min[0]}}",
+          "access": "public"
+        },
+        "description": {
+          "value": "{{get(tables.description, row.current.weather_code)}}",
+          "access": "public"
+        },
+        "sky": {
+          "value": "{{get(tables.sky, row.current.weather_code) ?? 'rain'}}",
+          "access": "public"
+        },
+        "location": { "value": "{{location.name}}", "access": "public" }
+      }
     }
   }
 }

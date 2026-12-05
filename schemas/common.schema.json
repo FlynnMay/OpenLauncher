@@ -409,7 +409,7 @@
     },
     "action": {
       "type": "object",
-      "description": "What an entity can be told to do.",
+      "description": "What a node can be told to do.",
       "properties": {
         "$schema": {
           "type": "string",
@@ -553,80 +553,6 @@
       "then": {
         "required": [
           "url"
-        ]
-      }
-    },
-    "entity": {
-      "type": "object",
-      "description": "Something with actions and readable values.",
-      "properties": {
-        "$schema": {
-          "type": "string",
-          "description": "Where this file is checked."
-        },
-        "$comment": {
-          "type": "string",
-          "description": "A note for readers."
-        },
-        "$defs": {
-          "type": "object",
-          "description": "Chunks the objects inside this one can reuse with $use."
-        },
-        "$use": {
-          "type": "string",
-          "description": "The name of a chunk to put here; keys beside it win."
-        },
-        "id": {
-          "type": "string",
-          "description": "A name without \":\"; the pack adds its own."
-        },
-        "category": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "data": {
-          "type": "object",
-          "description": "Values read as {{id.key}}."
-        },
-        "source": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "$ref": "common.schema.json#/$defs/source"
-            }
-          ]
-        },
-        "actions": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "common.schema.json#/$defs/action"
-          }
-        },
-        "prefab": {
-          "type": "string"
-        },
-        "placed": {
-          "type": "boolean"
-        }
-      },
-      "additionalProperties": false,
-      "if": {
-        "not": {
-          "required": [
-            "$use"
-          ]
-        }
-      },
-      "then": {
-        "required": [
-          "id"
         ]
       }
     },

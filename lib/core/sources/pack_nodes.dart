@@ -160,7 +160,7 @@ Iterable<_PackGenerator> _generatorsOf(PackContents contents) => [
     _PackGenerator(contents, key, value),
 ];
 
-/// How long the entity list waits for one source: a little over its fetch's.
+/// How long the node list waits for one source: a little over its fetch's.
 const _longestWait = Duration(seconds: 20);
 
 /// Nothing while a source cannot be read.

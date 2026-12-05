@@ -1,34 +1,39 @@
 {
   "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/generator.schema.json",
   "from": "apps",
-  "entity": {
+  "node": {
     "id": "app/{{row.package}}",
+    "name": "{{row.label}}",
     "category": "app",
-    "label": "{{row.label}}",
-    "placed": true,
-    "data": {
-      "package": "{{row.package}}",
-      "icon": "{{row.icon}}",
-      "shape": "{{row.banner ? 'banner' : 'icon'}}"
-    },
-    "actions": {
-      "open": {
-        "do": "os://apps/launch",
-        "with": { "package": "{{self.package}}" },
-        "label": "Open",
-        "icon": "material:play_arrow"
+    "inbox": true,
+    "modules": {
+      "variables": {
+        "package": { "value": "{{row.package}}", "access": "public" },
+        "icon": { "value": "{{row.icon}}", "access": "public" },
+        "shape": {
+          "value": "{{row.banner ? 'banner' : 'icon'}}",
+          "access": "public"
+        }
       },
-      "info": {
-        "do": "os://apps/info",
-        "with": { "package": "{{self.package}}" },
-        "label": "App info",
-        "icon": "material:info"
-      },
-      "uninstall": {
-        "do": "os://apps/uninstall",
-        "with": { "package": "{{self.package}}" },
-        "label": "Uninstall",
-        "icon": "material:delete"
+      "actions": {
+        "open": {
+          "do": "os://apps/launch",
+          "with": { "package": "{{self.package}}" },
+          "label": "Open",
+          "icon": "material:play_arrow"
+        },
+        "info": {
+          "do": "os://apps/info",
+          "with": { "package": "{{self.package}}" },
+          "label": "App info",
+          "icon": "material:info"
+        },
+        "uninstall": {
+          "do": "os://apps/uninstall",
+          "with": { "package": "{{self.package}}" },
+          "label": "Uninstall",
+          "icon": "material:delete"
+        }
       }
     }
   }

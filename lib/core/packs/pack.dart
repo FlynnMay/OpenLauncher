@@ -71,7 +71,7 @@ class Pack {
   /// The packs it names, which must be installed first.
   final List<String> requires;
 
-  /// What its entity categories are called, in the order they are listed.
+  /// What its node categories are called, in the order they are listed.
   final Map<String, String> categories;
 
   /// What it asks the user for; the values are `packSettings` in the config,
@@ -245,7 +245,7 @@ class Pack {
     );
   }
 
-  /// What [packs] call entity categories, in the order they list them; the
+  /// What [packs] call node categories, in the order they list them; the
   /// first to name one names it.
   static Map<String, String> categoriesOf(Iterable<Pack> packs) {
     final named = <String, String>{};

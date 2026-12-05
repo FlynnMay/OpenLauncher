@@ -5,7 +5,7 @@
   "$defs": {
     "one": {
       "type": "object",
-      "description": "An entity for each row a source answers.",
+      "description": "A node for each row a source answers.",
       "properties": {
         "$schema": {
           "type": "string",
@@ -29,10 +29,10 @@
         },
         "where": {
           "type": "string",
-          "description": "A row makes an entity only when this is true."
+          "description": "A row makes a node only when this is true."
         },
-        "entity": {
-          "$ref": "common.schema.json#/$defs/entity"
+        "node": {
+          "$ref": "common.schema.json#/$defs/node"
         },
         "tables": {
           "type": "object",
@@ -50,7 +50,7 @@
       "then": {
         "required": [
           "from",
-          "entity"
+          "node"
         ]
       }
     }

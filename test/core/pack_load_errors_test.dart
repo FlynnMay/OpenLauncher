@@ -27,17 +27,17 @@ void main() {
   test(
     'a pack that cannot be read is reported with its file and line',
     () async {
-      final container = containerOf({'lights/entity.jsonc': '{ "id": '});
+      final container = containerOf({'lights/node.jsonc': '{ "id": '});
       final errors = await container.read(packLoadErrorsProvider.future);
       expect(errors.keys, ['hub']);
-      expect(errors['hub'], contains('lights/entity.jsonc:1'));
+      expect(errors['hub'], contains('lights/node.jsonc:1'));
       expect(await container.read(packContentsProvider.future), isEmpty);
     },
   );
 
   test('a pack that reads has no error', () async {
     final container = containerOf({
-      'lights/entity.jsonc': '{ "id": "lamp", "label": "Lamp" }',
+      'lights/node.jsonc': '{ "id": "lamp", "name": "Lamp" }',
     });
     expect(await container.read(packLoadErrorsProvider.future), isEmpty);
     expect(await container.read(packContentsProvider.future), hasLength(1));

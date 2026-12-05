@@ -19,7 +19,7 @@ void main() {
   })!;
   final generator = Generator.fromJson({
     'from': 'states',
-    'entity': {'id': 'hub:light/{{row.id}}', 'label': '{{row.name}}'},
+    'node': {'id': 'hub:light/{{row.id}}', 'name': '{{row.name}}'},
   })!;
 
   var asked = 0;

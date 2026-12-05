@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/node.schema.json",
+  "id": "clock",
+  "name": "Clock",
+  "category": "clock",
+  "modules": {
+    "source": { "from": "launcher://clock" }
+  }
+}
