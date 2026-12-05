@@ -1,5 +1,5 @@
 import 'package:openlauncher_domain/edits/clip.dart';
-import 'package:openlauncher_domain/edits/command.dart';
+import 'package:openlauncher_domain/edits/edit.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/geometry.dart';
@@ -44,8 +44,8 @@ sealed class SliceOp {
     ),
     Unpack.name => const Unpack(),
     Place.name => Place(
-      Box.fromJson(json['rect']) ?? (throw const CommandRefused('rect')),
-      Extent.fromJson(json['size']) ?? (throw const CommandRefused('size')),
+      Box.fromJson(json['rect']) ?? (throw const EditRefused('rect')),
+      Extent.fromJson(json['size']) ?? (throw const EditRefused('size')),
     ),
     RemoveNode.name => const RemoveNode(),
     Insert.name => Insert(
@@ -90,7 +90,7 @@ sealed class SliceOp {
     SetInbox.name => SetInbox(jsonRequired<String>(json, 'container')),
     SavePrefab.name => SavePrefab(
       Prefab.fromJson(json['prefab']) ??
-          (throw const CommandRefused('That is not a prefab.')),
+          (throw const EditRefused('That is not a prefab.')),
     ),
     RevertPrefab.name => const RevertPrefab(),
     DeletePrefab.name => const DeletePrefab(),
@@ -103,7 +103,7 @@ sealed class SliceOp {
     ReplaceNode.name => ReplaceNode(
       Node.fromJson(jsonRequired<Map<Object?, Object?>>(json, 'node')),
     ),
-    _ => throw CommandRefused('"${json['op']}" is not an operation.'),
+    _ => throw EditRefused('"${json['op']}" is not an operation.'),
   };
 
   Map<String, Object?> toJson();
@@ -318,7 +318,7 @@ class Insert extends SliceOp {
   };
 }
 
-/// At `/`: sets a setting to a whole new value.
+/// At the document: sets a setting to a whole new value.
 class SetSetting extends SliceOp {
   const SetSetting(this.key, this.value);
 
@@ -331,8 +331,7 @@ class SetSetting extends SliceOp {
   Map<String, Object?> toJson() => {'op': name, 'key': key, 'value': value};
 }
 
-/// At `/`: sets one entry of a setting that is a map, such as one app's name;
-/// null takes the entry away.
+/// At the document: sets one entry of a map setting; null takes it away.
 class SetEntry extends SliceOp {
   const SetEntry(this.key, this.entry, this.value);
 
@@ -350,7 +349,7 @@ class SetEntry extends SliceOp {
   };
 }
 
-/// At `/`: an empty screen. [id] is wanted, not promised; [name] is its label.
+/// At the document: an empty screen; [id] is wanted, not promised.
 class AddScreen extends SliceOp {
   const AddScreen({this.id, this.label = ''});
 
@@ -371,7 +370,7 @@ class AddScreen extends SliceOp {
   };
 }
 
-/// At `/`: a screen put back as it was, at place [index] among the screens.
+/// At the document: a screen put back as it was, at place [index].
 class RestoreScreen extends SliceOp {
   const RestoreScreen(this.screen, this.index);
 
@@ -388,8 +387,8 @@ class RestoreScreen extends SliceOp {
   };
 }
 
-/// At `/`: which screen the launcher opens on, and whether it opens on the one
-/// shown last instead. A value left out stays as it is.
+/// At the document: the screen the launcher opens on, or the last shown;
+/// a value left out stays.
 class SetStartup extends SliceOp {
   const SetStartup({this.screenId, this.remember});
 
@@ -406,7 +405,7 @@ class SetStartup extends SliceOp {
   };
 }
 
-/// At `/`: puts a whole layout in as the user's own.
+/// At the document: puts a whole layout in as the user's own.
 class SetLayout extends SliceOp {
   const SetLayout(this.layout);
 
@@ -418,7 +417,7 @@ class SetLayout extends SliceOp {
   Map<String, Object?> toJson() => {'op': name, 'layout': layout.toJson()};
 }
 
-/// At `/`: goes back to the layout the pack starts with, dropping the user's.
+/// At the document: back to the pack's starting layout, dropping the user's.
 class ResetLayout extends SliceOp {
   const ResetLayout();
 
@@ -428,7 +427,7 @@ class ResetLayout extends SliceOp {
   Map<String, Object?> toJson() => {'op': name};
 }
 
-/// At `screen:<id>`: gives the screen another label.
+/// At a screen: gives the screen another label.
 class RenameScreen extends SliceOp {
   const RenameScreen(this.label);
 
@@ -440,7 +439,7 @@ class RenameScreen extends SliceOp {
   Map<String, Object?> toJson() => {'op': name, 'screenName': label};
 }
 
-/// At `screen:<id>`: takes the screen away; the last one stays.
+/// At a screen: takes the screen away; the last one stays.
 class RemoveScreen extends SliceOp {
   const RemoveScreen();
 
@@ -450,7 +449,7 @@ class RemoveScreen extends SliceOp {
   Map<String, Object?> toJson() => {'op': name};
 }
 
-/// At `screen:<id>`: a copy of the screen next to it, with new nodes. Pictures
+/// At a screen: a copy of the screen next to it, with new nodes. Pictures
 /// set on a node go with its copy.
 class DuplicateScreen extends SliceOp {
   const DuplicateScreen();
@@ -465,7 +464,7 @@ class DuplicateScreen extends SliceOp {
   Map<String, Object?> toJson() => {'op': name};
 }
 
-/// At `/`: the apps the user took off the screens, which are not put back.
+/// At the document: the apps taken off the screens, not put back.
 class SetRemoved extends SliceOp {
   const SetRemoved(this.ids);
 
@@ -477,7 +476,7 @@ class SetRemoved extends SliceOp {
   Map<String, Object?> toJson() => {'op': name, 'ids': ids.toList()..sort()};
 }
 
-/// At `/`: the container new apps arrive in.
+/// At the document: the container new apps arrive in.
 class SetInbox extends SliceOp {
   const SetInbox(this.containerId);
 
@@ -489,7 +488,7 @@ class SetInbox extends SliceOp {
   Map<String, Object?> toJson() => {'op': name, 'container': containerId};
 }
 
-/// At `prefab:<id>`: saves the whole prefab as the user's, new or not.
+/// At a prefab: saves the whole prefab as the user's, new or not.
 class SavePrefab extends SliceOp {
   const SavePrefab(this.prefab);
 
@@ -501,7 +500,7 @@ class SavePrefab extends SliceOp {
   Map<String, Object?> toJson() => {'op': name, 'prefab': prefab.toJson()};
 }
 
-/// At `prefab:<id>`: takes away the user's own copy, so the pack's shows.
+/// At a prefab: takes away the user's own copy, so the pack's shows.
 class RevertPrefab extends SliceOp {
   const RevertPrefab();
 
@@ -511,7 +510,7 @@ class RevertPrefab extends SliceOp {
   Map<String, Object?> toJson() => {'op': name};
 }
 
-/// At `prefab:<id>`: deletes the user's prefab, and unpacks its instances
+/// At a prefab: deletes the user's prefab, and unpacks its instances
 /// where they stand.
 class DeletePrefab extends SliceOp {
   const DeletePrefab();
@@ -522,7 +521,7 @@ class DeletePrefab extends SliceOp {
   Map<String, Object?> toJson() => {'op': name};
 }
 
-/// At `prefab:<id>/<child>`: calls the child [to] instead, and everything that
+/// At a prefab's child: calls the child [to] instead, and everything that
 /// names it.
 class RenameChild extends SliceOp {
   const RenameChild(this.to);

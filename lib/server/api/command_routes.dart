@@ -3,8 +3,7 @@ import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/server/api/api_responses.dart';
 import 'package:openlauncher/server/media_store.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
@@ -24,12 +23,12 @@ class CommandRoutes implements ApiRoutes {
 
   Future<Response> _runCommand(Request request) async {
     final body = await readJsonObject(request);
-    final command = await _withFilePaths(commandFromJson(body));
+    final edit = await _withFilePaths(Edit.fromJson(body));
     return revisionResponse(
       _ref
           .read(commandsProvider)
           .run(
-            command,
+            edit,
             session: editingSessionOf(request),
             basedOn: body['basedOn'] as int?,
           ),
@@ -45,7 +44,7 @@ class CommandRoutes implements ApiRoutes {
   );
 
   /// What was done after the revision in `after`, oldest first. `entries` is
-  /// null if some of it is no longer kept: read the layout again.
+  /// null if some of it is no longer kept: read the document again.
   Future<Response> _commandsAfterRevision(Request request) async {
     final after = int.tryParse(request.url.queryParameters['after'] ?? '');
     if (after == null) throw const FormatException('"after" must be a number');
@@ -56,18 +55,16 @@ class CommandRoutes implements ApiRoutes {
   }
 
   /// Files arrive as ids and are kept as paths.
-  Future<Command> _withFilePaths(Command command) async => switch (command) {
-    EditSlice(:final edits) => EditSlice([
-      for (final edit in edits)
-        SliceEdit(edit.address, [
-          for (final op in edit.ops) await _opWithPaths(edit.address, op),
-        ]),
-    ]),
-    _ => command,
-  };
+  Future<Edit> _withFilePaths(Edit edit) async =>
+      Edit([for (final one in edit.sliceEdits) await _sliceWithPaths(one)]);
 
-  Future<SliceOp> _opWithPaths(Address address, SliceOp op) async {
-    if (address is! ConfigAddress) return op;
+  Future<SliceEdit> _sliceWithPaths(SliceEdit edit) async => SliceEdit(
+    edit.address,
+    [for (final op in edit.ops) await _opWithPaths(edit.address, op)],
+  );
+
+  Future<SliceOp> _opWithPaths(EditAddress address, SliceOp op) async {
+    if (address is! DocumentAddress) return op;
     final media = _ref.read(mediaStoreProvider);
     switch (op) {
       case SetSetting(:final key, :final value)

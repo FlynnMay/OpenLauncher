@@ -13,8 +13,7 @@ import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher/features/home/picture.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 /// Settings of the selection. With several selected, only shared settings
 /// show and changes apply to all.
@@ -29,8 +28,8 @@ class SelectedProperties extends ConsumerWidget {
     final items = [for (final one in found) one.item];
     final single = items.length == 1 ? items.single : null;
     final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
-    void edit(List<SliceOp> ops) =>
-        editNodes(context, ref, {for (final id in ids) id: ops});
+    void each(void Function(Handle node) how) =>
+        editNodes(context, ref, ids, how);
 
     // In an open prefab: the prefab, the variant shown when its edits are
     // overrides, and whether the selection is the prefab's root.
@@ -70,16 +69,16 @@ class SelectedProperties extends ConsumerWidget {
         if (single != null && handed.length == 1)
           _HandedNode(
             node: handed.values.single,
-            onRename: (name) => editNodes(context, ref, {
-              handed.keys.single: [SetName(name)],
-            }),
+            onRename: (name) => editNodes(context, ref, [
+              handed.keys.single,
+            ], (node) => node.rename(name)),
           ),
         Section('Node', [
           if (single != null)
             CommitField(
               label: 'Name',
               value: single.name,
-              onChanged: (name) => edit([SetName(name)]),
+              onChanged: (name) => each((node) => node.rename(name)),
             ),
         ]),
         if (single != null)
@@ -94,7 +93,7 @@ class SelectedProperties extends ConsumerWidget {
                 "its parent's Layout",
               _ => null,
             },
-            onChanged: (transform) => edit([SetTransform(transform)]),
+            onChanged: (transform) => each((node) => node.transform(transform)),
           ),
         if (single != null && single.isInstance) ...[
           if (found.single.parent.prefabRules.containsKey(single.prefab))
@@ -109,38 +108,20 @@ class SelectedProperties extends ConsumerWidget {
           InstanceSettings(
             prefabs: prefabs,
             item: single,
-            onVariant: (name) => edit([SetVariant(name)]),
-            onOverride: (part, module, values) => runCommand(
-              context,
-              ref,
-              EditSlice([
-                SliceEdit(
-                  prefab == null
-                      ? LayoutAddress.child(single.id, part)
-                      : addressOf(ref, '${single.id}/$part'),
-                  [
-                    for (final MapEntry(:key, :value) in values.entries)
-                      SetField(module, key, value),
-                  ],
-                ),
-              ]),
-            ),
-            onResetOverrides: () => runCommand(
-              context,
-              ref,
-              EditSlice([
-                SliceEdit(addressOf(ref, single.id), [SetOverrides(const {})]),
-              ]),
-            ),
+            onVariant: (name) => each((node) => node.showVariant(name)),
+            onOverride: (part, module, values) => editNodes(context, ref, [
+              '${single.id}/$part',
+            ], (child) => values.forEach(child.module(module).set)),
+            onResetOverrides: () => each((node) => node.setOverrides(const {})),
             onOpen: () => openPrefab(ref, single.prefab!, from: single),
-            onUnpack: () => edit(const [Unpack()]),
+            onUnpack: () => each((node) => node.unpack()),
           ),
         ],
         ModuleSections(
           nodes: items,
           parents: [for (final one in found) one.parent],
-          send: (opsByNode) => editNodes(context, ref, opsByNode),
-          onCommand: (command) => runCommand(context, ref, command),
+          changeEach: each,
+          changeDocument: (how) => editDocument(context, ref, how),
           inPrefab: prefab != null,
           exposable: isRoot,
           inDock: found.any((one) => one.dock != null),
@@ -324,9 +305,9 @@ class _HandedNode extends ConsumerWidget {
                   ) &&
                   context.mounted) {
                 ref.read(selectionProvider.notifier).clear();
-                await runEdits(context, ref, [
-                  SliceEdit(addressOf(ref, node.id), const [RemoveNode()]),
-                ]);
+                await editNodes(context, ref, [
+                  node.id,
+                ], (found) => found.remove());
               }
             },
             icon: const Icon(Icons.delete_outline),

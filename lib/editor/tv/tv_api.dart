@@ -14,7 +14,7 @@ import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/tv/auth.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 
 /// A node with one visual module, as the catalogue offers it.
@@ -143,12 +143,10 @@ class TvApi {
             knownRevision = data['revision'] as int;
             continue;
           }
-          if (event == 'command') {
-            final entry = CommandLogEntry.fromJson(
-              data.cast<String, Object?>(),
-            );
+          if (event == 'edit') {
+            final entry = EditLogEntry.fromJson(data.cast<String, Object?>());
             knownRevision = max(knownRevision ?? 0, entry.revision);
-            _commandEntries.add(entry);
+            _editEntries.add(entry);
             continue;
           }
           yield await _state(data);
@@ -163,23 +161,23 @@ class TvApi {
     }
   }
 
-  final _commandEntries = StreamController<CommandLogEntry>.broadcast();
+  final _editEntries = StreamController<EditLogEntry>.broadcast();
 
-  /// The newest revision of the TV's commands this page has heard of, which
-  /// is how far its view of the layout can be trusted to go.
+  /// The newest revision of the TV's edits this page has heard of, which is
+  /// how far its view of the document can be trusted to go.
   int? knownRevision;
 
-  /// Each command the TV does, as it hears of it on the event stream that
+  /// Each edit the TV does, as it hears of it on the event stream that
   /// [states] follows.
-  Stream<CommandLogEntry> get commandEntries => _commandEntries.stream;
+  Stream<EditLogEntry> get editEntries => _editEntries.stream;
 
   /// What the TV did after [revision]; null if it no longer keeps all of it.
-  Future<List<CommandLogEntry>?> commandEntriesAfter(int revision) async {
+  Future<List<EditLogEntry>?> editEntriesAfter(int revision) async {
     final reply = await _ask('GET', '/api/commands/log?after=$revision') as Map;
     if (reply['entries'] case final List<Object?> entries) {
       return [
         for (final entry in entries)
-          CommandLogEntry.fromJson((entry! as Map).cast<String, Object?>()),
+          EditLogEntry.fromJson((entry! as Map).cast<String, Object?>()),
       ];
     }
     return null;
@@ -419,19 +417,19 @@ class TvApi {
       (await _ask('POST', '/api/act', act.toJson()) as Map)['message']
           as String?;
 
-  /// Has the TV do [command]; returns the revision it left the layout at.
-  Future<int> command(Map<String, Object?> command, {int? basedOn}) =>
-      _revision('/api/commands', {...command, 'basedOn': ?basedOn});
+  /// Has the TV do [edit]; returns the revision it left the document at.
+  Future<int> runEdit(Map<String, Object?> edit, {int? basedOn}) =>
+      _revision('/api/commands', {...edit, 'basedOn': ?basedOn});
 
-  Future<int> undoCommand() => _revision('/api/commands/undo');
+  Future<int> undoEdit() => _revision('/api/commands/undo');
 
-  Future<int> redoCommand() => _revision('/api/commands/redo');
+  Future<int> redoEdit() => _revision('/api/commands/redo');
 
   Future<int> _revision(String path, [Object? body]) async {
     try {
       return (await _ask('POST', path, body) as Map)['revision'] as int;
     } on TvRefused catch (refused) {
-      if (refused.status == 409) throw CommandRefused(refused.message);
+      if (refused.status == 409) throw EditRefused(refused.message);
       rethrow;
     }
   }
@@ -464,24 +462,24 @@ class TvApi {
   }
 }
 
-/// Commands the TV does, for the page; the TV knows who is asking by the
-/// device the page paired as.
+/// Edits the TV does, for the page; the TV knows who is asking by the device
+/// the page paired as.
 class TvCommands implements Commands {
   const TvCommands(this._api, {this.onRan});
 
   final TvApi _api;
 
-  /// Told after the TV did a command, which the editor can undo.
+  /// Told after the TV did an edit, which the editor can undo.
   final void Function()? onRan;
 
   @override
   Future<int> run(
-    Command command, {
+    Edit edit, {
     String session = launcherSession,
     int? basedOn,
   }) async {
-    final revision = await _api.command(
-      command.toJson(),
+    final revision = await _api.runEdit(
+      edit.toJson(),
       basedOn: basedOn ?? _api.knownRevision,
     );
     onRan?.call();
@@ -489,18 +487,18 @@ class TvCommands implements Commands {
   }
 
   @override
-  Future<int> undo({String session = launcherSession}) => _api.undoCommand();
+  Future<int> undo({String session = launcherSession}) => _api.undoEdit();
 
   @override
-  Future<int> redo({String session = launcherSession}) => _api.redoCommand();
+  Future<int> redo({String session = launcherSession}) => _api.redoEdit();
 
   @override
   int get revision => _api.knownRevision ?? 0;
 
   @override
-  Stream<CommandLogEntry> get entries => _api.commandEntries;
+  Stream<EditLogEntry> get entries => _api.editEntries;
 
   @override
-  Future<List<CommandLogEntry>?> entriesAfter(int revision) =>
-      _api.commandEntriesAfter(revision);
+  Future<List<EditLogEntry>?> entriesAfter(int revision) =>
+      _api.editEntriesAfter(revision);
 }

@@ -9,8 +9,7 @@ import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/main.dart';
 import 'package:openlauncher/editor/panels/panels.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
@@ -48,18 +47,18 @@ void main() {
 
     LauncherConfig config() => container.read(configProvider).value!;
     Future<void> send(List<SliceEdit> edits) async {
-      await container.read(commandsProvider).run(EditSlice(edits));
+      await container.read(commandsProvider).run(Edit(edits));
       await pumpEventQueue();
     }
 
     Future<void> setting(String key, Object? value) => send([
-      SliceEdit(const ConfigAddress(), [SetSetting(key, value)]),
+      SliceEdit(const DocumentAddress(), [SetSetting(key, value)]),
     ]);
 
     Future<void> entry(String key, String name, String? value) => send([
-      SliceEdit(const ConfigAddress(), [SetEntry(key, name, value)]),
+      SliceEdit(const DocumentAddress(), [SetEntry(key, name, value)]),
     ]);
-    History history() => container.read(historyProvider.notifier);
+    EditorHistory history() => container.read(historyProvider.notifier);
     Moments moments() => container.read(historyProvider);
 
     /// Takes the cards that hold [entity] off the screen, as one edit.
@@ -67,10 +66,10 @@ void main() {
       await container
           .read(commandsProvider)
           .run(
-            EditSlice([
+            Edit([
               for (final item in config().layout.items)
                 if (item.handed.contains(node))
-                  SliceEdit(LayoutAddress(item.id), const [RemoveNode()]),
+                  SliceEdit(NodeAddress(item.id), const [RemoveNode()]),
             ]),
           );
       await pumpEventQueue();
@@ -151,8 +150,8 @@ void main() {
           .firstWhere((item) => item.handed.contains('system:app/a'))
           .id;
       await send([
-        SliceEdit(LayoutAddress(card), const [RemoveNode()]),
-        const SliceEdit(ConfigAddress(), [
+        SliceEdit(NodeAddress(card), const [RemoveNode()]),
+        const SliceEdit(DocumentAddress(), [
           SetEntry('names', 'system:app/b', 'Series'),
         ]),
       ]);
@@ -175,16 +174,16 @@ void main() {
     });
 
     test('only the newest steps are kept', () async {
-      for (var i = 0; i <= History.limit; i++) {
+      for (var i = 0; i <= EditorHistory.limit; i++) {
         await setting('wallpaperEvery', i + 1);
       }
-      expect(moments().past, hasLength(History.limit));
+      expect(moments().past, hasLength(EditorHistory.limit));
     });
 
     test('a TV with nothing to undo starts the history again', () async {
       await takeOff('system:app/a');
       tv.restart();
-      await expectLater(history().undo(), throwsA(isA<CommandRefused>()));
+      await expectLater(history().undo(), throwsA(isA<EditRefused>()));
       expect(moments().past, isEmpty);
       expect(moments().future, isEmpty);
     });
@@ -216,10 +215,10 @@ void main() {
     return ref;
   }
 
-  testWidgets('a command the TV refuses is said, and is not a step to undo', (
+  testWidgets('an edit the TV refuses is said, and is not a step to undo', (
     tester,
   ) async {
-    final tv = FakeTv(_state())..commandRefusal = 'That layout is gone.';
+    final tv = FakeTv(_state())..editRefusal = 'That layout is gone.';
     final ref = await pump(tester, tv, const Size(1600, 900));
     await tester.tap(find.text('Objects'));
     await tester.pumpAndSettle();

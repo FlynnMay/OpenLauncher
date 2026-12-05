@@ -4,14 +4,12 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
 
 /// How it arranges its children, and whether new apps go in it.
 List<Widget> layoutEditor(ModuleEdit edit) => [
   ...edit.fields(),
   // Not an instance or in a prefab, nor docked or in something docked.
-  if (edit.onCommand case final onCommand?
+  if (edit.changeDocument case final changeDocument?
       when edit.single &&
           !edit.node.isInstance &&
           !edit.inPrefab &&
@@ -23,13 +21,7 @@ List<Widget> layoutEditor(ModuleEdit edit) => [
         label: 'New apps go here',
         value: ref.watch(inboxProvider) == edit.node.id,
         onChanged: (here) {
-          if (here) {
-            onCommand(
-              EditSlice([
-                SliceEdit(const ConfigAddress(), [SetInbox(edit.node.id)]),
-              ]),
-            );
-          }
+          if (here) changeDocument((doc) => doc.setInbox(edit.node.id));
         },
       ),
     ),

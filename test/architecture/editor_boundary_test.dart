@@ -34,7 +34,7 @@ void main() {
     );
   });
 
-  test('the editor changes the layout by commands, not by writing it', () {
+  test('the editor changes the layout by edits, not by writing it', () {
     expect(filesMatching(RegExp(r'\.(setLayout|revertLayout)\(')), isEmpty);
   });
 }

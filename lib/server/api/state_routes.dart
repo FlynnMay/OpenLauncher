@@ -4,16 +4,16 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/server/api/api_responses.dart';
 import 'package:openlauncher/server/config_page_state.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 /// Holds the newest page state and tells everyone listening when it changes,
-/// and when a command was done.
+/// and when an edit was done.
 class StatePublisher {
   StatePublisher(this._currentRevision);
 
-  /// How many commands have been done.
+  /// How many edits have been done.
   final int Function() _currentRevision;
 
   /// Each event as the text a server-sent events stream carries.
@@ -31,8 +31,8 @@ class StatePublisher {
 
   /// A named event, so a page that only follows states does not take it for
   /// one. It is not kept for pages that connect later.
-  void publishCommand(CommandLogEntry entry) =>
-      _events.add('event: command\ndata: ${jsonEncode(entry.toJson())}\n\n');
+  void publishEdit(EditLogEntry entry) =>
+      _events.add('event: edit\ndata: ${jsonEncode(entry.toJson())}\n\n');
 
   void close() => _events.close();
 
@@ -44,7 +44,7 @@ class StatePublisher {
     void send(String text) => out.add(utf8.encode(text));
     out = StreamController(
       onListen: () {
-        // First, how far the commands have got, to judge later ones by.
+        // First, how far the edits have got, to judge later ones by.
         send(
           'event: revision\ndata: ${jsonEncode({'revision': _currentRevision()})}\n\n',
         );

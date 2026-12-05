@@ -5,8 +5,7 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 /// The body of a module's section in the inspector.
 typedef ModuleEditor = List<Widget> Function(ModuleEdit edit);
@@ -17,8 +16,8 @@ class ModuleEdit {
     required this.type,
     required List<Node> nodes,
     required this.parents,
-    required this.send,
-    this.onCommand,
+    required this.changeEach,
+    this.changeDocument,
     this.prefabs = const {},
     this.inPrefab = false,
     this.exposable = false,
@@ -27,7 +26,6 @@ class ModuleEdit {
   }) : on = [
          for (final node in nodes) !resolved(node, prefabs).isOff(type.name),
        ],
-       _saved = nodes,
        nodes = [for (final node in nodes) _switchedOn(node, type)],
        drawn = [
          for (final node in nodes) _switchedOn(resolved(node, prefabs), type),
@@ -46,15 +44,12 @@ class ModuleEdit {
   /// Their parents; none for a screen's root.
   final List<Node> parents;
 
-  /// Does operations to nodes, by id, as one step.
-  final void Function(Map<String, List<SliceOp>> opsByNode) send;
+  /// Makes [how] on each of the nodes, as one step.
+  final void Function(void Function(Handle node) how) changeEach;
 
-  /// Does a command that is not an edit of the nodes, such as making a
-  /// container the inbox; null where there is no such thing to do.
-  final void Function(Command command)? onCommand;
-
-  /// As saved, with nothing switched on for show.
-  final List<Node> _saved;
+  /// Makes [how] on the document, for what is not a change to the nodes,
+  /// such as making a container the inbox; null where there is none.
+  final void Function(void Function(Document doc) how)? changeDocument;
 
   final Map<String, Prefab> prefabs;
 
@@ -102,29 +97,31 @@ class ModuleEdit {
       ? ({...?node.modules[type.name]?.keys}..remove(enabledKey))
       : const {};
 
-  void _all(List<SliceOp> ops) => send({for (final id in ids) id: ops});
+  /// Makes [how] on the module of each node.
+  void _each(void Function(Handle module) how) =>
+      changeEach((node) => how(node.module(type.name)));
 
   /// Sets [key] on every node: an instance's over its prefab's.
   void set(String key, Object? value) =>
-      _all([SetField(type.name, key, value)]);
+      _each((module) => module.set(key, value));
 
   /// Takes the instance's own [key] away.
   void revert(String key) => revertAll([key]);
 
   /// Takes the instance's own [keys] away.
   void revertAll(List<String> keys) =>
-      _all([for (final key in keys) RevertField(type.name, key)]);
+      _each((module) => keys.forEach(module.revert));
 
-  void switchTo({required bool on}) => _all([SwitchModule(type.name, on)]);
+  void switchTo({required bool on}) =>
+      _each((module) => module.switchModule(on: on));
 
-  void remove() => _all([RemoveModule(type.name)]);
+  void remove() => _each((module) => module.removeModule());
 
-  void add() => _all([AddModule(type.name)]);
+  void add() => _each((module) => module.addModule());
 
   /// Changes each node as [how] says, as the modules that come out different.
-  void onChanged(Node Function(Node node) how) => send({
-    for (final node in _saved) node.id: moduleOpsBetween(node, how(node)),
-  });
+  void onChanged(Node Function(Node node) how) =>
+      changeEach((node) => node.change(how));
 
   /// Generated fields for [fields], the module's own by default.
   List<Widget> fields([List<Field>? fields]) => ruleFields(

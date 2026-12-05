@@ -288,7 +288,7 @@ words in the last column.
 | Override | A change you make to something you didn't author, such as an instance or a pack node. | a renamed app, a custom icon | names, icon overrides |
 | Pack | An installable bundle that is itself a node, holding nodes, prefabs, sources, generators, fields and assets. | system, material, homeassistant | |
 | Generator | Makes one child node of its pack for each row a source returns. | apps: `os://apps` rows become app nodes | |
-| Save | Everything you changed, kept by the host: a shared library plus each client's screens. | | config, launcher config |
+| Document | The whole file the host keeps, everything you changed: a shared library plus each client's screens. | | save, config, launcher config |
 
 ### Values
 
@@ -310,15 +310,16 @@ words in the last column.
 | Action | A named list of steps a node offers to others. | open, info, uninstall | |
 | Step | One thing to do: run a node's action, or call an operation. | `{"do": "open", "node": "{{self.app}}"}` | act |
 | Operation | Something the launcher itself can do, at an `os://` or `launcher://` address. | `os://apps/launch` | |
-| Edit | The only way to change the Save, with undo. | | command, edit slice |
-| Slice | The part of the tree an edit targets. | `layout:home/main` | |
+| Handle | A grip on one place in the document, found by address; each call changes the document at once. | `doc.find('card-3#text').set('size', 18)` | slice |
+| Edit | What a document's handles did: the only way to change it, sent and undone as one step. | | command, edit slice |
+| Slice edit | The part of an edit done at one place in the document. | | |
 | History | The list of edits that undo and redo walk through. | | command log |
 
 ### Running it
 
 | Word | Meaning | Example | Replaces |
 |---|---|---|---|
-| Host | The program that keeps the Save, packs and secrets, takes every edit and tells each client. | inside the TV app, or on a PC, Pi or Docker | server, config server |
+| Host | The program that keeps the document, packs and secrets, takes every edit and tells each client. | inside the TV app, or on a PC, Pi or Docker | server, config server |
 | Client | Anything that shows or edits the launcher and connects to a host. | Lounge TV, a phone, a VIDAA page, the editor | |
 | Link | How a client reaches its host: local when the host is in the same app, network otherwise. | | TV API, TV link |
 | Protocol | The messages a link carries, such as edits, revisions, device reports and fetches. | | |
@@ -342,9 +343,9 @@ words in the last column.
 
 Words that are not used: entity, component, endpoint, feed, act, command,
 config, setting, pack setting, dock, drawer, media, platform, node data,
-operations manager, kind, server, remote adapter. **Layout** means only the
-module that arranges children (cells, line, free); the saved screens are part
-of the Save. **Scope** stays inside the resolver.
+operations manager, kind, server, remote adapter, save. **Layout** means only
+the module that arranges children (cells, line, free); the saved screens are
+part of the document. **Scope** stays inside the resolver.
 
 ## Development
 

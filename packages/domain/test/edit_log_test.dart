@@ -1,18 +1,17 @@
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:test/test.dart';
 
-CommandLogEntry _record(CommandLog log, String session) => log.record(
+EditLogEntry _record(EditLog log, String session) => log.record(
   session: session,
-  action: CommandAction.run,
-  command: EditSlice([
-    const SliceEdit(ConfigAddress(), [AddScreen(id: 'tv')]),
+  cause: EditCause.run,
+  edit: Edit([
+    const SliceEdit(DocumentAddress(), [AddScreen(id: 'tv')]),
   ]).toJson(),
 );
 
 void main() {
   test('counts what is recorded and tells listeners', () {
-    final log = CommandLog();
+    final log = EditLog();
     final heard = <int>[];
     log.added.listen((entry) => heard.add(entry.revision));
     _record(log, 'one');
@@ -22,7 +21,7 @@ void main() {
   });
 
   test('says what came after a revision, oldest first', () {
-    final log = CommandLog();
+    final log = EditLog();
     for (var i = 0; i < 4; i++) {
       _record(log, 'one');
     }
@@ -31,7 +30,7 @@ void main() {
   });
 
   test('says when what was missed is no longer kept', () {
-    final log = CommandLog(limit: 3);
+    final log = EditLog(limit: 3);
     for (var i = 0; i < 5; i++) {
       _record(log, 'one');
     }
@@ -40,14 +39,14 @@ void main() {
   });
 
   test('an entry is the same when sent as JSON', () {
-    final entry = CommandLogEntry(
+    final entry = EditLogEntry(
       revision: 7,
       session: 'phone',
-      action: CommandAction.undo,
-      command: EditSlice([
+      cause: EditCause.undo,
+      edit: Edit([
         const SliceEdit(ScreenAddress('tv'), [RemoveScreen()]),
       ]).toJson(),
     );
-    expect(CommandLogEntry.fromJson(entry.toJson()).toJson(), entry.toJson());
+    expect(EditLogEntry.fromJson(entry.toJson()).toJson(), entry.toJson());
   });
 }

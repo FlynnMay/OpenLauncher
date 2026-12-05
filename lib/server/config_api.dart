@@ -14,7 +14,7 @@ import 'package:openlauncher/server/auth.dart';
 import 'package:openlauncher/server/config_page_state.dart';
 import 'package:openlauncher/server/editor_files.dart';
 import 'package:openlauncher/server/media_store.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
@@ -23,11 +23,11 @@ final configApiProvider = Provider<ConfigApi>((ref) {
   ref.listen(configPageStateProvider, (_, next) {
     if (next case AsyncData(:final value)) api._statePublisher.publish(value);
   }, fireImmediately: true);
-  final heardCommands = ref
+  final heardEdits = ref
       .read(commandsProvider)
       .entries
-      .listen(api._statePublisher.publishCommand);
-  ref.onDispose(heardCommands.cancel);
+      .listen(api._statePublisher.publishEdit);
+  ref.onDispose(heardEdits.cancel);
   ref.onDispose(api._statePublisher.close);
   return api;
 });
@@ -85,7 +85,7 @@ class ConfigApi {
       return errorResponse(e.status, e.message);
     } on PackRefused catch (e) {
       return errorResponse(e.status, e.message);
-    } on CommandRefused catch (e) {
+    } on EditRefused catch (e) {
       return errorResponse(409, e.message);
     }
   }

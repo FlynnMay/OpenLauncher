@@ -37,7 +37,7 @@ class _Tv extends TvApi {
   final removed = <String>[];
 
   @override
-  Future<int> command(Map<String, Object?> command, {int? basedOn}) async => 0;
+  Future<int> runEdit(Map<String, Object?> edit, {int? basedOn}) async => 0;
 
   @override
   Future<void> removePack(String id) async => removed.add(id);

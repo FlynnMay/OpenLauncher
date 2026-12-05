@@ -4,8 +4,7 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/server/api/api_responses.dart';
 import 'package:openlauncher/server/media_store.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
@@ -26,27 +25,12 @@ class ConfigRoutes implements ApiRoutes {
   Future<Response> _replaceLayout(Request request) async {
     final layout = Layout.fromJson(await readJsonObject(request));
     return revisionResponse(
-      _ref
-          .read(commandsProvider)
-          .run(
-            EditSlice([
-              SliceEdit(const ConfigAddress(), [SetLayout(layout)]),
-            ]),
-            session: editingSessionOf(request),
-          ),
+      _change(request, (doc) => doc.replaceLayout(layout)),
     );
   }
 
-  Future<Response> _resetLayoutToStarting(Request request) => revisionResponse(
-    _ref
-        .read(commandsProvider)
-        .run(
-          EditSlice([
-            const SliceEdit(ConfigAddress(), [ResetLayout()]),
-          ]),
-          session: editingSessionOf(request),
-        ),
-  );
+  Future<Response> _resetLayoutToStarting(Request request) =>
+      revisionResponse(_change(request, (doc) => doc.resetLayout()));
 
   /// Sets the config keys in the body; files are named by id. Unreadable
   /// values fall back to defaults instead of failing.
@@ -56,18 +40,18 @@ class ConfigRoutes implements ApiRoutes {
       throw FormatException(reason);
     }
     final values = await _ref.read(mediaStoreProvider).withPaths(body);
-    return revisionResponse(
-      _ref
-          .read(commandsProvider)
-          .run(
-            EditSlice([
-              SliceEdit(const ConfigAddress(), [
-                for (final MapEntry(:key, :value) in values.entries)
-                  SetSetting(key, value),
-              ]),
-            ]),
-            session: editingSessionOf(request),
-          ),
+    return revisionResponse(_change(request, (doc) => values.forEach(doc.set)));
+  }
+
+  /// [how] made as the caller's editing session; the revision after, which is
+  /// the one now when it changed nothing.
+  Future<int> _change(Request request, void Function(Document doc) how) async {
+    final edits = _ref.read(commandsProvider);
+    final revision = await edits.change(
+      await _ref.read(documentProvider.future),
+      how,
+      session: editingSessionOf(request),
     );
+    return revision ?? edits.revision;
   }
 }

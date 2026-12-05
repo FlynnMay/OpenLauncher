@@ -3,21 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 import '../support/packs.dart';
 
-Command addScreen(String id, {String name = ''}) => EditSlice([
-  SliceEdit(const ConfigAddress(), [AddScreen(id: id, label: name)]),
+Edit addScreen(String id, {String name = ''}) => Edit([
+  SliceEdit(const DocumentAddress(), [AddScreen(id: id, label: name)]),
 ]);
 
-Command removeScreen(String id) => EditSlice([
+Edit removeScreen(String id) => Edit([
   SliceEdit(ScreenAddress(id), const [RemoveScreen()]),
 ]);
 
-Command setConfig(Map<String, Object?> values) => EditSlice([
-  SliceEdit(const ConfigAddress(), [
+Edit setConfig(Map<String, Object?> values) => Edit([
+  SliceEdit(const DocumentAddress(), [
     for (final MapEntry(:key, :value) in values.entries) SetSetting(key, value),
   ]),
 ]);
@@ -45,7 +44,7 @@ void main() {
       screen.id,
   ];
 
-  test('a command changes the saved layout and counts a revision', () async {
+  test('a edit changes the saved layout and counts a revision', () async {
     final c = await launcher();
     final commands = c.read(commandsProvider);
     expect(await commands.run(addScreen('tv')), 1);
@@ -67,21 +66,21 @@ void main() {
 
     await expectLater(
       commands.undo(session: 'three'),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
   });
 
-  test('a refused command changes nothing and is not undoable', () async {
+  test('a refused edit changes nothing and is not undoable', () async {
     final c = await launcher();
     final commands = c.read(commandsProvider);
     await expectLater(
       commands.run(removeScreen('home'), session: 'one'),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
     expect(await screensOf(c), ['home']);
     await expectLater(
       commands.undo(session: 'one'),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
   });
 
@@ -93,8 +92,8 @@ void main() {
     await commands.run(setConfig({'wallpaperEvery': 5}), session: 'one');
     await commands.run(addScreen('tv'), session: 'one');
     await commands.run(
-      EditSlice([
-        const SliceEdit(ConfigAddress(), [
+      Edit([
+        const SliceEdit(DocumentAddress(), [
           SetSetting('names', {'a': 'Films'}),
           AddScreen(id: 'den'),
         ]),
@@ -122,8 +121,8 @@ void main() {
     expect((await c.read(configProvider.future)).ownLayout, isTrue);
 
     await commands.run(
-      EditSlice([
-        const SliceEdit(ConfigAddress(), [ResetLayout()]),
+      Edit([
+        const SliceEdit(DocumentAddress(), [ResetLayout()]),
       ]),
       session: 'one',
     );
@@ -143,7 +142,7 @@ void main() {
     final commands = c.read(commandsProvider);
     await expectLater(
       commands.run(setConfig({'layout': 1})),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
     await expectLater(
       commands.run(
@@ -151,14 +150,14 @@ void main() {
           'names': {'a': 'x' * 61},
         }),
       ),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
   });
 
-  test('every command done is logged, with who did it and how', () async {
+  test('every edit done is logged, with who did it and how', () async {
     final c = await launcher();
     final commands = c.read(commandsProvider);
-    final heard = <CommandLogEntry>[];
+    final heard = <EditLogEntry>[];
     commands.entries.listen(heard.add);
 
     await commands.run(addScreen('tv'), session: 'phone');
@@ -167,19 +166,19 @@ void main() {
 
     expect([for (final e in heard) e.revision], [1, 2, 3]);
     expect(
-      [for (final e in heard) e.action],
-      [CommandAction.run, CommandAction.undo, CommandAction.redo],
+      [for (final e in heard) e.cause],
+      [EditCause.run, EditCause.undo, EditCause.redo],
     );
     expect(heard.every((e) => e.session == 'phone'), isTrue);
-    // An undo logs the command that took the change back.
-    expect(heard[1].command['type'], 'slice.edit');
+    // An undo logs the edit that took the change back.
+    expect(heard[1].edit['edits'], isNotEmpty);
     expect(
       [for (final e in (await commands.entriesAfter(1))!) e.revision],
       [2, 3],
     );
   });
 
-  test('a command from a view someone else has changed is refused', () async {
+  test('a edit from a view someone else has changed is refused', () async {
     final c = await launcher();
     final commands = c.read(commandsProvider);
     await commands.run(addScreen('mine'), session: 'phone');
@@ -189,7 +188,7 @@ void main() {
     // The phone looked before the laptop's change.
     await expectLater(
       commands.run(addScreen('late'), session: 'phone', basedOn: seen),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
     // Its own changes do not make it stale, and a current view is fine.
     await commands.run(
@@ -208,8 +207,8 @@ void main() {
   test('a stale view is refused only where someone else changed it', () async {
     final c = await launcher();
     final commands = c.read(commandsProvider);
-    Command name(String app, String value) => EditSlice([
-      SliceEdit(const ConfigAddress(), [SetEntry('names', app, value)]),
+    Edit name(String app, String value) => Edit([
+      SliceEdit(const DocumentAddress(), [SetEntry('names', app, value)]),
     ]);
     final seen = commands.revision;
     await commands.run(name('a', 'Alpha'), session: 'phone');
@@ -219,7 +218,7 @@ void main() {
     // Not the same entry the phone changed.
     await expectLater(
       commands.run(name('a', 'Late'), session: 'laptop', basedOn: seen),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
     expect((await c.read(configProvider.future)).names, {
       'a': 'Alpha',
@@ -278,21 +277,21 @@ void main() {
     await c.read(configProvider.future);
     await expectLater(
       c.read(commandsProvider).undo(session: 'phone'),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
   });
 
-  test('a refused command is not logged', () async {
+  test('a refused edit is not logged', () async {
     final c = await launcher();
     final commands = c.read(commandsProvider);
     await expectLater(
       commands.run(removeScreen('home')),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
     expect(await commands.entriesAfter(0), isEmpty);
   });
 
-  test('commands sent together each see the one before', () async {
+  test('edits sent together each see the one before', () async {
     final c = await launcher();
     final commands = c.read(commandsProvider);
     await Future.wait([

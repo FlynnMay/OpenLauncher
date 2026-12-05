@@ -9,7 +9,7 @@ abstract class _Tree {
 
   void replace(String id, Node Function(Node node) change);
 
-  Address addressOf(String id);
+  EditAddress addressOf(String id);
 
   /// Puts the node of [op] [op.where] node [targetId] is; the node as put,
   /// with ids that were free.
@@ -26,16 +26,16 @@ class _StoredTarget extends _Target {
   final _Applier applier;
   final _Tree tree;
   final String id;
-  final Address address;
+  final EditAddress address;
 
   Map<String, Prefab> get _prefabs => applier.document.prefabs;
 
   ModuleType _type(String module) =>
-      moduleNamed(module) ?? (throw CommandRefused('There is no "$module".'));
+      moduleNamed(module) ?? (throw EditRefused('There is no "$module".'));
 
   @override
   List<SliceEdit> apply(SliceOp op) {
-    final node = tree.find(id) ?? (throw const CommandRefused(_nothingThere));
+    final node = tree.find(id) ?? (throw const EditRefused(_nothingThere));
     switch (op) {
       case SetField(:final module, :final field, :final value):
         if (module == sizingModule.name) {
@@ -68,7 +68,7 @@ class _StoredTarget extends _Target {
         return _replaced(node, node.withVariant(variant));
       case SetOverrides(:final overrides):
         if (!node.isInstance) {
-          throw const CommandRefused('That is not an instance.');
+          throw const EditRefused('That is not an instance.');
         }
         return _replaced(node, node.copyWith(overrides: overrides));
       case SetName(:final value):
@@ -77,7 +77,7 @@ class _StoredTarget extends _Target {
         return _replaced(node, node.copyWith(transform: transform));
       case Unpack():
         if (!node.isInstance) {
-          throw const CommandRefused('That is not an instance.');
+          throw const EditRefused('That is not an instance.');
         }
         return _replaced(
           node,
@@ -103,11 +103,11 @@ class _StoredTarget extends _Target {
           RevertPrefab() ||
           DeletePrefab() ||
           RenameChild():
-        throw const CommandRefused('That cannot be done to a node.');
+        throw const EditRefused('That cannot be done to a node.');
       case Place(:final rect, :final size):
         final parent = tree.parentOf(id);
         if (parent == null || parent.mode != LayoutMode.free) {
-          throw const CommandRefused('Only a free layout places by position.');
+          throw const EditRefused('Only a free layout places by position.');
         }
         return _replaced(node, placedAt(node, rect, size));
       case ReplaceNode(node: final next):
@@ -125,7 +125,7 @@ class _StoredTarget extends _Target {
   Node _sized(Node node, String field, Object? value) {
     final parent =
         tree.parentOf(id) ??
-        (throw const CommandRefused('A screen\'s root has no size to set.'));
+        (throw const EditRefused('A screen\'s root has no size to set.'));
     return withSizing(node, parent, field, (value as num?)?.toDouble());
   }
 
@@ -133,14 +133,14 @@ class _StoredTarget extends _Target {
   /// held is no longer on the screen in its own right, and is not put back.
   List<SliceEdit> _madePrefab(Node node, MakePrefab op) {
     if (tree is! _LayoutTree) {
-      throw const CommandRefused('A prefab is made of something on a screen.');
+      throw const EditRefused('A prefab is made of something on a screen.');
     }
     if (applier.document.prefabs.containsKey(op.prefabId)) {
-      throw const CommandRefused('A prefab has that id already.');
+      throw const EditRefused('A prefab has that id already.');
     }
     final layout = applier.document.layout;
     if (findItems(layout, {id}).isEmpty) {
-      throw const CommandRefused('A screen\'s root cannot be made a prefab.');
+      throw const EditRefused('A screen\'s root cannot be made a prefab.');
     }
     final made = asPrefab(node, op.prefabId, op.prefabName, size: op.size);
     final replaced = changeItems(layout, {id}, (_, _) => made.instance);
@@ -160,7 +160,7 @@ class _StoredTarget extends _Target {
     applier.setPrefab(made.prefab);
     return [
       SliceEdit(address, [ReplaceNode(node)]),
-      SliceEdit(const ConfigAddress(), [
+      SliceEdit(const DocumentAddress(), [
         SetRemoved(layout.removed),
         if (applier.document.layout.inbox != layout.inbox)
           SetInbox(layout.inbox),
@@ -183,7 +183,7 @@ abstract class _OverrideTarget extends _Target {
   _OverrideTarget(this.applier, this.address);
 
   final _Applier applier;
-  final Address address;
+  final EditAddress address;
 
   /// The id the overrides are kept under.
   String get key;
@@ -211,7 +211,7 @@ abstract class _OverrideTarget extends _Target {
       enabledKey,
       on ? null : false,
     ),
-    _ => throw CommandRefused(whyOnlyValues),
+    _ => throw EditRefused(whyOnlyValues),
   };
 
   List<SliceEdit> _set(String module, String field, Object? value) {
@@ -246,13 +246,13 @@ class _VariantTarget extends _OverrideTarget {
   @override
   Overrides get overrides =>
       (_prefab.variants[variant] ??
-              (throw const CommandRefused('That variant is gone.')))
+              (throw const EditRefused('That variant is gone.')))
           .overrides;
 
   @override
   Node get base =>
       _prefab.root.all.where((node) => node.id == key).firstOrNull ??
-      (throw const CommandRefused(_nothingThere));
+      (throw const EditRefused(_nothingThere));
 
   @override
   void setOverrides(Overrides next) {
@@ -275,7 +275,7 @@ class _InstanceChildTarget extends _OverrideTarget {
     this.tree,
     this.instanceId,
     this.child,
-    Address address,
+    EditAddress address,
   ) : super(applier, address);
 
   /// Where the instance is kept: the layout, or a prefab's tree.
@@ -284,7 +284,7 @@ class _InstanceChildTarget extends _OverrideTarget {
   final String instanceId, child;
 
   Node get _instance =>
-      tree.find(instanceId) ?? (throw const CommandRefused(_nothingThere));
+      tree.find(instanceId) ?? (throw const EditRefused(_nothingThere));
 
   @override
   String get whyOnlyValues => _overridesOnly;
@@ -301,7 +301,7 @@ class _InstanceChildTarget extends _OverrideTarget {
     final prefab = applier._prefab(instance.prefab!);
     final shown = prefab.rootAs(prefab.variantOf(instance));
     return shown.all.where((node) => node.id == child).firstOrNull ??
-        (throw const CommandRefused(_nothingThere));
+        (throw const EditRefused(_nothingThere));
   }
 
   @override
@@ -324,7 +324,7 @@ class _LayoutTree extends _Tree {
   Node? parentOf(String id) => findItems(_layout, {id}).firstOrNull?.parent;
 
   @override
-  Address addressOf(String id) => LayoutAddress(id);
+  EditAddress addressOf(String id) => NodeAddress(id);
 
   @override
   void replace(String id, Node Function(Node node) change) {
@@ -345,12 +345,12 @@ class _LayoutTree extends _Tree {
     final String containerId;
     String? before;
     if (where == Where.into) {
-      if (find(targetId) == null) throw const CommandRefused(_nothingThere);
+      if (find(targetId) == null) throw const EditRefused(_nothingThere);
       containerId = targetId;
     } else {
       final found =
           findItems(layout, {targetId}).firstOrNull ??
-          (throw const CommandRefused(_nothingThere));
+          (throw const EditRefused(_nothingThere));
       containerId = found.parent.id;
       final siblings = found.parent.children;
       final at = siblings.indexWhere((sibling) => sibling.id == targetId);
@@ -361,7 +361,7 @@ class _LayoutTree extends _Tree {
           : null;
     }
     if (refusal(layout, item, containerId) case final reason?) {
-      throw CommandRefused(reason);
+      throw EditRefused(reason);
     }
     applier.setLayout(
       item.offCells
@@ -403,7 +403,7 @@ class _LayoutTree extends _Tree {
     final layout = _layout;
     final found =
         findItems(layout, {id}).firstOrNull ??
-        (throw const CommandRefused('That cannot be removed.'));
+        (throw const EditRefused('That cannot be removed.'));
     final after = removeItem(layout, id);
     final inside = {for (final node in found.item.all) node.id};
     final present = {for (final node in after.all) node.id};
@@ -428,10 +428,10 @@ class _LayoutTree extends _Tree {
     final at = siblings.indexWhere((sibling) => sibling.id == node.id);
     final clip = NodeClip(node, cut: true);
     return at + 1 < siblings.length
-        ? SliceEdit(LayoutAddress(siblings[at + 1].id), [
+        ? SliceEdit(NodeAddress(siblings[at + 1].id), [
             Insert(Where.before, clip),
           ])
-        : SliceEdit(LayoutAddress(found.parent.id), [Insert(Where.into, clip)]);
+        : SliceEdit(NodeAddress(found.parent.id), [Insert(Where.into, clip)]);
   }
 }
 
@@ -448,7 +448,7 @@ class _PrefabTree extends _Tree {
       _prefab.root.all.where((node) => node.id == id).firstOrNull;
 
   @override
-  Address addressOf(String id) =>
+  EditAddress addressOf(String id) =>
       PrefabAddress(prefabId, child: id == _prefab.root.id ? null : id);
 
   @override
@@ -475,20 +475,19 @@ class _PrefabTree extends _Tree {
   Node insert(String targetId, Insert op) {
     final where = op.where;
     final prefab = _prefab;
-    final target =
-        find(targetId) ?? (throw const CommandRefused(_nothingThere));
+    final target = find(targetId) ?? (throw const EditRefused(_nothingThere));
     final item = freshened(op.clip.node, {
       for (final node in prefab.root.all) node.id,
     });
     for (final part in item.all) {
       if (part.isInstance &&
           holdsPrefab(part.prefab!, prefabId, applier.document.prefabs)) {
-        throw const CommandRefused('A prefab cannot contain itself.');
+        throw const EditRefused('A prefab cannot contain itself.');
       }
     }
     if (where == Where.into) {
       if (!target.isContainer) {
-        throw CommandRefused('"$targetId" cannot hold children.');
+        throw EditRefused('"$targetId" cannot hold children.');
       }
       replace(
         targetId,
@@ -498,7 +497,7 @@ class _PrefabTree extends _Tree {
     }
     final parent =
         parentOf(targetId) ??
-        (throw const CommandRefused('The root of a prefab has no siblings.'));
+        (throw const EditRefused('The root of a prefab has no siblings.'));
     replace(parent.id, (node) {
       final at = node.children.indexWhere((child) => child.id == targetId);
       return node.copyWith(
@@ -513,7 +512,7 @@ class _PrefabTree extends _Tree {
   List<SliceEdit> remove(String id) {
     final parent =
         parentOf(id) ??
-        (throw const CommandRefused('The root of a prefab cannot be removed.'));
+        (throw const EditRefused('The root of a prefab cannot be removed.'));
     final at = parent.children.indexWhere((child) => child.id == id);
     final node = parent.children[at];
     final next = at + 1 < parent.children.length
@@ -546,7 +545,7 @@ class _ConfigTarget extends _Target {
 
   Document get _document => applier.document;
 
-  static const _address = ConfigAddress();
+  static const _address = DocumentAddress();
 
   @override
   List<SliceEdit> apply(SliceOp op) {
@@ -559,7 +558,7 @@ class _ConfigTarget extends _Target {
         ];
       case SetInbox(:final containerId):
         if (layout.node(containerId) == null) {
-          throw const CommandRefused(_nothingThere);
+          throw const EditRefused(_nothingThere);
         }
         applier.setLayout(layout.copyWith(inbox: containerId));
         return [
@@ -586,7 +585,7 @@ class _ConfigTarget extends _Target {
         return _addScreen(op);
       case RestoreScreen(:final screen, :final index):
         if (layout.screen(screen.id) != null) {
-          throw CommandRefused('Screen "${screen.id}" is already there.');
+          throw EditRefused('Screen "${screen.id}" is already there.');
         }
         final screens = [...layout.screens];
         screens.insert(index.clamp(0, screens.length), screen);
@@ -596,7 +595,7 @@ class _ConfigTarget extends _Target {
         ];
       case SetStartup(:final screenId, :final remember):
         if (screenId != null && layout.screen(screenId) == null) {
-          throw const CommandRefused(noSuchScreen);
+          throw const EditRefused(noSuchScreen);
         }
         applier.setLayout(
           layout.copyWith(
@@ -619,17 +618,17 @@ class _ConfigTarget extends _Target {
       case ResetLayout():
         return _replacedLayout(
           _document.startingLayout ??
-              (throw const CommandRefused('There is no starting layout.')),
+              (throw const EditRefused('There is no starting layout.')),
           ownLayout: false,
         );
       default:
-        throw const CommandRefused('That cannot be done to the config.');
+        throw const EditRefused('That cannot be done to the config.');
     }
   }
 
   Object? _settingNamed(String key) {
     if (!_document.settings.containsKey(key)) {
-      throw CommandRefused('Not a setting: $key');
+      throw EditRefused('Not a setting: $key');
     }
     return _document.settings[key];
   }
@@ -637,7 +636,7 @@ class _ConfigTarget extends _Target {
   Map<Object?, Object?> _mapNamed(String key) => switch (_settingNamed(key)) {
     final Map<Object?, Object?> map => map,
     null => const {},
-    _ => throw CommandRefused('"$key" does not hold entries.'),
+    _ => throw EditRefused('"$key" does not hold entries.'),
   };
 
   void _setSettings(Map<String, Object?> settings) =>
@@ -684,7 +683,7 @@ class _ScreenTarget extends _Target {
   Layout get _layout => applier.document.layout;
 
   Screen get _screen =>
-      _layout.screen(screenId) ?? (throw const CommandRefused(noSuchScreen));
+      _layout.screen(screenId) ?? (throw const EditRefused(noSuchScreen));
 
   @override
   List<SliceEdit> apply(SliceOp op) {
@@ -698,7 +697,7 @@ class _ScreenTarget extends _Target {
       case RemoveScreen():
         final screen = _screen;
         if (_layout.screens.length < 2) {
-          throw const CommandRefused('The last screen stays.');
+          throw const EditRefused('The last screen stays.');
         }
         final index = _layout.screens.indexWhere((one) => one.id == screenId);
         applier.setLayout(
@@ -712,12 +711,12 @@ class _ScreenTarget extends _Target {
               .normalised(),
         );
         return [
-          SliceEdit(const ConfigAddress(), [RestoreScreen(screen, index)]),
+          SliceEdit(const DocumentAddress(), [RestoreScreen(screen, index)]),
         ];
       case DuplicateScreen():
         return _duplicate();
       default:
-        throw const CommandRefused('That cannot be done to a screen.');
+        throw const EditRefused('That cannot be done to a screen.');
     }
   }
 
@@ -759,7 +758,7 @@ class _ScreenTarget extends _Target {
         settings[setting] = {...pictures, ...added};
         undo.addAll([
           for (final key in added.keys)
-            SliceEdit(const ConfigAddress(), [SetEntry(setting, key, null)]),
+            SliceEdit(const DocumentAddress(), [SetEntry(setting, key, null)]),
         ]);
       }
     }
@@ -776,7 +775,7 @@ class _PrefabLevelTarget extends _Target {
   final String prefabId;
   final String? child;
 
-  Address get _address => PrefabAddress(prefabId);
+  EditAddress get _address => PrefabAddress(prefabId);
 
   Prefab? get _own =>
       applier.ownPrefabs.where((one) => one.id == prefabId).firstOrNull;
@@ -792,7 +791,7 @@ class _PrefabLevelTarget extends _Target {
     switch (op) {
       case SavePrefab(:final prefab):
         if (prefab.id != prefabId) {
-          throw const CommandRefused('That is another prefab.');
+          throw const EditRefused('That is another prefab.');
         }
         final back = _putBack ?? SliceEdit(_address, const [RevertPrefab()]);
         applier.setPrefab(prefab);
@@ -809,16 +808,16 @@ class _PrefabLevelTarget extends _Target {
       case RenameChild(:final to):
         return _rename(to);
       default:
-        throw const CommandRefused('That cannot be done to a prefab.');
+        throw const EditRefused('That cannot be done to a prefab.');
     }
   }
 
   List<SliceEdit> _delete() {
     final prefab =
         applier.document.prefabs[prefabId] ??
-        (throw const CommandRefused('That prefab is gone.'));
+        (throw const EditRefused('That prefab is gone.'));
     if (applier.document.shippedPrefabs.containsKey(prefabId)) {
-      throw const CommandRefused('A pack\'s prefab is reverted, not deleted.');
+      throw const EditRefused('A pack\'s prefab is reverted, not deleted.');
     }
     final before = applier.document.layout;
     final gone = withoutPrefab(
@@ -837,15 +836,15 @@ class _PrefabLevelTarget extends _Target {
   }
 
   List<SliceEdit> _rename(String to) {
-    final from = child ?? (throw const CommandRefused(_nothingThere));
+    final from = child ?? (throw const EditRefused(_nothingThere));
     final prefab =
         applier.document.prefabs[prefabId] ??
-        (throw const CommandRefused('That prefab is gone.'));
+        (throw const EditRefused('That prefab is gone.'));
     if (!prefab.root.all.any((part) => part.id == from)) {
-      throw const CommandRefused(_nothingThere);
+      throw const EditRefused(_nothingThere);
     }
     if (prefab.root.all.any((part) => part.id == to)) {
-      throw CommandRefused('Another part of the prefab is called "$to".');
+      throw EditRefused('Another part of the prefab is called "$to".');
     }
     final own = withPrefab(applier.ownPrefabs, prefab);
     final renamed = withPartRenamed(
@@ -871,12 +870,12 @@ class _PrefabLevelTarget extends _Target {
       for (final node in before.all)
         if (now[node.id] case final changed?
             when !jsonEquals(changed.toJson(), node.toJson()))
-          SliceEdit(LayoutAddress(node.id), [ReplaceNode(node)]),
+          SliceEdit(NodeAddress(node.id), [ReplaceNode(node)]),
       if (!jsonEquals(
         before.removed.toList()..sort(),
         after.removed.toList()..sort(),
       ))
-        SliceEdit(const ConfigAddress(), [SetRemoved(before.removed)]),
+        SliceEdit(const DocumentAddress(), [SetRemoved(before.removed)]),
     ];
   }
 }

@@ -5,20 +5,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/command_history_store.dart';
 import 'package:openlauncher/core/commands/commands_interface.dart';
+import 'package:openlauncher/core/commands/document_provider.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher/core/prefabs/prefabs.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
-/// Runs commands on the layout this app holds, one at a time.
+/// Runs edits on the document this app holds, one at a time.
 class CommandRunner implements Commands {
   CommandRunner(this._ref);
 
   final Ref _ref;
-  var _history = CommandHistory();
-  final _log = CommandLog();
+  var _history = History();
+  final _log = EditLog();
   Future<void> _queue = Future.value();
 
   /// What the sessions could undo before the app last stopped.
@@ -26,9 +24,8 @@ class CommandRunner implements Commands {
 
   Future<void> _restoreHistory() async {
     try {
-      _history = CommandHistory.fromJson(
+      _history = History.fromJson(
         await _ref.read(commandHistoryStoreProvider).load(),
-        read: commandFromJson,
       );
     } on Object catch (error) {
       debugPrint('Starting without the undo history: $error');
@@ -47,54 +44,50 @@ class CommandRunner implements Commands {
 
   @override
   Future<int> run(
-    Command command, {
+    Edit edit, {
     String session = launcherSession,
     int? basedOn,
   }) => _inTurn(() async {
-    if (basedOn != null) _refuseIfOthersChangedSince(basedOn, session, command);
-    _history.recordChange(session, await _applyAndSaveReturningUndo(command));
-    return _logged(session, CommandAction.run, command);
+    if (basedOn != null) _refuseIfOthersChangedSince(basedOn, session, edit);
+    _history.recordChange(session, await _applyAndSaveReturningUndo(edit));
+    return _logged(session, EditCause.run, edit);
   });
 
   @override
   Future<int> undo({String session = launcherSession}) => _inTurn(() async {
-    final command =
-        _history.nextUndo(session) ?? (throw const CommandRefused(_noUndo));
-    _history.recordUndo(session, await _applyAndSaveReturningUndo(command));
-    return _logged(session, CommandAction.undo, command);
+    final edit =
+        _history.nextUndo(session) ?? (throw const EditRefused(_noUndo));
+    _history.recordUndo(session, await _applyAndSaveReturningUndo(edit));
+    return _logged(session, EditCause.undo, edit);
   });
 
   @override
   Future<int> redo({String session = launcherSession}) => _inTurn(() async {
-    final command =
-        _history.nextRedo(session) ?? (throw const CommandRefused(_noRedo));
-    _history.recordRedo(session, await _applyAndSaveReturningUndo(command));
-    return _logged(session, CommandAction.redo, command);
+    final edit =
+        _history.nextRedo(session) ?? (throw const EditRefused(_noRedo));
+    _history.recordRedo(session, await _applyAndSaveReturningUndo(edit));
+    return _logged(session, EditCause.redo, edit);
   });
 
   /// What [session] looked at has been changed by someone else in the places
-  /// [command] changes, or too long ago to tell: what it is making would
+  /// [edit] changes, or too long ago to tell: what it is making would
   /// overwrite their work. Changes elsewhere do not matter.
-  void _refuseIfOthersChangedSince(
-    int revision,
-    String session,
-    Command command,
-  ) {
+  void _refuseIfOthersChangedSince(int revision, String session, Edit edit) {
     final since = _log.after(revision);
     if (since == null ||
         since.any(
           (entry) =>
               entry.session != session &&
-              areasOverlap(command.areas, _areasOf(entry)),
+              areasOverlap(edit.areas, _areasOf(entry)),
         )) {
-      throw const CommandRefused(staleView);
+      throw const EditRefused(staleView);
     }
   }
 
-  /// What a logged command changed; everything if it cannot be read.
-  static Set<String> _areasOf(CommandLogEntry entry) {
+  /// What a logged edit changed; everything if it cannot be read.
+  static Set<String> _areasOf(EditLogEntry entry) {
     try {
-      return commandFromJson(entry.command).areas;
+      return Edit.fromJson(entry.edit).areas;
     } on Object {
       return const {everywhere};
     }
@@ -109,36 +102,27 @@ class CommandRunner implements Commands {
   void close() => _log.close();
 
   @override
-  Stream<CommandLogEntry> get entries => _log.added;
+  Stream<EditLogEntry> get entries => _log.added;
 
   @override
-  Future<List<CommandLogEntry>?> entriesAfter(int revision) async =>
+  Future<List<EditLogEntry>?> entriesAfter(int revision) async =>
       _log.after(revision);
 
-  /// Records that [command] was done and returns the revision it left.
-  int _logged(String session, CommandAction action, Command command) => _log
-      .record(session: session, action: action, command: command.toJson())
-      .revision;
+  /// Records that [edit] was done and returns the revision it left.
+  int _logged(String session, EditCause cause, Edit edit) =>
+      _log.record(session: session, cause: cause, edit: edit.toJson()).revision;
 
   static const _noUndo = 'There is nothing to undo.';
   static const _noRedo = 'There is nothing to redo.';
 
-  /// Does [command] and returns the one that takes it back.
-  Future<Command> _applyAndSaveReturningUndo(Command command) async {
-    final config = await _ref.read(configProvider.future);
-    final before = Document(
-      layout: await _layoutAsEdited(config),
-      settings: config.open,
-      layoutIsTheUsers: config.ownLayout,
-      startingLayout: (await _ref.read(startingLayoutProvider.future)).layout,
-      prefabs: _ref.read(prefabsProvider),
-      shippedPrefabs: _ref.read(shippedPrefabsProvider),
-    );
-    final after = command.edit(before);
-    final back = command.undoing(before);
+  /// Does [edit] and returns the one that takes it back.
+  Future<Edit> _applyAndSaveReturningUndo(Edit edit) async {
+    final before = await _ref.read(documentProvider.future);
+    final after = edit.applyTo(before);
+    final back = edit.undoing(before);
     final changed = _changedSettings(before, after);
     if (LauncherConfig.settingsValidationError(changed) case final reason?) {
-      throw CommandRefused(reason);
+      throw EditRefused(reason);
     }
     if (changed.containsKey('packSettings')) {
       checkPackSettings(
@@ -165,15 +149,7 @@ class CommandRunner implements Commands {
       if (jsonEncode(value) != jsonEncode(before.settings[key])) key: value,
   };
 
-  /// The layout as the editor shows it: the saved one, with the entities not
-  /// placed yet in the inbox. A command's ids can name those, so it is run on
-  /// this, and saving the result places them, as saving from the editor does.
-  Future<Layout> _layoutAsEdited(LauncherConfig config) async {
-    final nodes = await _ref.read(nodesProvider.future);
-    return layoutWith(config.layout, nodes, _ref.read(prefabsProvider));
-  }
-
-  /// Two commands at once would both read the layout before either saved.
+  /// Two edits at once would both read the document before either saved.
   Future<int> _inTurn(Future<int> Function() work) {
     final result = _queue.then((_) async {
       await _restored;

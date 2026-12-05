@@ -15,36 +15,35 @@ import 'package:openlauncher/editor/editing/history.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher/editor/editing/selection.dart';
 import 'package:openlauncher/editor/tv/tv_api.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
 import 'package:openlauncher_domain/edits/tree_edits.dart';
 
-/// Where node [id] is in what is being edited: on the screens, or in the open
-/// prefab as the shown variant has it.
-Address addressOf(WidgetRef ref, String id) {
+/// Node [id] of what is being edited: on the screens, or in the open prefab
+/// as the shown variant has it.
+Handle nodeOf(Document doc, WidgetRef ref, String id) {
   final prefab = ref.read(editedPrefabProvider);
-  if (prefab == null) return LayoutAddress(id);
+  if (prefab == null) return doc.node(id);
   final shown = ref.read(prefabModeProvider)?.variant;
-  return PrefabAddress(
-    prefab.id,
-    variant: prefab.isBase(shown) ? null : prefab.variantNamed(shown),
-    child: id == prefab.root.id ? null : id,
-  );
+  final edited = doc
+      .prefab(prefab.id)
+      .variant(prefab.isBase(shown) ? null : prefab.variantNamed(shown));
+  return id == prefab.root.id ? edited.root : edited.node(id);
 }
 
-/// Does [command] on the config. The TV does it, so its rules hold and its
-/// other editors are not overwritten; undo is the TV's, and the editor keeps
-/// what was selected and open. A refusal is shown, not thrown.
-Future<void> runCommand(
+/// Makes [how] on a copy of the document and has the TV do what it recorded,
+/// so its rules hold and its other editors are not overwritten; undo is the
+/// TV's. A refusal is shown, not thrown.
+Future<void> editDocument(
   BuildContext context,
   WidgetRef ref,
-  Command command,
+  void Function(Document doc) how,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await ref.read(commandsProvider).run(command);
-  } on CommandRefused catch (refused) {
+    final document = await ref.read(documentProvider.future);
+    await ref.read(commandsProvider).change(document, how);
+  } on EditRefused catch (refused) {
     messenger.showSnackBar(SnackBar(content: Text(refused.message)));
   } on Object catch (error) {
     messenger.showSnackBar(SnackBar(content: Text('Could not save: $error')));
@@ -52,26 +51,17 @@ Future<void> runCommand(
   }
 }
 
-/// Does [edits] as one step, the first done first.
-Future<void> runEdits(
-  BuildContext context,
-  WidgetRef ref,
-  List<SliceEdit> edits,
-) =>
-    edits.isEmpty ? Future.value() : runCommand(context, ref, EditSlice(edits));
-
-/// Does [opsByNode] to the nodes, by id, as one step; the TV applies them.
+/// Makes [how] on each of the nodes [ids], as one step.
 Future<void> editNodes(
   BuildContext context,
   WidgetRef ref,
-  Map<String, List<SliceOp>> opsByNode,
-) {
-  final edits = [
-    for (final MapEntry(:key, :value) in opsByNode.entries)
-      if (value.isNotEmpty) SliceEdit(addressOf(ref, key), value),
-  ];
-  return runEdits(context, ref, edits);
-}
+  Iterable<String> ids,
+  void Function(Handle node) how,
+) => editDocument(context, ref, (doc) {
+  for (final id in ids) {
+    how(nodeOf(doc, ref, id));
+  }
+});
 
 /// Runs the launcher operation [name] and shows what it answers.
 Future<void> runLauncher(
@@ -93,12 +83,11 @@ Future<void> setSettings(
   BuildContext context,
   WidgetRef ref,
   Map<String, Object?> values,
-) => runEdits(context, ref, [
-  SliceEdit(const ConfigAddress(), [
-    for (final MapEntry(:key, :value) in TvApi.withMediaIds(values).entries)
-      SetSetting(key, value),
-  ]),
-]);
+) => editDocument(
+  context,
+  ref,
+  (doc) => TvApi.withMediaIds(values).forEach(doc.set),
+);
 
 /// Changes the config by [how], and sets the settings that came out
 /// different, each to its whole new value.
@@ -122,18 +111,17 @@ Future<void> setEntries(
   BuildContext context,
   WidgetRef ref,
   List<(String, String, String?)> entries,
-) => runEdits(context, ref, [
-  SliceEdit(const ConfigAddress(), [
-    for (final (setting, entry, value) in entries)
-      SetEntry(
-        setting,
-        entry,
-        setting == 'iconOverrides' && value != null
-            ? TvApi.mediaIdOf(value)
-            : value,
-      ),
-  ]),
-]);
+) => editDocument(context, ref, (doc) {
+  for (final (setting, entry, value) in entries) {
+    doc.setEntry(
+      setting,
+      entry,
+      setting == 'iconOverrides' && value != null
+          ? TvApi.mediaIdOf(value)
+          : value,
+    );
+  }
+});
 
 /// Calls app or node [id] [name]; none, or empty, restores its own name.
 Future<void> setName(
@@ -227,25 +215,24 @@ Future<void> placeDragged(
         });
   }
   final exists = findItems(layout, {item.id}).isNotEmpty;
-  await runEdits(context, ref, [
+  final placed = item;
+  final docked = opens;
+  await editDocument(context, ref, (doc) {
     // A node already there is moved: cut, then put.
-    if (exists) SliceEdit(addressOf(ref, item.id), const [RemoveNode()]),
-    SliceEdit(addressOf(ref, drop.before ?? drop.container), [
-      Insert(
-        drop.before == null ? Where.into : Where.before,
-        NodeClip(item, cut: exists),
-        x: drop.x,
-        y: drop.y,
-        rect: drop.rect,
-        size: drop.size,
-      ),
-    ]),
+    if (exists) nodeOf(doc, ref, placed.id).remove();
+    nodeOf(doc, ref, drop.before ?? drop.container).paste(
+      NodeClip(placed, cut: exists),
+      where: drop.before == null ? Where.into : Where.before,
+      x: drop.x,
+      y: drop.y,
+      rect: drop.rect,
+      size: drop.size,
+    );
     // The container a new card opens is docked on the startup screen.
-    if (opens != null)
-      SliceEdit(addressOf(ref, layout.start.root.id), [
-        Insert(Where.into, NodeClip(opens)),
-      ]),
-  ]);
+    if (docked != null) {
+      nodeOf(doc, ref, layout.start.root.id).paste(NodeClip(docked));
+    }
+  });
 }
 
 /// Docks a container made from [template] to [edge] if none is, and selects it,
@@ -261,11 +248,15 @@ Future<void> dockPrefab(
   final existing = dockedOn(before, edge);
   final id = existing?.id ?? before.containerIdFor(edge);
   if (existing == null) {
-    await runEdits(context, ref, [
-      SliceEdit(addressOf(ref, before.start.root.id), [
-        Insert(Where.into, NodeClip(dockedInstance(template, id, dock: edge))),
-      ]),
-    ]);
+    await editDocument(
+      context,
+      ref,
+      (doc) => nodeOf(
+        doc,
+        ref,
+        before.start.root.id,
+      ).paste(NodeClip(dockedInstance(template, id, dock: edge))),
+    );
   }
   if (!context.mounted) return;
   ref.read(selectionProvider.notifier).tap(id, adding: false);
@@ -292,17 +283,13 @@ Future<void> removeDragged(
   BuildContext context,
   WidgetRef ref,
   Dragged dragged,
-) => runEdits(context, ref, [
-  SliceEdit(addressOf(ref, dragged.item.id), const [RemoveNode()]),
-]);
+) => editNodes(context, ref, [dragged.item.id], (node) => node.remove());
 
 Future<void> removeSelected(BuildContext context, WidgetRef ref) async {
   final ids = ref.read(selectionProvider);
   if (ids.isEmpty) return;
   // Still selected when the change is recorded, so undo selects them again.
-  await runEdits(context, ref, [
-    for (final id in ids) SliceEdit(addressOf(ref, id), const [RemoveNode()]),
-  ]);
+  await editNodes(context, ref, ids, (node) => node.remove());
   ref.read(selectionProvider.notifier).clear();
 }
 
@@ -316,7 +303,7 @@ Future<void> stepHistory(
   final history = ref.read(historyProvider.notifier);
   try {
     await (back ? history.undo() : history.redo());
-  } on CommandRefused catch (refused) {
+  } on EditRefused catch (refused) {
     messenger.showSnackBar(SnackBar(content: Text(refused.message)));
   } on Object catch (error) {
     messenger.showSnackBar(SnackBar(content: Text('Could not save: $error')));

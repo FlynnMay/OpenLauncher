@@ -17,8 +17,7 @@ import 'package:openlauncher/features/home/docked_node.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
 import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 /// The TV's screen, or the open prefab on it. While [editing], components are
 /// selectable and draggable and the screen is a drop target; otherwise it is
@@ -337,8 +336,8 @@ class _StageState extends ConsumerState<Stage> {
   /// The layout as it would be on release, shown by the marker.
   Layout? _resized;
 
-  /// What releasing the handle does.
-  List<SliceOp>? _resizing;
+  /// What releasing the handle does to the node.
+  void Function(Handle node)? _resizing;
 
   /// The new size and position for [handle] dragged by [moved].
   void _resize(ResizeHandle handle, Offset moved) {
@@ -356,31 +355,33 @@ class _StageState extends ConsumerState<Stage> {
       snap: ref.read(snapProvider),
       step: ref.read(snapStepProvider),
     );
-    final List<SliceOp> ops;
+    final void Function(Handle node) resize;
     if (container.mode == LayoutMode.free) {
-      ops = [
-        Place(
-          resizedRect(found.item.transform.rectIn(size), handle, by, step).box,
-          size.extent,
-        ),
-      ];
+      final box = resizedRect(
+        found.item.transform.rectIn(size),
+        handle,
+        by,
+        step,
+      ).box;
+      resize = (node) => node.place(box, size.extent);
     } else {
       final to = resizedTo(container, placed, metrics, handle, by, step);
-      ops = [
-        SetField(sizingModule.name, 'w', to.w),
-        SetField(sizingModule.name, 'h', to.h),
-        SetField(sizingModule.name, 'x', to.x),
-        SetField(sizingModule.name, 'y', to.y),
-      ];
+      resize = (node) => node.module(sizingModule.name)
+        ..set('w', to.w)
+        ..set('h', to.h)
+        ..set('x', to.x)
+        ..set('y', to.y);
     }
-    final next = SliceEdit(LayoutAddress(found.item.id), ops)
-        .apply(Document(layout: layout, prefabs: ref.read(prefabsProvider)))
-        .document
-        .layout;
+    final preview = Document(
+      layout: layout,
+      prefabs: ref.read(prefabsProvider),
+    );
+    resize(preview.node(found.item.id));
+    final next = preview.layout;
     final after = findItems(next, {found.item.id}).single;
     setState(() {
       _resized = next;
-      _resizing = ops;
+      _resizing = resize;
       // Computed from the resulting layout, as for a drop.
       _marker = MatrixUtils.transformRect(
         grid.getTransformTo(screen),
@@ -390,14 +391,16 @@ class _StageState extends ConsumerState<Stage> {
   }
 
   void _resizeDone({required bool kept}) {
-    final ops = _resizing;
+    final resize = _resizing;
     final id = _picked()?.found.item.id;
     setState(() {
       _resized = null;
       _resizing = null;
       _marker = null;
     });
-    if (kept && ops != null && id != null) editNodes(context, ref, {id: ops});
+    if (kept && resize != null && id != null) {
+      editNodes(context, ref, [id], resize);
+    }
   }
 
   void _mark(Rect? marker) {

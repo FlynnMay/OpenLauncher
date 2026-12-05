@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 import '../support/packs.dart';
 
@@ -43,7 +42,7 @@ List<String> ids(Layout layout, String container) => [
 Layout withDocked(Layout layout, String edge, Prefab template) =>
     dockedOn(layout, edge) != null
     ? layout
-    : SliceEdit(LayoutAddress(layout.start.root.id), [
+    : SliceEdit(NodeAddress(layout.start.root.id), [
         Insert(
           Where.into,
           NodeClip(
@@ -141,7 +140,7 @@ void main() {
       // One anchored to stretch keeps its anchors and is moved by its offsets.
       const stretched = NodeTransform(minX: 0.5, maxX: 1);
       final moved =
-          SliceEdit(LayoutAddress('s'), [
+          SliceEdit(NodeAddress('s'), [
                 Place(rect.box, const Size(800, 400).extent),
               ])
               .apply(

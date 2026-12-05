@@ -14,8 +14,7 @@ import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 import '../support/fake_tv.dart';
 import '../support/packs.dart';
@@ -25,8 +24,8 @@ class _Tv extends TvApi {
   final sent = <String>[];
 
   @override
-  Future<int> command(Map<String, Object?> command, {int? basedOn}) async {
-    sent.add(describeCommand(commandFromJson(command)));
+  Future<int> runEdit(Map<String, Object?> edit, {int? basedOn}) async {
+    sent.add(describeEdit(Edit.fromJson(edit)));
     return 0;
   }
 
@@ -121,8 +120,8 @@ void main() {
     await ref
         .read(commandsProvider)
         .run(
-          EditSlice([
-            SliceEdit(LayoutAddress(card.id), const [RemoveNode()]),
+          Edit([
+            SliceEdit(NodeAddress(card.id), const [RemoveNode()]),
           ]),
         );
     await tester.pumpAndSettle();

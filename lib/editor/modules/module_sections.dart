@@ -7,8 +7,7 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 import 'package:openlauncher/editor/modules/module_editors.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 /// A section per module the selected nodes all have, in registry order, then
 /// a way to add one. Sizing shows whenever their parents lay them out.
@@ -17,8 +16,8 @@ class ModuleSections extends ConsumerWidget {
     super.key,
     required this.nodes,
     required this.parents,
-    required this.send,
-    this.onCommand,
+    required this.changeEach,
+    this.changeDocument,
     this.inPrefab = false,
     this.exposable = false,
     this.inDock = false,
@@ -31,9 +30,11 @@ class ModuleSections extends ConsumerWidget {
   /// Their parents; none for a screen's root.
   final List<Node> parents;
 
-  /// Does operations to nodes, by id, as one step.
-  final void Function(Map<String, List<SliceOp>> opsByNode) send;
-  final void Function(Command command)? onCommand;
+  /// Makes [how] on each of the nodes, as one step.
+  final void Function(void Function(Handle node) how) changeEach;
+
+  /// Makes [how] on the document, for what is not a change to the nodes.
+  final void Function(void Function(Document doc) how)? changeDocument;
   final bool inPrefab, exposable, inDock;
   final Variables scope;
 
@@ -49,8 +50,8 @@ class ModuleSections extends ConsumerWidget {
       type: type,
       nodes: nodes,
       parents: parents,
-      send: send,
-      onCommand: onCommand,
+      changeEach: changeEach,
+      changeDocument: changeDocument,
       prefabs: prefabs,
       inPrefab: inPrefab,
       exposable: exposable,
@@ -73,9 +74,8 @@ class ModuleSections extends ConsumerWidget {
             for (final type in moduleTypes)
               if (_offered(type, drawn)) type,
           ],
-          onAdded: (type) => send({
-            for (final node in nodes) node.id: [AddModule(type.name)],
-          }),
+          onAdded: (type) =>
+              changeEach((node) => node.module(type.name).addModule()),
         ),
       ],
     );

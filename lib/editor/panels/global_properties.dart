@@ -6,7 +6,6 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/modules.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
 
 /// Launcher-wide settings, shown when nothing is selected.
 class GlobalProperties extends ConsumerWidget {
@@ -83,7 +82,8 @@ class ScreenProperties extends ConsumerWidget {
         ModuleSections(
           nodes: [screen.root],
           parents: const [],
-          send: (opsByNode) => editNodes(context, ref, opsByNode),
+          changeEach: (how) => editNodes(context, ref, [screen.root.id], how),
+          changeDocument: (how) => editDocument(context, ref, how),
         ),
       ],
     );
@@ -114,9 +114,7 @@ class _RevertLayout extends ConsumerWidget {
           }
           ref.read(selectionProvider.notifier).clear();
           if (!context.mounted) return;
-          await runEdits(context, ref, [
-            const SliceEdit(ConfigAddress(), [ResetLayout()]),
-          ]);
+          await editDocument(context, ref, (doc) => doc.resetLayout());
         },
         child: Text('Screen modified · Revert to $pack'),
       ),

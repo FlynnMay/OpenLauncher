@@ -1,11 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/commands.dart';
-import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 /// What is on a screen.
 class LayoutService {
@@ -22,7 +20,8 @@ class LayoutService {
   }) async {
     final nodes = await _ref.read(nodesProvider.future);
     final node = nodes.byId(what);
-    final layout = await _layoutAsEdited();
+    final document = await _ref.read(documentProvider.future);
+    final layout = document.layout;
     final target = layout.screen(screen);
     if (node == null || target == null) return null;
     final container = to ?? _defaultContainer(layout, target);
@@ -37,9 +36,7 @@ class LayoutService {
       _ref.read(prefabsProvider),
     );
     if (item == null) return '${node.name} has no card to show it.';
-    await _run([
-      SliceEdit(LayoutAddress(container), [Insert(Where.into, NodeClip(item))]),
-    ]);
+    await _change(document, (doc) => doc.node(container).paste(NodeClip(item)));
     return '${node.name} was added.';
   }
 
@@ -47,35 +44,30 @@ class LayoutService {
   /// screen if it is null.
   Future<String?> remove({required String what, String? screen}) async {
     final nodes = await _ref.read(nodesProvider.future);
-    final layout = await _layoutAsEdited();
-    final screens = [
+    final document = await _ref.read(documentProvider.future);
+    final layout = document.layout;
+    final cards = [
       for (final one in layout.screens)
-        if (screen == null || one.id == screen) one,
+        if (screen == null || one.id == screen) ..._cardsOf(one, what),
     ];
-    await _run([
-      for (final one in screens)
-        for (final node in one.root.all)
-          if (!node.isContainer && node.handed.contains(what))
-            SliceEdit(LayoutAddress(node.id), const [RemoveNode()]),
-      SliceEdit(const ConfigAddress(), [
-        SetRemoved({...layout.removed, what}),
-      ]),
-    ]);
+    await _change(document, (doc) {
+      for (final card in cards) {
+        doc.node(card.id).remove();
+      }
+      doc.setRemoved({...layout.removed, what});
+    });
     final label = nodes.byId(what)?.name ?? what;
     return '$label was removed. Add it again from the web page.';
   }
 
-  /// What commands are run on: the saved layout with the entities not placed
-  /// yet in the inbox.
-  Future<Layout> _layoutAsEdited() async => layoutWith(
-    (await _ref.read(configProvider.future)).layout,
-    await _ref.read(nodesProvider.future),
-    _ref.read(prefabsProvider),
-  );
+  /// Done as the launcher's own edit, so it is logged and shown to editors.
+  Future<void> _change(Document document, void Function(Document doc) how) =>
+      _ref.read(commandsProvider).change(document, how);
 
-  /// Done as the launcher's own command, so it is logged and shown to editors.
-  Future<void> _run(List<SliceEdit> edits) =>
-      _ref.read(commandsProvider).run(EditSlice(edits));
+  /// The cards on [screen] that show [what].
+  Iterable<Node> _cardsOf(Screen screen, String what) => screen.root.all.where(
+    (node) => !node.isContainer && node.handed.contains(what),
+  );
 
   String _defaultContainer(Layout layout, Screen screen) =>
       _holds(screen, layout.inbox) ? layout.inbox : screen.root.id;

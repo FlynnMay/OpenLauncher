@@ -12,8 +12,8 @@ import 'package:openlauncher/editor/controls/dialogs.dart';
 import 'package:openlauncher/editor/editing/actions.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher/editor/editing/selection.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
 import 'package:openlauncher_domain/edits/tree_edits.dart';
 
 /// Marks a prefab or an instance of one wherever it is shown.
@@ -41,9 +41,7 @@ final shippedByProvider = Provider.family<String?, String>(
 );
 
 Future<void> _put(BuildContext context, WidgetRef ref, Prefab prefab) =>
-    runEdits(context, ref, [
-      SliceEdit(PrefabAddress(prefab.id), [SavePrefab(prefab)]),
-    ]);
+    editDocument(context, ref, (doc) => doc.prefab(prefab.id).save(prefab));
 
 void _say(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)
@@ -228,9 +226,7 @@ Future<void> deletePrefab(
     }
     ref.read(selectionProvider.notifier).clear();
     if (!context.mounted) return;
-    await runEdits(context, ref, [
-      SliceEdit(PrefabAddress(prefab.id), const [RevertPrefab()]),
-    ]);
+    await editDocument(context, ref, (doc) => doc.prefab(prefab.id).revert());
     return;
   }
   final prefabs = ref.read(prefabsProvider);
@@ -260,9 +256,7 @@ Future<void> deletePrefab(
     backPrefab(ref, ref.read(prefabTrailProvider).length - 1);
   }
   if (!context.mounted) return;
-  await runEdits(context, ref, [
-    SliceEdit(PrefabAddress(prefab.id), const [DeletePrefab()]),
-  ]);
+  await editDocument(context, ref, (doc) => doc.prefab(prefab.id).delete());
 }
 
 /// Makes a prefab of the component [found], which an instance replaces.
@@ -274,18 +268,16 @@ Future<void> createPrefab(
   final name = await askName(context, 'Prefab', title: 'Prefab name');
   if (name == null || name.isEmpty) return;
   if (!context.mounted) return;
-  await runEdits(context, ref, [
-    SliceEdit(LayoutAddress(found.item.id), [
-      MakePrefab(
-        _freePrefabId(ref, name),
-        name,
-        // Placed by its transform: its size on the TV's screen.
-        size: found.parent.mode == LayoutMode.free
-            ? found.item.transform.rectIn(const Size(960, 540)).size.extent
-            : null,
-      ),
-    ]),
-  ]);
+  final prefabId = _freePrefabId(ref, name);
+  // Placed by its transform: its size on the TV's screen.
+  final size = found.parent.mode == LayoutMode.free
+      ? found.item.transform.rectIn(const Size(960, 540)).size.extent
+      : null;
+  await editDocument(
+    context,
+    ref,
+    (doc) => doc.node(found.item.id).makePrefab(prefabId, name, size: size),
+  );
 }
 
 /// Renames child [part] of the open prefab, and what names it.
@@ -301,9 +293,11 @@ Future<void> renamePart(BuildContext context, WidgetRef ref, Node part) async {
   if (prefab.root.all.any((other) => other.id == to)) {
     return _say(context, 'Another part of the prefab is called "$to".');
   }
-  await runEdits(context, ref, [
-    SliceEdit(PrefabAddress(prefab.id, child: part.id), [RenameChild(to)]),
-  ]);
+  await editDocument(
+    context,
+    ref,
+    (doc) => doc.prefab(prefab.id).node(part.id).changeId(to),
+  );
   if (!context.mounted) return;
   final selection = ref.read(selectionProvider.notifier);
   if (ref.read(selectionProvider).contains(part.id)) {

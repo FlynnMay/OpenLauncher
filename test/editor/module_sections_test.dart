@@ -9,13 +9,12 @@ import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/modules.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 import '../support/packs.dart';
 
-/// [node] once the TV has done [ops] to it.
-Node applied(Node node, Map<String, List<SliceOp>> ops) {
+/// [node] once [how] was made on it, as the TV would.
+Node changed(Node node, void Function(Handle node) how) {
   final layout = Layout(
     inbox: 'wrap',
     startup: const Startup('home'),
@@ -27,10 +26,8 @@ Node applied(Node node, Map<String, List<SliceOp>> ops) {
     ],
   );
   final prefabs = {for (final prefab in systemPrefabs) prefab.id: prefab};
-  var document = Document(layout: layout, prefabs: prefabs);
-  for (final MapEntry(:key, :value) in ops.entries) {
-    document = SliceEdit(LayoutAddress(key), value).apply(document).document;
-  }
+  final document = Document(layout: layout, prefabs: prefabs);
+  how(document.node(node.id));
   return document.layout.all.firstWhere((one) => one.id == node.id);
 }
 
@@ -123,9 +120,9 @@ void main() {
                   return ModuleSections(
                     nodes: [container],
                     parents: const [],
-                    send: (ops) => setState(() {
+                    changeEach: (how) => setState(() {
                       changes++;
-                      container = applied(container, ops);
+                      container = changed(container, how);
                     }),
                   );
                 },
@@ -332,7 +329,8 @@ void main() {
                 builder: (context, setState) => ModuleSections(
                   nodes: [node],
                   parents: const [],
-                  send: (ops) => setState(() => node = applied(node, ops)),
+                  changeEach: (how) =>
+                      setState(() => node = changed(node, how)),
                 ),
               ),
             ),
@@ -405,7 +403,8 @@ void main() {
                 builder: (context, setState) => ModuleSections(
                   nodes: [node],
                   parents: const [],
-                  send: (ops) => setState(() => node = applied(node, ops)),
+                  changeEach: (how) =>
+                      setState(() => node = changed(node, how)),
                 ),
               ),
             ),
@@ -463,7 +462,8 @@ void main() {
                 builder: (context, setState) => ModuleSections(
                   nodes: [node],
                   parents: const [],
-                  send: (ops) => setState(() => node = applied(node, ops)),
+                  changeEach: (how) =>
+                      setState(() => node = changed(node, how)),
                 ),
               ),
             ),

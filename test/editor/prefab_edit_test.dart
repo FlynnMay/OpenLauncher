@@ -5,8 +5,7 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 
 import '../support/packs.dart';
 
@@ -53,7 +52,7 @@ void main() {
     expect(
       () =>
           edited(card, SliceEdit(PrefabAddress(card.id), const [RemoveNode()])),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
   });
 
@@ -94,7 +93,7 @@ void main() {
           Insert(Where.into, NodeClip(text)),
         ]),
       ),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
     expect(
       () => edited(
@@ -103,7 +102,7 @@ void main() {
           SetModule('variables', variablesToJson(const {'x': Variable(1)})),
         ]),
       ),
-      throwsA(isA<CommandRefused>()),
+      throwsA(isA<EditRefused>()),
     );
   });
 
@@ -320,7 +319,7 @@ void main() {
     expect(held.children.single.id, 'label-label');
 
     // One instance alone, the prefab kept.
-    final one = SliceEdit(const LayoutAddress('b'), const [
+    final one = SliceEdit(const NodeAddress('b'), const [
       Unpack(),
     ]).apply(Document(layout: layout, prefabs: all)).document.layout;
     expect(one.container('main')!.children.map((item) => item.isInstance), [

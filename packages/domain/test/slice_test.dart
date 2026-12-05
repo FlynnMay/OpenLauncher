@@ -1,5 +1,4 @@
-import 'package:openlauncher_domain/edits/commands.dart';
-import 'package:openlauncher_domain/edits/slice.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
@@ -85,6 +84,12 @@ List<String> ids(Document doc, String container) => [
   for (final child in doc.layout.node(container)!.children) child.id,
 ];
 
+extension on Edit {
+  /// What this leaves done to [before], and the edits that undo it.
+  SliceResult applied(Document before) =>
+      (document: applyTo(before), inverse: undoing(before).sliceEdits);
+}
+
 /// Applies the edits that undo, in order.
 Document undone(Document after, List<SliceEdit> inverse) {
   var doc = after;
@@ -100,35 +105,39 @@ void main() {
   stepFourTests();
   stepThreeTests();
   stepTwoTests();
-  group('Address', () {
-    test('is read and written back', () {
-      for (final text in [
-        '/',
-        'prefab:card/',
-        'prefab:card/image',
-        'prefab:card@row/name',
-        'prefab:system:card/image',
-        'layout:a',
-        'layout:a/image',
+  group('EditAddress', () {
+    test('is written as JSON and read back', () {
+      for (final address in const [
+        DocumentAddress(),
+        PrefabAddress('card'),
+        PrefabAddress('card', child: 'image'),
+        PrefabAddress('card', variant: 'row', child: 'name'),
+        PrefabAddress('system:card', child: 'image'),
+        NodeAddress('a'),
+        NodeAddress('a/image'),
+        ScreenAddress('home'),
       ]) {
-        expect(Address.parse(text).toString(), text);
+        expect(EditAddress.fromJson(address.toJson()), address);
       }
     });
 
     test('refuses what is not one', () {
-      expect(() => Address.parse('nope'), throwsA(isA<CommandRefused>()));
-      expect(() => Address.parse('layout:'), throwsA(isA<CommandRefused>()));
+      expect(
+        () => EditAddress.fromJson('layout:a'),
+        throwsA(isA<EditRefused>()),
+      );
+      expect(() => EditAddress.fromJson({}), throwsA(isA<EditRefused>()));
     });
   });
 
   group('editing fields', () {
     test('a prefab child is changed for the prefab, and undone', () {
       final before = document();
-      final slice = Slice.load(before, 'prefab:card/image')
-        ..edit('picture', 'fit', 'contain');
+      final slice = before.copyWith().prefab('card').node('image')
+        ..module('picture').set('fit', 'contain');
       expect(fitOf(slice.node), 'contain');
-      final saved = slice.save();
-      final result = saved.apply(before);
+      final saved = slice.document.edit;
+      final result = saved.applied(before);
       final prefab = result.document.prefabs['card']!;
       expect(
         fitOf(prefab.root.all.firstWhere((n) => n.id == 'image')),
@@ -148,19 +157,25 @@ void main() {
       'a variant keeps its own overrides, and one equal to the base clears',
       () {
         final before = document();
-        final set = (Slice.load(
-          before,
-          'prefab:card@row/name',
-        )..edit('text', 'size', 20)).save().apply(before).document;
+        final set =
+            (before.copyWith().prefab('card').variant('row').node('name')
+                  ..module('text').set('size', 20))
+                .document
+                .edit
+                .applied(before)
+                .document;
         expect(set.prefabs['card']!.variants['row']!.overrides['name'], {
           'modules': {
             'text': {'size': 20},
           },
         });
-        final cleared = (Slice.load(
-          set,
-          'prefab:card@row/name',
-        )..edit('text', 'size', 18)).save().apply(set).document;
+        final cleared =
+            (set.copyWith().prefab('card').variant('row').node('name')
+                  ..module('text').set('size', 18))
+                .document
+                .edit
+                .applied(set)
+                .document;
         expect(cleared.prefabs['card']!.variants['row']!.overrides, isEmpty);
         expect(
           cleared.prefabs['card']!.root.all
@@ -173,10 +188,9 @@ void main() {
 
     test('an instance child changes only that instance', () {
       final before = document();
-      final result = (Slice.load(
-        before,
-        'layout:a/image',
-      )..edit('picture', 'fit', 'contain')).save().apply(before);
+      final result = (before.copyWith().node(
+        'a/image',
+      )..module('picture').set('fit', 'contain')).document.edit.applied(before);
       final layout = result.document.layout;
       expect(layout.node('a')!.overrides['image'], isNotEmpty);
       expect(layout.node('b')!.overrides, before.layout.node('b')!.overrides);
@@ -190,30 +204,32 @@ void main() {
 
     test('reverting an instance child hands it back to the prefab', () {
       final before = document();
-      final reverted = (Slice.load(
-        before,
-        'layout:b/image',
-      )..revert('picture', 'fit')).save().apply(before).document;
+      final reverted =
+          (before.copyWith().node('b/image')..module('picture').revert('fit'))
+              .document
+              .edit
+              .applied(before)
+              .document;
       expect(reverted.layout.node('b')!.overrides, isEmpty);
     });
 
     test('the view of an instance child is as the instance draws it', () {
-      expect(fitOf(Slice.load(document(), 'layout:b/image').node), 'contain');
-      expect(fitOf(Slice.load(document(), 'layout:a/image').node), 'cover');
+      expect(fitOf(document().copyWith().node('b/image').node), 'contain');
+      expect(fitOf(document().copyWith().node('a/image').node), 'cover');
     });
 
     test('a missing address or child is refused', () {
       expect(
-        () => Slice.load(document(), 'layout:zzz'),
-        throwsA(isA<CommandRefused>()),
+        () => document().copyWith().node('zzz'),
+        throwsA(isA<EditRefused>()),
       );
       expect(
-        () => Slice.load(document(), 'prefab:card/zzz'),
-        throwsA(isA<CommandRefused>()),
+        () => document().copyWith().prefab('card').node('zzz'),
+        throwsA(isA<EditRefused>()),
       );
       expect(
-        () => Slice.load(document(), 'prefab:none/'),
-        throwsA(isA<CommandRefused>()),
+        () => document().copyWith().prefab('none').root,
+        throwsA(isA<EditRefused>()),
       );
     });
   });
@@ -223,15 +239,15 @@ void main() {
       'a cut keeps its ids and goes where it is pasted, undone in two steps',
       () {
         final before = document();
-        final cut = Slice.load(before, 'layout:b');
+        final cut = before.copyWith().node('b');
         final clip = cut.cut();
         expect((clip as NodeClip).cut, isTrue);
-        final removed = cut.save().apply(before);
+        final removed = cut.document.edit.applied(before);
         expect(ids(removed.document, 'main'), ['a', 'shelf']);
 
-        final paste = Slice.load(removed.document, 'layout:c')
-          ..pasteAfter(clip);
-        final pasted = paste.save().apply(removed.document);
+        final paste = removed.document.copyWith().node('c')
+          ..paste(clip, where: Where.after);
+        final pasted = paste.document.edit.applied(removed.document);
         expect(ids(pasted.document, 'shelf'), ['c', 'b']);
 
         final one = undone(pasted.document, pasted.inverse);
@@ -256,11 +272,10 @@ void main() {
         settings: before.settings,
         prefabs: before.prefabs,
       );
-      final clip = Slice.load(plain, 'layout:spacer').copy();
-      final result = (Slice.load(
-        plain,
-        'layout:spacer',
-      )..pasteAfter(clip)).save().apply(plain);
+      final clip = plain.copyWith().node('spacer').copy();
+      final result = (plain.copyWith().node(
+        'spacer',
+      )..paste(clip, where: Where.after)).document.edit.applied(plain);
       expect(ids(result.document, 'main').last, 'spacer-2');
       expect(
         undone(result.document, result.inverse).layout.toJson(),
@@ -270,11 +285,10 @@ void main() {
 
     test('a copy of a card that holds an entity places it a second time', () {
       final before = document();
-      final clip = Slice.load(before, 'layout:a').copy();
-      final result = (Slice.load(
-        before,
-        'layout:b',
-      )..pasteAfter(clip)).save().apply(before);
+      final clip = before.copyWith().node('a').copy();
+      final result = (before.copyWith().node(
+        'b',
+      )..paste(clip, where: Where.after)).document.edit.applied(before);
       expect(ids(result.document, 'main'), ['a', 'b', 'a-2', 'shelf']);
       expect(result.document.layout.node('a-2')!.handed, ['app:a']);
       expect(
@@ -285,23 +299,26 @@ void main() {
 
     test('pasting into a place that cannot hold it is refused', () {
       final before = document();
-      final clip = Slice.load(before, 'layout:a').cut();
+      final clip = before.copyWith().node('a').cut();
       expect(
-        () => Slice.load(before, 'layout:b').pasteInto(clip),
-        throwsA(isA<CommandRefused>()),
+        () => before.copyWith().node('b').paste(clip),
+        throwsA(isA<EditRefused>()),
       );
     });
 
     test('a module is copied from one node and pasted on another', () {
       final before = document();
-      final clip = Slice.load(
-        before,
-        'prefab:card/image',
-      ).copyModule('picture');
-      final result = (Slice.load(
-        before,
-        'prefab:card/name',
-      )..pasteModule(clip)).save().apply(before);
+      final clip = before
+          .copyWith()
+          .prefab('card')
+          .node('image')
+          .module('picture')
+          .copyModule();
+      final result =
+          (before.copyWith().prefab('card').node('name')..pasteModule(clip))
+              .document
+              .edit
+              .applied(before);
       final name = result.document.prefabs['card']!.root.all.firstWhere(
         (n) => n.id == 'name',
       );
@@ -319,8 +336,8 @@ void main() {
       'a child of a prefab, shown through an instance, cannot be lifted out',
       () {
         expect(
-          () => Slice.load(document(), 'layout:a/image').cut(),
-          throwsA(isA<CommandRefused>()),
+          () => document().copyWith().node('a/image').cut(),
+          throwsA(isA<EditRefused>()),
         );
       },
     );
@@ -329,23 +346,28 @@ void main() {
       final before = document();
       final clip = NodeClip(card('x'));
       expect(
-        () => (Slice.load(
-          before,
-          'prefab:card/image',
-        )..pasteAfter(clip)).save().apply(before),
-        throwsA(isA<CommandRefused>()),
+        () =>
+            (before.copyWith().prefab('card').node('image')
+                  ..paste(clip, where: Where.after))
+                .document
+                .edit
+                .applied(before),
+        throwsA(isA<EditRefused>()),
       );
     });
 
     test('cutting and pasting inside a prefab works', () {
       final before = document();
-      final slice = Slice.load(before, 'prefab:card/image');
+      final slice = before.copyWith().prefab('card').node('image');
       final clip = slice.cut();
-      final removed = slice.save().apply(before);
-      final pasted = (Slice.load(
-        removed.document,
-        'prefab:card/name',
-      )..pasteAfter(clip)).save().apply(removed.document).document;
+      final removed = slice.document.edit.applied(before);
+      final pasted =
+          (removed.document.copyWith().prefab('card').node('name')
+                ..paste(clip, where: Where.after))
+              .document
+              .edit
+              .applied(removed.document)
+              .document;
       expect(
         [for (final c in pasted.prefabs['card']!.root.children) c.id],
         ['name', 'image'],
@@ -356,23 +378,23 @@ void main() {
   group('as data', () {
     test('an edit survives JSON and does the same', () {
       final before = document();
-      final clip = Slice.load(before, 'layout:b').cut();
-      final slice = Slice.load(before, 'layout:c')
-        ..edit('picture', 'fit', 'contain')
-        ..pasteAfter(clip);
-      final edit = slice.save();
-      final read = SliceEdit.fromJson(edit.toJson());
+      final clip = before.copyWith().node('b').cut();
+      final slice = before.copyWith().node('c')
+        ..module('picture').set('fit', 'contain')
+        ..paste(clip, where: Where.after);
+      final edit = slice.document.edit;
+      final read = Edit.fromJson(edit.toJson());
       expect(read.toJson(), edit.toJson());
       expect(
-        read.apply(before).document.layout.toJson(),
-        edit.apply(before).document.layout.toJson(),
+        read.applyTo(before).layout.toJson(),
+        edit.applyTo(before).layout.toJson(),
       );
     });
 
     test('an operation that is not one is refused', () {
       expect(
         () => SliceOp.fromJson({'op': 'explode'}),
-        throwsA(isA<CommandRefused>()),
+        throwsA(isA<EditRefused>()),
       );
     });
   });
@@ -382,10 +404,9 @@ void stepTwoTests() {
   group('sizing', () {
     test('a width is kept inside the container and touches only that node', () {
       final before = document();
-      final result = (Slice.load(
-        before,
-        'layout:a',
-      )..size('w', 99)).save().apply(before);
+      final result = (before.copyWith().node(
+        'a',
+      )..module('sizing').set('w', 99)).document.edit.applied(before);
       expect(result.document.layout.node('a')!.w, lessThanOrEqualTo(5));
       expect(
         result.document.layout.node('b')!.toJson(),
@@ -399,8 +420,8 @@ void stepTwoTests() {
 
     test('a screen root has no size to set', () {
       expect(
-        () => Slice.load(document(), 'layout:main').size('w', 2),
-        throwsA(isA<CommandRefused>()),
+        () => document().copyWith().node('main').module('sizing').set('w', 2),
+        throwsA(isA<EditRefused>()),
       );
     });
   });
@@ -409,35 +430,42 @@ void stepTwoTests() {
     test('a module is set to new values and taken off', () {
       final before = document();
       final set =
-          (Slice.load(before, 'prefab:card/name')
-                ..setModule('text', {'size': 30, 'weight': 700}))
-              .save()
-              .apply(before)
+          (before.copyWith().prefab('card').node('name')
+                ..module('text').setModule({'size': 30, 'weight': 700}))
+              .document
+              .edit
+              .applied(before)
               .document;
-      expect(Slice.load(set, 'prefab:card/name').node.modules['text'], {
+      expect(set.copyWith().prefab('card').node('name').node.modules['text'], {
         'size': 30,
         'weight': 700,
       });
-      final off = (Slice.load(
-        set,
-        'prefab:card/name',
-      )..setModule('text', null)).save().apply(set).document;
-      expect(Slice.load(off, 'prefab:card/name').node.modules['text'], isNull);
+      final off =
+          (set.copyWith().prefab('card').node('name')
+                ..module('text').setModule(null))
+              .document
+              .edit
+              .applied(set)
+              .document;
+      expect(
+        off.copyWith().prefab('card').node('name').node.modules['text'],
+        isNull,
+      );
     });
 
     test(
       'a change to a node is kept as the modules that came out different',
       () {
         final before = document();
-        final slice = Slice.load(before, 'prefab:card/image')
+        final slice = before.copyWith().prefab('card').node('image')
           ..change(
             (node) => node
                 .withValue('picture', 'fit', 'contain')
                 .withValue('text', 'size', 9),
           );
-        expect(slice.save().ops, hasLength(2));
-        final done = slice.save().apply(before).document;
-        final image = Slice.load(done, 'prefab:card/image').node;
+        expect(slice.document.edit.sliceEdits.single.ops, hasLength(2));
+        final done = slice.document.edit.applied(before).document;
+        final image = done.copyWith().prefab('card').node('image').node;
         expect(image.modules['picture']!['fit'], 'contain');
         expect(image.modules['text']!['size'], 9);
       },
@@ -447,10 +475,9 @@ void stepTwoTests() {
   group('instances', () {
     test('an instance is unpacked into plain nodes, and undone', () {
       final before = document();
-      final result = (Slice.load(
-        before,
-        'layout:a',
-      )..unpack()).save().apply(before);
+      final result = (before.copyWith().node(
+        'a',
+      )..unpack()).document.edit.applied(before);
       expect(result.document.layout.node('a')!.isInstance, isFalse);
       final back = undone(result.document, result.inverse);
       expect(back.layout.node('a')!.isInstance, isTrue);
@@ -458,25 +485,23 @@ void stepTwoTests() {
 
     test('something that is not an instance cannot be unpacked', () {
       expect(
-        () => Slice.load(document(), 'layout:shelf').unpack(),
-        throwsA(isA<CommandRefused>()),
+        () => document().copyWith().node('shelf').unpack(),
+        throwsA(isA<EditRefused>()),
       );
     });
   });
 
-  group('EditSlice', () {
-    test('is the same edit as a command, undone as one step', () {
+  group('Edit', () {
+    test('is read back from its JSON and undone as one step', () {
       final before = document();
-      final one = Slice.load(before, 'layout:a/image')
-        ..edit('picture', 'fit', 'contain');
-      final two = Slice.load(before, 'layout:b/image')
-        ..revert('picture', 'fit');
-      final command = EditSlice([one.save(), two.save()]);
-      final read = commandFromJson(command.toJson());
-      final after = read.edit(before);
+      final doc = before.copyWith();
+      doc.node('a/image').module('picture').set('fit', 'contain');
+      doc.node('b/image').module('picture').revert('fit');
+      final read = Edit.fromJson(doc.edit.toJson());
+      final after = read.applyTo(before);
       expect(after.layout.node('a')!.overrides, isNotEmpty);
       expect(after.layout.node('b')!.overrides, isEmpty);
-      final back = read.undoing(before).edit(after);
+      final back = read.undoing(before).applyTo(after);
       expect(back.layout.toJson(), before.layout.toJson());
     });
   });
@@ -494,18 +519,18 @@ void stepThreeTests() {
   }
 
   group('moving and docking', () {
-    test('a move is a cut and an insert in one command, undone as one', () {
+    test('a move is a cut and an insert in one edit, undone as one', () {
       final before = document();
       final clip = NodeClip(before.layout.node('b')!, cut: true);
-      final command = EditSlice([
-        const SliceEdit(LayoutAddress('b'), [RemoveNode()]),
-        SliceEdit(LayoutAddress('c'), [Insert(Where.after, clip)]),
+      final edit = Edit([
+        const SliceEdit(NodeAddress('b'), [RemoveNode()]),
+        SliceEdit(NodeAddress('c'), [Insert(Where.after, clip)]),
       ]);
-      final after = command.edit(before);
+      final after = edit.applyTo(before);
       expect(ids(after, 'main'), ['a', 'shelf']);
       expect(ids(after, 'shelf'), ['c', 'b']);
       expect(
-        command.undoing(before).edit(after).layout.toJson(),
+        edit.undoing(before).applyTo(after).layout.toJson(),
         before.layout.toJson(),
       );
     });
@@ -524,7 +549,7 @@ void stepThreeTests() {
         prefabs: before.prefabs,
       );
       final clip = NodeClip(card('n'));
-      final result = SliceEdit(const LayoutAddress('shelf'), [
+      final result = SliceEdit(const NodeAddress('shelf'), [
         Insert(Where.into, clip, x: 2, y: 1),
       ]).apply(grid);
       final placed = result.document.layout.node('n')!;
@@ -535,13 +560,13 @@ void stepThreeTests() {
       final before = document();
       final docked = Node.layout(id: 'drawer')
           .withModule('dock', {'position': 'left'});
-      final result = SliceEdit(const LayoutAddress('main'), [
+      final result = SliceEdit(const NodeAddress('main'), [
         Insert(Where.into, NodeClip(docked)),
       ]).apply(before);
       final drawer = result.document.layout.node('drawer')!;
       expect(drawer.modules['sizing'], isNull);
       expect(
-        SliceEdit(const LayoutAddress('drawer'), const [
+        SliceEdit(const NodeAddress('drawer'), const [
           RemoveNode(),
         ]).apply(result.document).document.layout.node('drawer'),
         isNull,
@@ -605,7 +630,7 @@ void stepThreeTests() {
         () => const SliceEdit(PrefabAddress('card'), [
           DeletePrefab(),
         ]).apply(withShipped()),
-        throwsA(isA<CommandRefused>()),
+        throwsA(isA<EditRefused>()),
       );
     });
 
@@ -627,13 +652,13 @@ void stepThreeTests() {
         () => const SliceEdit(PrefabAddress('card', child: 'image'), [
           RenameChild('name'),
         ]).apply(document()),
-        throwsA(isA<CommandRefused>()),
+        throwsA(isA<EditRefused>()),
       );
     });
 
     test('a container is made a prefab, and the undo puts it back', () {
       final before = document();
-      final result = const SliceEdit(LayoutAddress('shelf'), [
+      final result = const SliceEdit(NodeAddress('shelf'), [
         MakePrefab('made', 'Made'),
       ]).apply(before);
       expect(result.document.layout.node('shelf')!.prefab, 'made');
@@ -652,7 +677,7 @@ void stepThreeTests() {
           settings: before.settings,
           prefabs: before.prefabs,
         );
-        final moved = const SliceEdit(LayoutAddress('shelf'), [
+        final moved = const SliceEdit(NodeAddress('shelf'), [
           MakePrefab('made', 'Made'),
         ]).apply(inShelf);
         expect(moved.document.layout.inbox, isNot('shelf'));
@@ -662,16 +687,16 @@ void stepThreeTests() {
         );
         expect(undone(moved.document, moved.inverse).layout.inbox, 'shelf');
         expect(
-          () => const SliceEdit(LayoutAddress('main'), [
+          () => const SliceEdit(NodeAddress('main'), [
             MakePrefab('made', 'Made'),
           ]).apply(before),
-          throwsA(isA<CommandRefused>()),
+          throwsA(isA<EditRefused>()),
         );
         expect(
-          () => const SliceEdit(LayoutAddress('shelf'), [
+          () => const SliceEdit(NodeAddress('shelf'), [
             MakePrefab('card', 'Card'),
           ]).apply(before),
-          throwsA(isA<CommandRefused>()),
+          throwsA(isA<EditRefused>()),
         );
       },
     );
@@ -680,7 +705,7 @@ void stepThreeTests() {
   group('the layout as a whole', () {
     test('the removed apps and the inbox are set and undone', () {
       final before = document();
-      final result = const SliceEdit(ConfigAddress(), [
+      final result = const SliceEdit(DocumentAddress(), [
         SetRemoved({'app:z'}),
         SetInbox('shelf'),
       ]).apply(before);
@@ -707,7 +732,7 @@ void stepFourTests() {
   group('settings', () {
     test('a whole value is set and the old one comes back', () {
       final before = withSettings();
-      final result = const SliceEdit(ConfigAddress(), [
+      final result = const SliceEdit(DocumentAddress(), [
         SetSetting('wallpaperEvery', 5),
       ]).apply(before);
       expect(result.document.settings['wallpaperEvery'], 5);
@@ -719,7 +744,7 @@ void stepFourTests() {
 
     test('one entry of a map is set, and taken away again by its undo', () {
       final before = withSettings();
-      final result = const SliceEdit(ConfigAddress(), [
+      final result = const SliceEdit(DocumentAddress(), [
         SetEntry('names', 'b', 'Beta'),
         SetEntry('names', 'a', null),
       ]).apply(before);
@@ -731,16 +756,16 @@ void stepFourTests() {
 
     test('something that is not a setting is refused', () {
       expect(
-        () => const SliceEdit(ConfigAddress(), [
+        () => const SliceEdit(DocumentAddress(), [
           SetSetting('layout', 1),
         ]).apply(withSettings()),
-        throwsA(isA<CommandRefused>()),
+        throwsA(isA<EditRefused>()),
       );
       expect(
-        () => const SliceEdit(ConfigAddress(), [
+        () => const SliceEdit(DocumentAddress(), [
           SetEntry('wallpaperEvery', 'x', 1),
         ]).apply(withSettings()),
-        throwsA(isA<CommandRefused>()),
+        throwsA(isA<EditRefused>()),
       );
     });
   });
@@ -748,7 +773,7 @@ void stepFourTests() {
   group('the layout as the user\'s own', () {
     test('a reset goes to the starting layout, and its undo brings the user\'s back', () {
       final before = withSettings();
-      final reset = const SliceEdit(ConfigAddress(), [
+      final reset = const SliceEdit(DocumentAddress(), [
         ResetLayout(),
       ]).apply(before);
       expect(reset.document.layoutIsTheUsers, isFalse);
@@ -759,10 +784,10 @@ void stepFourTests() {
 
     test('a reset with no starting layout is refused', () {
       expect(
-        () => const SliceEdit(ConfigAddress(), [
+        () => const SliceEdit(DocumentAddress(), [
           ResetLayout(),
         ]).apply(Document(layout: document().layout)),
-        throwsA(isA<CommandRefused>()),
+        throwsA(isA<EditRefused>()),
       );
     });
   });
@@ -814,7 +839,9 @@ void nestedTests() {
         before.prefabs['card']!.toJson(),
       );
       expect(
-        fitOf(Slice.load(result.document, 'prefab:shelf/item/image').node),
+        fitOf(
+          result.document.copyWith().prefab('shelf').node('item/image').node,
+        ),
         'contain',
       );
       expect(
@@ -828,10 +855,10 @@ void nestedTests() {
 
     test('a shelf on a screen cannot override the card inside it', () {
       expect(
-        () => const SliceEdit(LayoutAddress('s1/item/image'), [
+        () => const SliceEdit(NodeAddress('s1/item/image'), [
           SetField('picture', 'fit', 'contain'),
         ]).apply(shelfDocument()),
-        throwsA(isA<CommandRefused>()),
+        throwsA(isA<EditRefused>()),
       );
     });
   });
@@ -849,10 +876,9 @@ void unpackedTests() {
 
   test('an unpacked card still places its app, so no card is added', () {
     final before = document();
-    final unpacked = (Slice.load(
-      before,
-      'layout:a',
-    )..unpack()).save().apply(before).document.layout;
+    final unpacked = (before.copyWith().node(
+      'a',
+    )..unpack()).document.edit.applied(before).document.layout;
     expect(unpacked.node('a')!.isInstance, isFalse);
     final repaired = placing(unpacked);
     expect(holding(repaired, 'app:a'), 1);
@@ -862,11 +888,10 @@ void unpackedTests() {
 
   test('taking away what an unpacked card became unplaces the app', () {
     final before = document();
-    final unpacked = (Slice.load(
-      before,
-      'layout:a',
-    )..unpack()).save().apply(before).document;
-    final removed = const SliceEdit(LayoutAddress('a'), [
+    final unpacked = (before.copyWith().node(
+      'a',
+    )..unpack()).document.edit.applied(before).document;
+    final removed = const SliceEdit(NodeAddress('a'), [
       RemoveNode(),
     ]).apply(unpacked).document.layout;
     expect(removed.removed, contains('app:a'));

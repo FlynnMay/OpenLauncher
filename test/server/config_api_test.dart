@@ -37,10 +37,9 @@ final _png = Uint8List.fromList([
 ]);
 
 Map<String, Object?> _addScreen(String id, {int? basedOn}) => {
-  'type': 'slice.edit',
   'edits': [
     {
-      'address': '/',
+      'address': {'document': true},
       'ops': [
         {'op': 'addScreen', 'id': id, 'screenName': ''},
       ],
@@ -50,10 +49,9 @@ Map<String, Object?> _addScreen(String id, {int? basedOn}) => {
 };
 
 Map<String, Object?> _removeScreen(String id) => {
-  'type': 'slice.edit',
   'edits': [
     {
-      'address': 'screen:$id',
+      'address': {'screen': id},
       'ops': [
         {'op': 'removeScreen'},
       ],
@@ -380,7 +378,7 @@ void main() {
     expect((await call('POST', '/api/act', body: {})).statusCode, 400);
   });
 
-  test('the page changes the layout by command, and undoes it', () async {
+  test('the page changes the layout by an edit, and undoes it', () async {
     Future<List<String>> screens() async => [
       for (final screen in (await state())['layout']['screens'])
         screen['id'] as String,
@@ -403,7 +401,7 @@ void main() {
     await said(await call('POST', '/api/commands/redo', body: {}), 200);
     expect(await screens(), [...before, 'x']);
 
-    // What cannot be done is a conflict; what is no command is a bad request.
+    // What cannot be done is a conflict; what is no edit is a bad request.
     expect(
       (await said(
         await call('POST', '/api/commands', body: _removeScreen('nope')),
@@ -417,7 +415,7 @@ void main() {
     );
   });
 
-  test('the page removes a card by command, and undoes it exactly', () async {
+  test('the page removes a card by an edit, and undoes it exactly', () async {
     Future<Map<String, dynamic>> layout() async => (await state())['layout'];
     final before = await layout();
     final card = Layout.fromJson(before).all
@@ -427,10 +425,9 @@ void main() {
       'POST',
       '/api/commands',
       body: {
-        'type': 'slice.edit',
         'edits': [
           {
-            'address': 'layout:${card.id}',
+            'address': {'node': card.id},
             'ops': [
               {'op': 'remove'},
             ],
@@ -461,10 +458,9 @@ void main() {
       'POST',
       '/api/commands',
       body: {
-        'type': 'slice.edit',
         'edits': [
           {
-            'address': 'layout:no-such-node',
+            'address': {'node': 'no-such-node'},
             'ops': [
               {'op': 'remove'},
             ],
@@ -1672,10 +1668,9 @@ void main() {
       }),
     );
     Map<String, Object?> setting(Object? value) => {
-      'type': 'slice.edit',
       'edits': [
         {
-          'address': '/',
+          'address': {'document': true},
           'ops': [
             {'op': 'setSetting', 'key': 'packSettings', 'value': value},
           ],
@@ -1780,7 +1775,7 @@ void main() {
     expect(events.last['config']['toasts']['seconds'], 9);
   });
 
-  test('event stream tells of each command as a named event', () async {
+  test('event stream tells of each edit as a named event', () async {
     final response = await call('GET', '/api/events');
     final text = StringBuffer();
     final sub = response.read().transform(utf8.decoder).listen(text.write);
@@ -1792,11 +1787,11 @@ void main() {
     await pumpEventQueue();
 
     final blocks = text.toString().split('\n\n');
-    final command = blocks.singleWhere((b) => b.startsWith('event: command'));
-    final entry = jsonDecode(command.split('\n').last.substring(6)) as Map;
+    final event = blocks.singleWhere((b) => b.startsWith('event: edit'));
+    final entry = jsonDecode(event.split('\n').last.substring(6)) as Map;
     expect(entry['revision'], 1);
-    expect(entry['action'], 'run');
-    expect(entry['command'], containsPair('type', 'slice.edit'));
+    expect(entry['cause'], 'run');
+    expect(entry['edit'], contains('edits'));
     // Plain events are still only states.
     expect(
       blocks
@@ -1810,22 +1805,19 @@ void main() {
     );
   });
 
-  test(
-    'a new event stream starts with how far the commands have got',
-    () async {
-      await call('POST', '/api/commands', body: _addScreen('q'));
-      final response = await call('GET', '/api/events');
-      final text = StringBuffer();
-      final sub = response.read().transform(utf8.decoder).listen(text.write);
-      addTearDown(sub.cancel);
-      await nodes();
-      await pumpEventQueue();
-      expect(
-        text.toString(),
-        startsWith('event: revision\ndata: {"revision":1}'),
-      );
-    },
-  );
+  test('a new event stream starts with how far the edits have got', () async {
+    await call('POST', '/api/commands', body: _addScreen('q'));
+    final response = await call('GET', '/api/events');
+    final text = StringBuffer();
+    final sub = response.read().transform(utf8.decoder).listen(text.write);
+    addTearDown(sub.cancel);
+    await nodes();
+    await pumpEventQueue();
+    expect(
+      text.toString(),
+      startsWith('event: revision\ndata: {"revision":1}'),
+    );
+  });
 
   test('a view only the same device has changed since is not stale', () async {
     Future<Response> add(String id, {int? basedOn}) =>
@@ -1836,7 +1828,7 @@ void main() {
     expect((await add('three', basedOn: 2)).statusCode, 200);
   });
 
-  test('the commands done after a revision can be asked for', () async {
+  test('the edits done after a revision can be asked for', () async {
     Future<Map<String, dynamic>> after(int revision) async => jsonDecode(
       await (await call(
         'GET',
@@ -1850,7 +1842,7 @@ void main() {
 
     final entries = (await after(1))['entries'] as List;
     expect([for (final e in entries) e['revision']], [2, 3]);
-    expect([for (final e in entries) e['action']], ['run', 'undo']);
+    expect([for (final e in entries) e['cause']], ['run', 'undo']);
     expect((await call('GET', '/api/commands/log')).statusCode, 400);
   });
 

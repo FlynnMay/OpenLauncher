@@ -1,9 +1,9 @@
 import 'package:openlauncher_domain/edits/clip.dart';
-import 'package:openlauncher_domain/edits/command.dart';
 import 'package:openlauncher_domain/edits/document.dart';
+import 'package:openlauncher_domain/edits/edit.dart';
+import 'package:openlauncher_domain/edits/edit_address.dart';
 import 'package:openlauncher_domain/edits/module_edits.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
-import 'package:openlauncher_domain/edits/slice_address.dart';
 import 'package:openlauncher_domain/edits/slice_op.dart';
 import 'package:openlauncher_domain/edits/tree_edits.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
@@ -29,16 +29,16 @@ class SliceEdit {
   const SliceEdit(this.address, this.ops);
 
   factory SliceEdit.fromJson(Json json) =>
-      SliceEdit(Address.parse(jsonRequired<String>(json, 'address')), [
+      SliceEdit(EditAddress.fromJson(json['address']), [
         for (final op in jsonRequired<List<Object?>>(json, 'ops'))
           SliceOp.fromJson(jsonObject(op)),
       ]);
 
-  final Address address;
+  final EditAddress address;
   final List<SliceOp> ops;
 
   /// [document] with the operations done, and the edits that undo them.
-  /// Throws [CommandRefused] if they cannot be done, or leave the layout
+  /// Throws [EditRefused] if they cannot be done, or leave the layout
   /// broken in a way it was not.
   SliceResult apply(Document document) {
     final applier = _Applier(document);
@@ -49,12 +49,12 @@ class SliceEdit {
       before: document.layout,
       after: applier.document.layout,
     );
-    if (added.isNotEmpty) throw CommandRefused(added.first.message);
+    if (added.isNotEmpty) throw EditRefused(added.first.message);
     return (document: applier.document, inverse: applier.inverse);
   }
 
   Map<String, Object?> toJson() => {
-    'address': address.toString(),
+    'address': address.toJson(),
     'ops': [for (final op in ops) op.toJson()],
   };
 
@@ -62,31 +62,32 @@ class SliceEdit {
   Set<String> get areas => {for (final op in ops) ..._areasOf(address, op)};
 }
 
-Set<String> _areasOf(Address address, SliceOp op) => switch ((address, op)) {
-  (_, SetLayout() || ResetLayout()) => {wholeLayout},
-  (ConfigAddress(), SetSetting(:final key)) => {'setting:$key'},
-  (ConfigAddress(), SetEntry(:final key, :final entry)) => {
-    'setting:$key/$entry',
-  },
-  (ConfigAddress(), _) => {wholeLayout},
-  (ScreenAddress(:final screenId), _) => {'screen:$screenId'},
-  (PrefabAddress(:final prefabId), DeletePrefab() || RenameChild()) => {
-    'prefab:$prefabId',
-    wholeLayout,
-  },
-  (PrefabAddress(:final prefabId), SavePrefab() || RevertPrefab()) => {
-    'prefab:$prefabId',
-  },
-  (PrefabAddress(:final prefabId, :final child), _) => {
-    child == null ? 'prefab:$prefabId' : 'prefab:$prefabId/$child',
-  },
-  (LayoutAddress(:final path), MakePrefab(:final prefabId)) => {
-    'node:$path',
-    'prefab:$prefabId',
-    wholeLayout,
-  },
-  (LayoutAddress(:final path), _) => {'node:$path'},
-};
+Set<String> _areasOf(EditAddress address, SliceOp op) =>
+    switch ((address, op)) {
+      (_, SetLayout() || ResetLayout()) => {wholeTree},
+      (DocumentAddress(), SetSetting(:final key)) => {'setting:$key'},
+      (DocumentAddress(), SetEntry(:final key, :final entry)) => {
+        'setting:$key/$entry',
+      },
+      (DocumentAddress(), _) => {wholeTree},
+      (ScreenAddress(:final screenId), _) => {'screen:$screenId'},
+      (PrefabAddress(:final prefabId), DeletePrefab() || RenameChild()) => {
+        'prefab:$prefabId',
+        wholeTree,
+      },
+      (PrefabAddress(:final prefabId), SavePrefab() || RevertPrefab()) => {
+        'prefab:$prefabId',
+      },
+      (PrefabAddress(:final prefabId, :final child), _) => {
+        child == null ? 'prefab:$prefabId' : 'prefab:$prefabId/$child',
+      },
+      (NodeAddress(:final path), MakePrefab(:final prefabId)) => {
+        'node:$path',
+        'prefab:$prefabId',
+        wholeTree,
+      },
+      (NodeAddress(:final path), _) => {'node:$path'},
+    };
 
 /// The setting the user's own prefabs are kept in.
 const prefabsSetting = 'prefabs';
@@ -111,14 +112,14 @@ class _Applier {
   /// In the order to apply: the undo of the last operation is first.
   final inverse = <SliceEdit>[];
 
-  void run(Address address, SliceOp op) {
+  void run(EditAddress address, SliceOp op) {
     final target = _targetFor(address, op);
     final undo = target.apply(op);
     inverse.insertAll(0, undo);
   }
 
-  _Target _targetFor(Address address, SliceOp op) => switch (address) {
-    ConfigAddress() => _ConfigTarget(this),
+  _Target _targetFor(EditAddress address, SliceOp op) => switch (address) {
+    DocumentAddress() => _ConfigTarget(this),
     ScreenAddress(:final screenId) => _ScreenTarget(this, screenId),
     PrefabAddress(:final prefabId, :final child)
         when op is SavePrefab ||
@@ -130,12 +131,11 @@ class _Applier {
       variant == null
           ? _prefabTarget(address)
           : _VariantTarget(this, prefabId, variant, child),
-    LayoutAddress() => _layoutTarget(address),
+    NodeAddress() => _layoutTarget(address),
   };
 
   Prefab _prefab(String id) =>
-      document.prefabs[id] ??
-      (throw const CommandRefused('That prefab is gone.'));
+      document.prefabs[id] ?? (throw const EditRefused('That prefab is gone.'));
 
   /// A node of a prefab's tree, or a child of an instance in that tree: the
   /// instance's own overrides, kept in the prefab.
@@ -163,10 +163,10 @@ class _Applier {
         );
       }
     }
-    throw const CommandRefused(_nothingThere);
+    throw const EditRefused(_nothingThere);
   }
 
-  _Target _layoutTarget(LayoutAddress address) {
+  _Target _layoutTarget(NodeAddress address) {
     final nodes = {for (final node in document.layout.all) node.id: node};
     final path = address.path;
     if (nodes.containsKey(path)) {
@@ -188,7 +188,7 @@ class _Applier {
         );
       }
     }
-    throw const CommandRefused(_nothingThere);
+    throw const EditRefused(_nothingThere);
   }
 
   /// The prefabs that are the user's own.
