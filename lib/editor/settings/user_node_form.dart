@@ -11,14 +11,14 @@ String _type(Map<String, Object?> one) => '${one['type'] ?? _web}';
 // A bound argument's key in an action's form row.
 const _with = 'with:';
 
-/// The editor's form for the user's entities, over [userNodeToForm]. An
+/// The editor's form for the user's own nodes, over [userNodeToForm]. An
 /// action is offered [operations] to run.
 Field userNodeOptions(Iterable<Operation> operations) => Field(
-  'entities',
-  'Add entity',
+  'nodes',
+  'Add value',
   FieldType.list,
   heading: 'name',
-  asks: 'Entity name',
+  asks: 'Value name',
   blank: const {'name': 'Value'},
   max: maxUserNodes,
   fields: (one) => [

@@ -179,7 +179,7 @@ void main() {
   /// The apps and inputs the page is told about; the launcher's own
   /// Settings entity is listed too, after them.
   Future<List<Map<String, dynamic>>> nodes() async => [
-    for (final Map<String, dynamic> node in (await state())['entities'])
+    for (final Map<String, dynamic> node in (await state())['nodes'])
       // What the device offers: the apps and the inputs.
       if (node['category'] == 'app' || node['category'] == 'input') node,
   ];
@@ -205,37 +205,39 @@ void main() {
     ]);
     expect((await nodes()).first, {
       'id': 'system:input/tv/HW1',
-      'category': 'input',
-      // What it defines: the operation each action runs, and with what.
-      'actions': {
-        'open': {
-          'do': 'os://inputs/switch',
-          'with': {'input': '{{self.input}}'},
-          'label': 'Open',
-          'icon': 'material:play_arrow',
+      'name': 'HDMI 1',
+      'modules': {
+        // What there is to read of it, its picture as where to fetch it.
+        'variables': {
+          'input': {'value': 'tv/HW1', 'access': 'public'},
+          'icon': {'value': isA<String>(), 'access': 'public'},
+          'shape': {'value': 'line', 'access': 'public'},
+          'number': {'value': '1', 'access': 'public'},
+          'name': {'value': 'HDMI 1', 'access': 'public'},
+        },
+        // What it defines: the operation each action runs, and with what.
+        'actions': {
+          'open': {
+            'do': 'os://inputs/switch',
+            'with': {'input': '{{self.input}}'},
+            'label': 'Open',
+            'icon': 'material:play_arrow',
+          },
         },
       },
-      'placed': true,
-      'label': 'HDMI 1',
-      'name': 'HDMI 1',
-      // What there is to read of it, its picture as where to fetch it.
-      'data': {
-        'input': 'tv/HW1',
-        'icon': isA<String>(),
-        'shape': 'line',
-        'number': '1',
-      },
+      'category': 'input',
+      'inbox': true,
     });
 
     // Inputs get the System pack's line art, served to the page as SVG.
-    final icon = (await nodes()).first['data']['icon'] as String;
+    final icon = _variable((await nodes()).first, 'icon')! as String;
     final response = await call('GET', icon);
     expect(response.headers['content-type'], 'image/svg+xml');
     expect(
       await response.readAsString(),
       File('packs/system/images/input-hdmi.svg').readAsStringSync(),
     );
-    expect((await nodes()).last['data']['icon'], isNull);
+    expect(_variable((await nodes()).last, 'icon'), isNull);
   });
 
   test('state offers the layout and what there is to choose from', () async {
@@ -270,7 +272,7 @@ void main() {
     expect(page['ownLayout'], isFalse);
     // The layout is the launcher's, called by address, not an entity.
     expect(
-      (page['entities'] as List).map((node) => node['id']),
+      (page['nodes'] as List).map((node) => node['id']),
       isNot(contains(Layout.homeId)),
     );
     expect(page['config']['toasts'], const ToastOptions().toJson());
@@ -291,14 +293,14 @@ void main() {
     expect((await call('PUT', '/api/layout', body: layout)).statusCode, 200);
     expect(ids(await state()), ['main']);
     expect((await state())['ownLayout'], isTrue);
-    expect(store.config.toJson(), contains('layout'));
+    expect(store.config.ownLayout, isTrue);
 
     // Reverted, it is read from the pack again and not saved.
     expect((await call('DELETE', '/api/layout')).statusCode, 200);
     final reverted = await state();
     expect(ids(reverted), ['main', 'quick-actions']);
     expect(reverted['ownLayout'], isFalse);
-    expect(store.config.toJson(), isNot(contains('layout')));
+    expect(store.config.ownLayout, isFalse);
   });
 
   test('an action sent by the page is done on the TV', () async {
@@ -764,19 +766,31 @@ void main() {
         'PUT',
         '/api/config',
         body: {
-          'entities': [
+          'nodes': [
             {
               'id': 'lamp',
-              'label': 'Lamp',
-              'source': {'url': 'http://ha/x'},
+              'name': 'Lamp',
+              'modules': {
+                'source': {
+                  'inline': {'url': 'http://ha/x'},
+                },
+              },
             },
             {
               'id': 'motto',
-              'data': {'text': 'Hi'},
+              'modules': {
+                'variables': {
+                  'text': {'value': 'Hi', 'access': 'public'},
+                },
+              },
             },
             {
               'id': 'broken',
-              'source': {'from': 'http', 'url': 'http://broken/x'},
+              'modules': {
+                'source': {
+                  'inline': {'from': 'http', 'url': 'http://broken/x'},
+                },
+              },
             },
           ],
         },
@@ -788,15 +802,18 @@ void main() {
         'broken',
       ]);
       final told = await state();
-      expect(told['config']['entities'][0], {
+      expect(told['config']['nodes'][0], {
         'id': 'lamp',
-        'category': 'value',
-        'label': 'Lamp',
-        'source': {'url': 'http://ha/x'},
+        'name': 'Lamp',
+        'modules': {
+          'source': {
+            'inline': {'url': 'http://ha/x'},
+          },
+        },
       });
-      // They are entities like the rest.
+      // They are nodes like the rest.
       expect([
-        for (final node in told['entities']) node['id'],
+        for (final node in told['nodes']) node['id'],
       ], containsAll(['lamp', 'motto', 'broken']));
       // The three of the user's own are offered like any other widget.
       expect([
@@ -824,7 +841,7 @@ void main() {
         'PUT',
         '/api/config',
         body: {
-          'entities': [
+          'nodes': [
             {'id': 'self'},
             {'id': 'a'},
             {'id': 'a'},
@@ -1192,7 +1209,7 @@ void main() {
     expect(after['layout']['removed'], ['system:input/tv/HW1']);
     // Still offered, so it can be added again.
     expect(
-      (after['entities'] as List).map((c) => c['id']),
+      (after['nodes'] as List).map((c) => c['id']),
       contains('system:input/tv/HW1'),
     );
 
@@ -1234,10 +1251,10 @@ void main() {
     );
     expect(response.statusCode, 200);
     final node = (await nodes()).firstWhere((c) => c['id'] == 'system:app/a');
-    expect(node['data']['shape'], 'banner');
+    expect(_variable(node, 'shape'), 'banner');
     final saved = File(store.config.iconOverrides['system:app/a']!);
     expect(saved.parent.path, '${tmp.path}/custom-icons');
-    response = await call('GET', node['data']['icon'] as String);
+    response = await call('GET', _variable(node, 'icon')! as String);
     expect(response.headers['content-type'], 'image/png');
     expect(await response.read().expand((b) => b).toList(), _png);
     expect((await state())['config']['iconOverrides'], {'system:app/a': id});
@@ -1292,8 +1309,8 @@ void main() {
     );
     expect(response.statusCode, 200);
     var a = await node('system:app/a');
-    expect(a['label'], 'Films');
-    response = await call('GET', a['data']['icon'] as String);
+    expect(a['name'], 'Films');
+    response = await call('GET', _variable(a, 'icon')! as String);
     expect(response.headers['content-type'], 'image/svg+xml');
     final config = (await state())['config'];
     expect(config['names'], {'system:app/a': 'Films'});
@@ -1302,7 +1319,7 @@ void main() {
     // A key left out is left alone.
     await call('PUT', '/api/config', body: {'names': {}});
     a = await node('system:app/a');
-    expect(a['label'], 'A');
+    expect(a['name'], 'A');
     expect(store.config.iconSources, {'system:app/a': 'system:input/tv/HW1'});
 
     response = await call(
@@ -1861,7 +1878,7 @@ void main() {
     // An input, two apps, the launcher's settings, and those there is one
     // of: the clock, the media player, the device and updates. The weather
     // waits for a place.
-    expect(state['entities'], hasLength(8));
+    expect(state['nodes'], hasLength(8));
   });
 
   test('a forwarded host does not pass the host check', () async {
@@ -2081,3 +2098,13 @@ void main() {
     });
   });
 }
+
+/// The value of the variable [name] of a node the page was sent.
+Object? _variable(Map<Object?, Object?> node, String name) => switch (node) {
+  {'modules': {'variables': final Map<Object?, Object?> variables}} =>
+    switch (variables[name]) {
+      {'value': final value} => value,
+      _ => null,
+    },
+  _ => null,
+};

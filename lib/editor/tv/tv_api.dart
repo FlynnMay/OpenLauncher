@@ -185,14 +185,13 @@ class TvApi {
 
   Future<TvState> _state(Map<Object?, Object?> json) async {
     final providers = json['widgetProviders'] as List;
-    final config = LauncherConfig.fromJson({
-      'v': saveVersion,
-      ...(json['config'] as Map).cast<String, Object?>(),
-      'layout': json['layout'],
-    }).copyWith(ownLayout: json['ownLayout'] != false);
+    final config =
+        LauncherConfig(layout: Layout.fromJson(json['layout'] as Map))
+            .patched((json['config'] as Map).cast())
+            .copyWith(ownLayout: json['ownLayout'] != false);
     return TvState(
       nodes: await Future.wait([
-        for (final Map entity in json['entities'] as List) _node(entity),
+        for (final Map node in json['nodes'] as List) _node(node),
       ]),
       // Files arrive as ids.
       config: config.copyWith(
@@ -263,7 +262,7 @@ class TvApi {
   }
 
   Future<Node> _node(Map<Object?, Object?> json) async {
-    final node = nodeFromEntityJson(json)!;
+    final node = Node.fromJson(json);
     final icon = node.data[NodePicture.icon];
     if (icon is! String) return node;
     // The icon arrives as a URL; line art is fetched as markup.

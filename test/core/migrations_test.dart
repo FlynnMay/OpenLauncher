@@ -153,14 +153,14 @@ void main() {
     expect(next['packSettings'], {
       'system': {'location': place},
     });
-    expect((next['prefabs']! as List).map((prefab) => prefab['name']), [
+    expect(_library(next, 'prefabs').map((prefab) => prefab['name']), [
       'Other',
       'Mine',
     ]);
   });
 
   test('3 to 4: a feed is a source', () {
-    final next = migrate({
+    final next = applyRule({
       'v': 3,
       'entities': [
         {'id': 'clock', 'feed': 'launcher://clock'},
@@ -171,7 +171,7 @@ void main() {
           },
         },
       ],
-    });
+    }, ruleNamed('feedsAreSources')!);
     final [clock, web] = next['entities']! as List;
     expect(clock, {'id': 'clock', 'source': 'launcher://clock'});
     expect((web as Map)['modules'], {
@@ -237,7 +237,7 @@ void main() {
         },
       ],
     });
-    final screen = (next['layout']! as Map)['screens'][0] as Map;
+    final screen = _tv(next)['screens'][0] as Map;
     final [games, side, plain, bar] = screen['root']['children'] as List;
     expect(games['modules'], {
       'overlay': {'closeOnPress': true, 'dock': 'middle', 'dim': 54},
@@ -251,7 +251,7 @@ void main() {
     expect(bar['modules'], {
       'overlay': {'width': 500},
     });
-    final drawer = (next['prefabs']! as List).single as Map;
+    final drawer = _library(next, 'prefabs').single as Map;
     expect(drawer['root']['modules'], {
       'overlay': {'dock': 'top'},
     });
@@ -298,8 +298,8 @@ void main() {
         ],
       },
     });
-    final [entity] = next['entities']! as List;
-    expect((entity as Map)['actions'], {
+    final [node] = _library(next, 'nodes');
+    expect((node as Map)['modules']['actions'], {
       'go': {
         'do': 'os://apps/launch',
         'with': {'package': 'a'},
@@ -308,8 +308,7 @@ void main() {
         ],
       },
     });
-    final layout = next['layout']! as Json;
-    final [home] = layout['screens']! as List;
+    final [home] = _tv(next)['screens']! as List;
     expect((home as Map)['root']['modules']['triggers']['press'], [
       {
         'do': 'dim',
@@ -359,18 +358,23 @@ void main() {
       },
     });
     expect(next['v'], saveVersion);
-    final [entity] = next['entities']! as List;
-    expect((entity as Map)['actions'], {
+    final [node] = _library(next, 'nodes');
+    expect((node as Map)['modules']['actions'], {
       'shut': {'do': 'launcher://overlay/close'},
       'open': {
         'do': 'os://apps/launch',
         'with': {'package': 'a'},
       },
     });
-    final layout = next['layout']! as Json;
-    final [home] = layout['screens']! as List;
+    final [home] = _tv(next)['screens']! as List;
     expect((home as Map)['root']['modules']['triggers']['press'], [
       {'do': 'launcher://overlay/close'},
     ]);
   });
 }
+
+/// The TV client's part of a migrated save.
+Map _tv(Json save) => (save['clients']! as Map)['tv'] as Map;
+
+/// One list of a migrated save's library.
+List _library(Json save, String key) => (save['library']! as Map)[key] as List;

@@ -9,7 +9,7 @@ import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 
 void main() {
-  testWidgets("the user's entities are made in the form, actions and all", (
+  testWidgets("the user's nodes are made in the form, actions and all", (
     tester,
   ) async {
     var nodes = <Node>[];
@@ -52,7 +52,7 @@ void main() {
 
     await tester.tap(find.text('Values'));
     await tester.pumpAndSettle();
-    await name('Add entity', 'Plex Shortcut');
+    await name('Add value', 'Plex Shortcut');
     // Its id comes from its name; until told otherwise it asks an address.
     expect(nodes.single.id, 'plex-shortcut');
     expect(nodes.single.name, 'Plex Shortcut');

@@ -7,6 +7,7 @@ import 'package:openlauncher/core/config/launcher_config.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:openlauncher_domain/save/migration.dart';
+import 'package:openlauncher_domain/save/save_json.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -39,10 +40,8 @@ final configStoreProvider = Provider<ConfigStore>(
 );
 
 class FileConfigStore implements ConfigStore {
-  FileConfigStore({
-    this.startingLayout,
-    Future<Directory> Function()? dir,
-  }) : _directory = dir ?? getApplicationSupportDirectory;
+  FileConfigStore({this.startingLayout, Future<Directory> Function()? dir})
+    : _directory = dir ?? getApplicationSupportDirectory;
 
   final Future<Layout> Function()? startingLayout;
   final Future<Directory> Function() _directory;
@@ -57,33 +56,112 @@ class FileConfigStore implements ConfigStore {
     return config.copyWith(layout: await startingLayout!(), ownLayout: false);
   }
 
+  @override
+  Future<void> save(LauncherConfig config) async {
+    final folder = await _folder();
+    final written = <String>{};
+    Future<void> write(String path, Object? json) async {
+      final file = File(p.join(folder.path, path));
+      written.add(file.path);
+      await _writeIfChanged(file, json);
+    }
+
+    var json = config.toJson();
+    for (final (:path, folder: listFolder) in _partsOf(json)) {
+      if (_at(json, path) case final List<Object?> listed) {
+        json = _with(json, path, await _writeParts(listFolder, listed, write));
+      }
+    }
+    for (final MapEntry(key: id, value: client) in _clientsOf(json).entries) {
+      await write(p.join(id, _clientFile), client);
+    }
+    await write(_file, without(json, {_clients}));
+    await _removeUnwritten(folder, written);
+  }
+
+  /// Laid out as a pack is: `config.json` for the whole, a folder per
+  /// feature (the library, each client), a file or a folder per type.
+  static const _folderName = 'config';
+  static const _file = 'config.json';
+  static const _clients = 'clients';
+
+  /// A feature folder holding one is a client.
+  static const _clientFile = 'client.json';
+
+  /// The library's lists, each in a folder named for its type.
+  static const _libraryTypes = {'nodes': 'node', 'prefabs': 'prefab'};
+
+  /// The lists in [json] kept a file per item, and their folders: the
+  /// library's, and each client's screens in the client's own folder.
+  static List<_Part> _partsOf(Json json) => [
+    for (final MapEntry(key: list, value: type) in _libraryTypes.entries)
+      (path: ['library', list], folder: p.join('library', type)),
+    for (final client in _clientsOf(json).keys)
+      (path: [_clients, client, 'screens'], folder: p.join(client, 'screen')),
+  ];
+
+  static Json _clientsOf(Json json) => jsonObject(json[_clients]);
+
+  /// What 0.2.0 and older wrote beside the folder, read once and then taken
+  /// away.
+  static const _oldParts = <_Part>[
+    (path: ['layout', 'screens'], folder: 'screens'),
+    (path: ['prefabs'], folder: 'prefabs'),
+    (path: ['entities'], folder: 'entities'),
+  ];
+
+  Future<Directory> _folder() async =>
+      Directory(p.join((await _directory()).path, _folderName));
+
   Future<LauncherConfig> _read() async {
     final directory = await _directory();
-    final file = File(p.join(directory.path, 'config.json'));
-    if (!await file.exists()) return LauncherConfig();
+    final folder = await _folder();
+    final file = File(p.join(folder.path, _file));
+    if (await file.exists()) {
+      return _readFile(
+        file,
+        directory,
+        (json) => _withClientsRead(json, folder),
+      );
+    }
+    final old = File(p.join(directory.path, _file));
+    if (!await old.exists()) return LauncherConfig();
+    final config = await _readFile(
+      old,
+      directory,
+      (json) => _withPartsRead(json, directory, _oldParts),
+    );
+    if (await file.exists()) await _removeOldFiles(directory);
+    return config;
+  }
+
+  /// [file] with [withParts] read, brought up to date and saved again if it
+  /// was older; a copy of it as it was is kept in [directory].
+  Future<LauncherConfig> _readFile(
+    File file,
+    Directory directory,
+    Future<Json> Function(Json json) withParts,
+  ) async {
     final Json json;
     try {
-      json = await _withPartsRead(
+      json = await withParts(
         decodeJson(await file.readAsString(), source: file.path) as Json,
-        directory,
       );
     } on Object catch (error) {
       return _defaultsKeeping(file, error);
     }
     final version = versionOf(json);
-    Future<void> keepUnmigratedCopy() =>
+    Future<void> keepCopy() =>
         File(p.join(directory.path, 'config.v$version.json'))
             .writeAsString(jsonEncode(json));
     if (isNewer(json)) {
-      await keepUnmigratedCopy();
+      await keepCopy();
       return LauncherConfig();
     }
     try {
       final config = LauncherConfig.fromJson(json);
       if (version < saveVersion) {
-        await keepUnmigratedCopy();
-        await save(config);
-      } else if (_isOldSingleFile(json)) {
+        await keepCopy();
         await save(config);
       }
       return config;
@@ -92,8 +170,53 @@ class FileConfigStore implements ConfigStore {
     }
   }
 
+  /// [json] with each client's file and every list's items read from
+  /// [folder].
+  Future<Json> _withClientsRead(Json json, Directory folder) async {
+    final clients = {
+      for (final client in await _clientFolders(folder))
+        p.basename(client.path): await _readClient(
+          File(p.join(client.path, _clientFile)),
+        ),
+    };
+    final read = {...json, if (clients.isNotEmpty) _clients: clients};
+    return _withPartsRead(read, folder, _partsOf(read));
+  }
+
+  static Future<List<Directory>> _clientFolders(Directory folder) => folder
+      .list()
+      .where(
+        (entry) =>
+            entry is Directory &&
+            File(p.join(entry.path, _clientFile)).existsSync(),
+      )
+      .cast<Directory>()
+      .toList();
+
+  /// One that cannot be read fails the whole save, as `config.json` does;
+  /// a copy is kept.
+  static Future<Object?> _readClient(File file) async {
+    try {
+      return decodeJson(await file.readAsString(), source: file.path);
+    } on Object {
+      await _keepCorrupt(file);
+      rethrow;
+    }
+  }
+
+  Future<void> _removeOldFiles(Directory directory) async {
+    await File(p.join(directory.path, _file)).delete();
+    for (final (folder: old, path: _) in _oldParts) {
+      final folder = Directory(p.join(directory.path, old));
+      if (await folder.exists()) await folder.delete(recursive: true);
+    }
+  }
+
   Future<LauncherConfig> _defaultsKeeping(File unreadable, Object error) async {
-    debugPrint('config.json unreadable, using defaults: $error');
+    debugPrint(
+      '${p.basename(unreadable.path)} unreadable, using defaults: '
+      '$error',
+    );
     await _keepCorrupt(unreadable);
     return LauncherConfig();
   }
@@ -101,37 +224,44 @@ class FileConfigStore implements ConfigStore {
   static Future<void> _keepCorrupt(File file) =>
       file.copy('${file.path}.corrupt');
 
-  static bool _isOldSingleFile(Json json) => [
-    if (json['layout'] case {'screens': final List<Object?> screens})
-      ...screens,
-    ...?json['prefabs'] as List<Object?>?,
-    ...?json['entities'] as List<Object?>?,
-  ].any((part) => part is! String);
+  Future<Json> _withPartsRead(
+    Json json,
+    Directory directory,
+    List<_Part> parts,
+  ) async {
+    var read = json;
+    for (final (:path, :folder) in parts) {
+      if (_at(read, path) case final List<Object?> listed) {
+        read = _with(read, path, await _readParts(directory, folder, listed));
+      }
+    }
+    return read;
+  }
 
-  Future<Json> _withPartsRead(Json json, Directory directory) async => {
-    ...json,
-    if (json['layout'] case final Json layout)
-      'layout': {
-        ...layout,
-        'screens': await _readParts(directory, 'screens', layout['screens']),
-      },
-    if (json.containsKey('prefabs'))
-      'prefabs': await _readParts(directory, 'prefabs', json['prefabs']),
-    if (json.containsKey('entities'))
-      'entities': await _readParts(directory, 'entities', json['entities']),
-  };
+  /// What [path] leads to in [json], if anything.
+  static Object? _at(Json json, List<String> path) => path.fold<Object?>(
+    json,
+    (at, key) => at is Map<Object?, Object?> ? at[key] : null,
+  );
 
-  Future<Object?> _readParts(
+  /// [json] with [value] at [path], the maps on the way copied.
+  static Json _with(Json json, List<String> path, Object? value) {
+    final [key, ...rest] = path;
+    return {
+      ...json,
+      key: rest.isEmpty ? value : _with(jsonObject(json[key]), rest, value),
+    };
+  }
+
+  Future<List<Object?>> _readParts(
     Directory directory,
     String folder,
-    Object? parts,
-  ) async {
-    if (parts is! List<Object?>) return parts;
-    return [
-      for (final part in parts)
-        if (part is String) ?await _readPart(directory, folder, part) else part,
-    ];
-  }
+    List<Object?> parts,
+  ) async => [
+    for (final part in parts)
+      // A save from before 0.2.0 may hold one in place.
+      if (part is String) ?await _readPart(directory, folder, part) else part,
+  ];
 
   Future<Object?> _readPart(
     Directory directory,
@@ -148,60 +278,36 @@ class FileConfigStore implements ConfigStore {
     }
   }
 
-  @override
-  Future<void> save(LauncherConfig config) async {
-    final directory = await _directory();
-    final json = config.toJson();
-    final layout = json['layout'];
-    final ids = {
-      'screens': await _writeParts(
-        directory,
-        'screens',
-        layout is Json ? layout['screens'] : null,
-      ),
-      'prefabs': await _writeParts(directory, 'prefabs', json['prefabs']),
-      'entities': await _writeParts(directory, 'entities', json['entities']),
-    };
-    if (layout is Json) json['layout'] = {...layout, 'screens': ids['screens']};
-    json['prefabs'] = ids['prefabs'];
-    json['entities'] = ids['entities'];
-    await _writeIfChanged(File(p.join(directory.path, 'config.json')), json);
-    for (final MapEntry(key: folder, value: listed) in ids.entries) {
-      await _removeUnlisted(
-        Directory(p.join(directory.path, folder)),
-        listed.map(_fileName).toSet(),
-      );
-    }
-  }
-
+  /// The ids of [parts], each written to its file in [folder].
   Future<List<String>> _writeParts(
-    Directory directory,
     String folder,
-    Object? parts,
+    List<Object?> parts,
+    _Write write,
   ) async {
     final ids = <String>[];
-    for (final part in parts is List<Object?> ? parts : const <Object?>[]) {
+    for (final part in parts) {
       if (part case {'id': final String id}) {
         ids.add(id);
-        await _writeIfChanged(
-          File(p.join(directory.path, folder, _fileName(id))),
-          part,
-        );
+        await write(p.join(folder, _fileName(id)), part);
       }
     }
     return ids;
   }
 
-  Future<void> _removeUnlisted(Directory folder, Set<String> fileNames) async {
-    if (!await folder.exists()) return;
-    await for (final entry in folder.list()) {
-      final name = p.basename(entry.path);
-      if (entry is File &&
-          name.endsWith('.json') &&
-          !fileNames.contains(name)) {
-        await entry.delete();
-        _lastWritten.remove(entry.path);
-      }
+  /// Takes away the files in [folder] a save did not write.
+  Future<void> _removeUnwritten(Directory folder, Set<String> written) async {
+    final stale = await folder
+        .list(recursive: true)
+        .where(
+          (entry) =>
+              entry is File &&
+              entry.path.endsWith('.json') &&
+              !written.contains(entry.path),
+        )
+        .toList();
+    for (final file in stale) {
+      await file.delete();
+      _lastWritten.remove(file.path);
     }
   }
 
@@ -219,6 +325,12 @@ class FileConfigStore implements ConfigStore {
     await temporary.rename(file.path);
   }
 }
+
+/// A list in the save kept a file per item, in [folder].
+typedef _Part = ({List<String> path, String folder});
+
+/// Writes [json] to [path] in the save's folder.
+typedef _Write = Future<void> Function(String path, Object? json);
 
 class MemoryConfigStore implements ConfigStore {
   MemoryConfigStore([LauncherConfig? config])

@@ -3,8 +3,8 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/node_generators.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
-import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
+import 'package:openlauncher_domain/nodes/node_values.dart';
 
 /// The registry: every node a pack, a generator or the user makes, with the
 /// user's names and pictures applied, sorted by category then name.

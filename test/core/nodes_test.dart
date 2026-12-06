@@ -610,27 +610,21 @@ void main() {
           ),
         },
       );
+      expect(Node.fromJson(made.toJson()).toJson(), made.toJson());
       expect(
-        entityJsonOf(nodeFromEntityJson(entityJsonOf(made))!),
-        entityJsonOf(made),
-      );
-      expect(entityJsonOf(made)['actions'], {
-        'dim': {
-          'do': 'launcher://variables/set',
-          'with': {'var': 'desk'},
-          'args': {
-            'value': ['10', '50'],
+        made.actions.map((name, action) => MapEntry(name, action.toJson())),
+        {
+          'dim': {
+            'do': 'launcher://variables/set',
+            'with': {'var': 'desk'},
+            'args': {
+              'value': ['10', '50'],
+            },
+            'label': 'Dim',
+            'icon': 'light',
           },
-          'label': 'Dim',
-          'icon': 'light',
         },
-      });
-      // The least there is to say.
-      expect(
-        entityJsonOf(nodeFromEntityJson(const {'id': 'x'})!),
-        entityJsonOf(thing(id: 'x', category: userCategory, label: 'x')),
       );
-      expect(nodeFromEntityJson(const {'label': 'No id'}), isNull);
     });
 
     test('operations come from managers, and none twice', () {

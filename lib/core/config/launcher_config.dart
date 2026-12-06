@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
 import 'package:openlauncher_domain/save/app_version.dart';
@@ -124,7 +125,7 @@ class LauncherConfig {
   static const openKeys = [
     'toasts',
     'updates',
-    'entities',
+    'nodes',
     'prefabs',
     'names',
     'iconSources',
@@ -150,16 +151,35 @@ class LauncherConfig {
     return null;
   }
 
+  /// The client whose screens these are.
+  static const tvClient = 'tv';
+
+  /// The settings that are the library's in the file.
+  static const _libraryKeys = {'nodes', 'prefabs'};
+
   Map<String, Object?> get open {
-    final json = toJson();
-    return {for (final key in openKeys) key: json[key]};
+    final file = toJson();
+    final library = jsonObject(file['library']);
+    return {
+      for (final key in openKeys)
+        key: _libraryKeys.contains(key) ? library[key] : file[key],
+    };
   }
 
-  LauncherConfig patched(Map<String, Object?> json) => LauncherConfig.fromJson({
-    ...toJson(),
-    for (final key in openKeys)
-      if (json.containsKey(key)) key: json[key],
-  });
+  LauncherConfig patched(Map<String, Object?> settings) {
+    final file = toJson();
+    return LauncherConfig.fromJson({
+      ...file,
+      for (final key in openKeys)
+        if (settings.containsKey(key) && !_libraryKeys.contains(key))
+          key: settings[key],
+      'library': {
+        ...jsonObject(file['library']),
+        for (final key in _libraryKeys)
+          if (settings.containsKey(key)) key: settings[key],
+      },
+    });
+  }
 
   /// Giving a [layout] makes it the user's unless [ownLayout] says not.
   LauncherConfig copyWith({
@@ -200,36 +220,42 @@ class LauncherConfig {
     } on FormatException catch (error) {
       if (isNewer(saved)) rethrow;
       _reportUnreadableLayout(error);
-      return {...saved, 'v': saveVersion}..remove('layout');
+      return {...saved, 'v': saveVersion}
+        ..remove('layout')
+        ..remove('clients');
     }
   }
 
-  factory LauncherConfig._current(Json json) => LauncherConfig(
-    layout: _savedLayout(json),
-    iconOverrides: _strings(json['iconOverrides']),
-    iconSources: _strings(json['iconSources']),
-    names: _strings(json['names']),
-    wallpapers: switch (json['wallpapers']) {
-      final List<Object?> paths =>
-        paths.whereType<String>().take(maxWallpapers).toList(),
-      _ => const [],
-    },
-    wallpaperEvery: switch (json['wallpaperEvery']) {
-      final num minutes => minutes.toInt().clamp(0, maxWallpaperEvery),
-      _ => 0,
-    },
-    toasts: switch (json['toasts']) {
-      final Map<Object?, Object?> toasts => ToastOptions.fromJson(toasts),
-      _ => const ToastOptions(),
-    },
-    nodes: userNodesFromJson(json['entities']),
-    prefabs: Prefab.listFromJson(json['prefabs']),
-    updates: switch (json['updates']) {
-      final Map<Object?, Object?> updates => UpdateOptions.fromJson(updates),
-      _ => const UpdateOptions(),
-    },
-    packSettings: _packSettings(json['packSettings']),
-  );
+  factory LauncherConfig._current(Json json) {
+    final library = jsonObject(json['library']);
+    final client = jsonObject(jsonObject(json['clients'])[tvClient]);
+    return LauncherConfig(
+      layout: _savedLayout(client),
+      iconOverrides: _strings(json['iconOverrides']),
+      iconSources: _strings(json['iconSources']),
+      names: _strings(json['names']),
+      wallpapers: switch (json['wallpapers']) {
+        final List<Object?> paths =>
+          paths.whereType<String>().take(maxWallpapers).toList(),
+        _ => const [],
+      },
+      wallpaperEvery: switch (json['wallpaperEvery']) {
+        final num minutes => minutes.toInt().clamp(0, maxWallpaperEvery),
+        _ => 0,
+      },
+      toasts: switch (json['toasts']) {
+        final Map<Object?, Object?> toasts => ToastOptions.fromJson(toasts),
+        _ => const ToastOptions(),
+      },
+      nodes: userNodesFromJson(library['nodes']),
+      prefabs: Prefab.listFromJson(library['prefabs']),
+      updates: switch (json['updates']) {
+        final Map<Object?, Object?> updates => UpdateOptions.fromJson(updates),
+        _ => const UpdateOptions(),
+      },
+      packSettings: _packSettings(json['packSettings']),
+    );
+  }
 
   /// Pack id -> its saved settings; anything that is not a map of plain
   /// values is left out.
@@ -273,11 +299,11 @@ class LauncherConfig {
         if (key is String && value is String) key: value,
   };
 
-  static Layout? _savedLayout(Json json) {
+  /// The [client]'s screens; null while it has none of its own.
+  static Layout? _savedLayout(Json client) {
+    if (!client.containsKey('screens')) return null;
     try {
-      if (json['layout'] case final Map<Object?, Object?> layout) {
-        return Layout.fromJson(layout).normalised();
-      }
+      return Layout.fromJson(client).normalised();
     } on FormatException catch (error) {
       _reportUnreadableLayout(error);
     }
@@ -290,15 +316,19 @@ class LauncherConfig {
   Json toJson() => {
     'v': saveVersion,
     'app': appVersion,
-    if (ownLayout) 'layout': layout.toJson(),
+    'library': {
+      'nodes': [for (final node in nodes) node.toJson()],
+      'prefabs': [for (final prefab in prefabs) prefab.toJson()],
+    },
+    'clients': {
+      tvClient: {'name': 'TV', if (ownLayout) ...layout.toJson()..remove('v')},
+    },
     'iconOverrides': iconOverrides,
     'iconSources': iconSources,
     'names': names,
     'wallpapers': wallpapers,
     'wallpaperEvery': wallpaperEvery,
     'toasts': toasts.toJson(),
-    'entities': [for (final node in nodes) entityJsonOf(node)],
-    'prefabs': [for (final prefab in prefabs) prefab.toJson()],
     'updates': updates.toJson(),
     if (packSettings.isNotEmpty) 'packSettings': packSettings,
   };

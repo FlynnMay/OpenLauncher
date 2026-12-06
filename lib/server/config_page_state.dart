@@ -26,22 +26,17 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
   // Not awaited; the page should not wait for it.
   final playing = ref.watch(nowPlayingProvider).value;
   return {
-    'entities': [
+    'nodes': [
       for (final node in nodes)
-        {
-          // As it is: its actions and source with it.
-          ...entityJsonOf(node),
-          'name': node.deviceName,
-          // The icon is sent as a URL.
-          'data': {
-            ...node.data,
-            if (node.data[NodePicture.icon] case final String source)
-              NodePicture.icon: _iconUrl(node.id, source),
-          },
-        },
+        // As it is, but its icon sent as a URL.
+        switch (node.data[NodePicture.icon]) {
+          final String source => node.withData({
+            NodePicture.icon: _iconUrl(node.id, source),
+          }),
+          _ => node,
+        }.toJson(),
     ],
-    // As the TV draws it: unplaced entities in the inbox, missing ones
-    // dropped.
+    // As the TV draws it: unplaced nodes in the inbox, missing ones dropped.
     'layout': layoutWith(config.layout, nodes, prefabs).toJson(),
     // False while it is a pack's starting layout.
     'ownLayout': config.ownLayout,

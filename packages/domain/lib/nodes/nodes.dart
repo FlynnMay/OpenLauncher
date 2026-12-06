@@ -6,8 +6,8 @@ export 'package:openlauncher_domain/fields/field.dart';
 export 'package:openlauncher_domain/packs/generator.dart';
 
 export 'address.dart';
-export 'entity_json.dart';
 export 'geometry.dart';
 export 'node.dart';
 export 'node_access.dart';
+export 'node_values.dart';
 export 'user_nodes.dart';

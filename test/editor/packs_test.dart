@@ -266,7 +266,7 @@ void main() {
         client: MockClient.streaming((request, body) async {
           if (request.url.path == '/api/events') {
             final state = {
-              'entities': [],
+              'nodes': [],
               'layout': homeLayout().toJson(),
               'config': <String, Object?>{},
               'visuals': [],

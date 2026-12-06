@@ -278,47 +278,57 @@ const _v4 = <String, Object?>{
   'packSettings': {
     'system': {'location': 'Sydney'},
   },
-  'entities': [
-    {
-      'id': 'x',
-      'source': 'launcher://clock',
-      'actions': {
-        'go': {
-          'do': 'os://apps/launch',
-          'with': {'package': 'a'},
-          'then': [
-            {'do': 'launcher://sources/fetch'},
-          ],
-        },
-      },
-    },
-  ],
-  'layout': {
-    'v': 4,
-    'screens': [
+  'library': {
+    'nodes': [
       {
-        'id': 'home',
-        'root': {
-          'id': 'home/root',
-          'modules': {
-            'triggers': {
-              'press': [
-                {'do': 'go', 'node': 'x'},
-                {'do': 'launcher://overlay/close'},
+        'id': 'x',
+        'name': 'X',
+        'category': 'value',
+        'modules': {
+          'source': {'from': 'launcher://clock'},
+          'actions': {
+            'go': {
+              'do': 'os://apps/launch',
+              'with': {'package': 'a'},
+              'then': [
+                {'do': 'launcher://sources/fetch'},
               ],
             },
           },
-          'children': [
-            {
-              'id': 'games',
-              'modules': {
-                'overlay': {'dock': 'middle', 'dim': 54},
-                'source': {'from': 'states'},
-              },
-            },
-          ],
         },
       },
     ],
+    'prefabs': <Object?>[],
+  },
+  'clients': {
+    'tv': {
+      'name': 'TV',
+      'inbox': 'home/root',
+      'screens': [
+        {
+          'id': 'home',
+          'root': {
+            'id': 'home/root',
+            'modules': {
+              'triggers': {
+                'press': [
+                  {'do': 'go', 'node': 'x'},
+                  {'do': 'launcher://overlay/close'},
+                ],
+              },
+            },
+            'children': [
+              {
+                'id': 'games',
+                'modules': {
+                  'overlay': {'dock': 'middle', 'dim': 54},
+                  'source': {'from': 'states'},
+                },
+              },
+            ],
+          },
+        },
+      ],
+    },
   },
 };

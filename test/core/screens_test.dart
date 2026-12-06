@@ -151,13 +151,18 @@ void main() {
       ],
     );
 
-    test('each screen and prefab has a file, listed in config.json', () async {
+    test('laid out as a pack: each screen, node and prefab has a file, listed '
+        'in order by its feature', () async {
       await store().save(config);
-      final json = read('config.json')! as Map;
-      expect(json['layout']['screens'], ['a', 'b']);
-      expect(json['prefabs'], ['me:bar']);
-      expect((read('screens/a.json')! as Map)['id'], 'a');
-      expect((read('prefabs/me%3Abar.json')! as Map)['name'], 'Bar');
+      final json = read('config/config.json')! as Map;
+      expect(json['library']['prefabs'], ['me:bar']);
+      expect(json.containsKey('clients'), isFalse);
+      expect((read('config/tv/client.json')! as Map)['screens'], ['a', 'b']);
+      expect((read('config/tv/screen/a.json')! as Map)['id'], 'a');
+      expect(
+        (read('config/library/prefab/me%3Abar.json')! as Map)['name'],
+        'Bar',
+      );
       final again = await store().load();
       expect(jsonEncode(again.toJson()), jsonEncode(config.toJson()));
 
@@ -169,25 +174,105 @@ void main() {
           ),
         ),
       );
-      expect(File('${dir.path}/screens/b.json').existsSync(), isFalse);
-      expect(File('${dir.path}/screens/a.json').existsSync(), isTrue);
+      expect(File('${dir.path}/config/tv/screen/b.json').existsSync(), isFalse);
+      expect(File('${dir.path}/config/tv/screen/a.json').existsSync(), isTrue);
     });
 
-    test('one file holding everything is split when read', () async {
-      final whole = config.toJson();
+    test('a pack\'s screens are not written as the user\'s', () async {
+      await store().save(LauncherConfig());
+      expect(read('config/tv/client.json'), {'name': 'TV'});
+      expect((await store().load()).ownLayout, isFalse);
+    });
+
+    test(
+      '0.2.0\'s files are moved into the config folder, a copy kept',
+      () async {
+        void write(String path, Object json) => File('${dir.path}/$path')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode(json));
+        final old = {
+          'v': 3,
+          'layout': {
+            'v': 3,
+            'inbox': 'a/root',
+            'screens': ['a'],
+          },
+          'entities': ['motto'],
+          'prefabs': <Object?>[],
+        };
+        write('config.json', old);
+        write('screens/a.json', screen('a').toJson());
+        write('entities/motto.json', {
+          'id': 'motto',
+          'data': {'text': 'Hi'},
+        });
+        final loaded = await store().load();
+        expect(loaded.layout.screens.map((one) => one.id), ['a']);
+        expect(loaded.nodes.single.data, {'text': 'Hi'});
+        expect(File('${dir.path}/config/config.json').existsSync(), isTrue);
+        expect(
+          File('${dir.path}/config/tv/screen/a.json').existsSync(),
+          isTrue,
+        );
+        expect(
+          File('${dir.path}/config/library/node/motto.json').existsSync(),
+          isTrue,
+        );
+        // The old files go; one copy of the save as it was stays.
+        expect(File('${dir.path}/config.json').existsSync(), isFalse);
+        expect(Directory('${dir.path}/screens').existsSync(), isFalse);
+        expect(Directory('${dir.path}/entities').existsSync(), isFalse);
+        expect(Directory('${dir.path}/prefabs').existsSync(), isFalse);
+        expect((read('config.v3.json')! as Map)['entities'], [
+          {
+            'id': 'motto',
+            'data': {'text': 'Hi'},
+          },
+        ]);
+      },
+    );
+
+    test('a save from before 0.2.0 holding everything is read', () async {
+      final whole = {
+        'v': 3,
+        'layout': {
+          'v': 3,
+          'inbox': 'a/root',
+          'screens': [screen('a').toJson(), screen('b').toJson()],
+        },
+      };
       File('${dir.path}/config.json').writeAsStringSync(jsonEncode(whole));
       final read = await store().load();
-      expect(jsonEncode(read.toJson()), jsonEncode(whole));
-      expect(File('${dir.path}/screens/b.json').existsSync(), isTrue);
+      expect(read.layout.screens.map((one) => one.id), ['a', 'b']);
+      expect(File('${dir.path}/config/tv/screen/b.json').existsSync(), isTrue);
     });
 
     test('a file that cannot be read is kept and left out', () async {
       await store().save(config);
-      File('${dir.path}/screens/b.json').writeAsStringSync('{not json');
+      File('${dir.path}/config/tv/screen/b.json')
+          .writeAsStringSync('{not json');
       final read = await store().load();
       expect(read.layout.screens.map((one) => one.id), ['a']);
-      expect(File('${dir.path}/screens/b.json.corrupt').existsSync(), isTrue);
+      expect(
+        File('${dir.path}/config/tv/screen/b.json.corrupt').existsSync(),
+        isTrue,
+      );
     });
+
+    test(
+      'a client file that cannot be read is kept, and defaults used',
+      () async {
+        await store().save(config);
+        File('${dir.path}/config/tv/client.json')
+            .writeAsStringSync('{not json');
+        final read = await store().load();
+        expect(read.ownLayout, isFalse);
+        expect(
+          File('${dir.path}/config/tv/client.json.corrupt').existsSync(),
+          isTrue,
+        );
+      },
+    );
   });
 
   test('launcher://screen swaps, adds, renames, copies, starts and removes '

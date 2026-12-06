@@ -322,7 +322,7 @@ void main() {
         ],
       },
     });
-    final root = (next['layout']! as Map)['screens'][0]['root'] as Map;
+    final root = _tv(next)['screens'][0]['root'] as Map;
     expect(root['children'], [
       {
         'id': 'main',
@@ -374,7 +374,7 @@ void main() {
         ],
       },
     });
-    final root = (next['layout']! as Map)['screens'][0]['root'] as Map;
+    final root = _tv(next)['screens'][0]['root'] as Map;
     expect(
       [for (final Map pane in root['children']) pane['prefab']],
       [null, 'system:folder', 'system:sidebar'],
@@ -417,7 +417,7 @@ void main() {
     });
     // Drawn, the folder closes on a press as its prefab does; the one
     // opened in place and the sidebar do not.
-    final layout = Layout.fromJson(next['layout']! as Map);
+    final layout = Layout.fromJson(_tv(next));
     final prefabs = {for (final prefab in systemPrefabs) prefab.id: prefab};
     expect(
       [
@@ -426,7 +426,7 @@ void main() {
       ],
       [false, true, false, false],
     );
-    final menu = (next['prefabs']! as List).single as Map;
+    final menu = ((next['library']! as Map)['prefabs'] as List).single as Map;
     expect(menu['root']['modules']['overlay']['closeOnPress'], isTrue);
   });
 
@@ -1287,3 +1287,6 @@ void main() {
     });
   });
 }
+
+/// The TV client's part of a save brought up to date.
+Map _tv(Json save) => (save['clients']! as Map)['tv'] as Map;

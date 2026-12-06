@@ -1,5 +1,6 @@
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
+import 'package:openlauncher_domain/save/migration.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -24,9 +25,18 @@ void main() {
     },
   };
 
-  group('an entity as a node', () {
-    test('keeps what it was: the label, the category, the inbox', () {
-      final node = nodeFromEntityJson(app)!;
+  /// The nodes a 0.2.0 save holding [entities] has once brought up to date.
+  List<Node> nodesOf(List<Object?> entities) {
+    final next = migrate({'v': 3, 'entities': entities});
+    final library = next['library']! as Map;
+    return [
+      for (final json in library['nodes']! as List) Node.fromJson(json as Map),
+    ];
+  }
+
+  group('an entity of a 0.2.0 save', () {
+    test('is a node of the library: its label, category and inbox', () {
+      final [node] = nodesOf([app]);
       expect(node.id, 'system:app/com.example.tv');
       expect(node.name, 'Example');
       expect(node.category, 'app');
@@ -35,68 +45,94 @@ void main() {
     });
 
     test('has its data as public variables and the device name as one', () {
-      final node = nodeFromEntityJson(app)!;
+      final [node] = nodesOf([app]);
       expect(node.vars['package']!.value, 'com.example.tv');
       expect(node.vars['package']!.access, NodeAccess.public);
       expect(node.vars['nested']!.value, {'a': 1});
-      expect(node.vars[deviceNameKey]!.value, 'Example TV');
+      expect(node.deviceName, 'Example TV');
     });
 
     test('has a device name that is its label unless said', () {
-      final node = nodeFromEntityJson({'id': 'x', 'label': 'Lamp'})!;
-      expect(node.vars[deviceNameKey]!.value, 'Lamp');
+      final [node] = nodesOf([
+        {'id': 'x', 'label': 'Lamp'},
+      ]);
+      expect((node.name, node.deviceName), ('Lamp', 'Lamp'));
     });
 
     test('has actions and a fetch as modules', () {
-      final node = nodeFromEntityJson({...app, 'source': 'launcher://clock'})!;
+      final [node] = nodesOf([
+        {...app, 'source': 'launcher://clock'},
+      ]);
       expect(node.actions['open']!.operation, 'os://apps/launch');
       expect(node.actions['open']!.access, NodeAccess.protected);
       expect(node.source!.name, 'launcher://clock');
-      expect(node.has('actions'), isTrue);
-      expect(node.has('source'), isTrue);
     });
 
     test('has a fetch written in place', () {
-      final node = nodeFromEntityJson({
-        'id': 'x',
-        'source': {'url': 'https://x.test', 'every': 60},
-      })!;
+      final [node] = nodesOf([
+        {
+          'id': 'x',
+          'source': {'url': 'https://x.test', 'every': 60},
+        },
+      ]);
       expect(node.source!.inline, {'url': 'https://x.test', 'every': 60});
     });
 
-    test('writes the JSON it was read from', () {
-      for (final json in [
-        app,
-        {...app, 'source': 'launcher://clock'},
+    test('is named by its id and is a value when it says neither', () {
+      final [node] = nodesOf([
+        {'id': 'x', 'label': ''},
+      ]);
+      expect((node.name, node.category), ('x', userCategory));
+    });
+
+    test('is left out without an id', () {
+      expect(
+        nodesOf([
+          {'label': 'x'},
+          'x',
+        ]),
+        isEmpty,
+      );
+    });
+  });
+
+  test('a 0.2.0 save\'s screens are the TV client\'s, its prefabs the '
+      'library\'s', () {
+    final next = migrate({
+      'v': 3,
+      'layout': {
+        'v': 3,
+        'inbox': 'home/root',
+        'screens': [
+          {'id': 'home'},
+        ],
+      },
+      'prefabs': [
         {
-          'id': 'y',
-          'category': 'value',
-          'label': 'y',
-          'source': {'url': 'https://x.test'},
-          'data': {'text': 'hi'},
+          'id': 'mine',
+          'root': {'id': 'mine'},
         },
-      ]) {
-        expect(entityJsonOf(nodeFromEntityJson(json)!), json);
-      }
+      ],
+      'wallpapers': ['/w.png'],
     });
-
-    test('writes what it filled in for what the JSON left out', () {
-      expect(entityJsonOf(nodeFromEntityJson({'id': 'x', 'name': ''})!), {
-        'id': 'x',
-        'category': userCategory,
-        'label': 'x',
-      });
-      expect(entityJsonOf(nodeFromEntityJson({'id': 'x', 'label': 'Lamp'})!), {
-        'id': 'x',
-        'category': userCategory,
-        'label': 'Lamp',
-      });
+    expect(next['clients'], {
+      'tv': {
+        'name': 'TV',
+        'inbox': 'home/root',
+        'screens': [
+          {'id': 'home'},
+        ],
+      },
     });
-
-    test('is nothing without an id', () {
-      expect(nodeFromEntityJson({'label': 'x'}), isNull);
-      expect(nodeFromEntityJson('x'), isNull);
-    });
+    expect((next['library']! as Map)['prefabs'], [
+      {
+        'id': 'mine',
+        'root': {'id': 'mine'},
+      },
+    ]);
+    expect(next.containsKey('layout'), isFalse);
+    // Settings stay where they were until they are variables.
+    expect(next['wallpapers'], ['/w.png']);
   });
 
   group('a node', () {

@@ -2,8 +2,8 @@ import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/expressions/template_fill.dart';
 import 'package:openlauncher_domain/json/shallow_equality.dart';
-import 'package:openlauncher_domain/nodes/entity_json.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
+import 'package:openlauncher_domain/nodes/node_values.dart';
 
 /// Turns a source's rows into nodes, from a pack's `generator.json`:
 /// `{from, where, tables, node}`. `node` is node JSON whose `{{row...}}` slots

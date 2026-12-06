@@ -568,7 +568,7 @@ void main() {
       await pumpEventQueue();
       expect(held.read(), containsPair('time', isA<String>()));
       // Sent and saved as it was written.
-      expect(entityJsonOf(lounge)['source'], 'time');
+      expect(lounge.source?.name, 'time');
     });
 
     test('a pack file may be JSONC, a .json one may not', () async {

@@ -136,6 +136,11 @@ const migrations = <Migration>[
         'The weather place is a pack setting; the old weather prefab goes',
         _weatherAsPackData,
       ),
+      Rule(
+        'oneLibraryAndClients',
+        'Nodes and prefabs are the library; the screens are the TV client\'s',
+        _oneLibraryAndClients,
+      ),
     ],
   ),
 ];
@@ -179,6 +184,12 @@ Json migrate(Map<Object?, Object?> save, {List<Migration> steps = migrations}) {
   return next;
 }
 
+/// The rule called [name], in any step.
+Rule? ruleNamed(String name) =>
+    [for (final step in migrations) ...step.rules]
+        .where((rule) => rule.name == name)
+        .firstOrNull;
+
 /// [save] with [rule] alone run on a copy; its version is left as it was.
 Json applyRule(Map<Object?, Object?> save, Rule rule) {
   final next = _deepCopy(save);
@@ -192,7 +203,12 @@ Json migrateLayout(Map<Object?, Object?> layout) {
     _ => saveVersion,
   };
   if (version == saveVersion) return jsonObject(layout);
-  return migrate({'v': version, 'layout': layout})['layout']! as Json;
+  final next = migrate({'v': version, 'layout': layout});
+  final screens = jsonObject(jsonObject(next['clients'])[_tvClient]);
+  return {
+    'v': saveVersion,
+    ...without(screens, {'name'}),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -393,3 +409,68 @@ bool _readsOldWeatherEntity(Object? prefab) {
   );
   return jsonObject(variables['source'])['value'] == _oldWeatherPrefab;
 }
+
+/// The client a 0.2.0 save's screens become.
+const _tvClient = 'tv';
+
+const _userCategory = 'value';
+
+/// Nodes and prefabs are the library, as node JSON; the screens and where new
+/// apps go are the TV client's.
+void _oneLibraryAndClients(Json save) {
+  if (save.containsKey('library') || save.containsKey('clients')) return;
+  final layout = save.remove('layout');
+  final entities = save.remove('entities');
+  final prefabs = save.remove('prefabs');
+  save['library'] = {
+    'nodes': [
+      if (entities is List<Object?>)
+        for (final entity in entities)
+          if (entity case {'id': final String id} when id.isNotEmpty)
+            _nodeOfEntity(entity as Json),
+    ],
+    'prefabs': ?prefabs,
+  };
+  save['clients'] = {
+    _tvClient: {
+      'name': 'TV',
+      if (layout is Json) ...without(layout, {'v'}),
+    },
+  };
+}
+
+/// Entity JSON as node JSON: its data are public variables.
+Json _nodeOfEntity(Json entity) {
+  final name = switch (entity['label']) {
+    final String label when label.isNotEmpty => label,
+    _ => entity['id'],
+  };
+  final variables = {
+    if (entity['name'] case final String device when device.isNotEmpty)
+      'name': _public(device),
+    if (entity['data'] case final Json data)
+      for (final MapEntry(:key, :value) in data.entries) key: _public(value),
+  };
+  final modules = {
+    if (variables.isNotEmpty) 'variables': variables,
+    'source': ?switch (entity['source']) {
+      final String from when from.trim().isNotEmpty => {'from': from.trim()},
+      final Json inline => {'inline': inline},
+      _ => null,
+    },
+    if (entity['actions'] case final Json actions when actions.isNotEmpty)
+      'actions': actions,
+  };
+  return {
+    'id': entity['id'],
+    'name': name,
+    'category': switch (entity['category']) {
+      final String category when category.isNotEmpty => category,
+      _ => _userCategory,
+    },
+    if (entity['placed'] == true) 'inbox': true,
+    if (modules.isNotEmpty) 'modules': modules,
+  };
+}
+
+Json _public(Object? value) => {'value': value, 'access': 'public'};

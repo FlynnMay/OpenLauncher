@@ -8,8 +8,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 /// The values of packs' secret settings: pack id -> key -> value. Kept apart
-/// from the config, so never in `config.json`, a saved state or an export,
-/// and never sent to the editor.
+/// from the config, so never in the `config/` folder, a saved state or an
+/// export, and never sent to the editor.
 abstract interface class SecretStore {
   Future<Map<String, Map<String, String>>> load();
   Future<void> save(Map<String, Map<String, String>> secrets);

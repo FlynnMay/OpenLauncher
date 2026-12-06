@@ -1,6 +1,3 @@
-import 'package:openlauncher_domain/actions/action.dart';
-import 'package:openlauncher_domain/modules/logic/actions_module.dart';
-import 'package:openlauncher_domain/modules/logic/source_module.dart';
 import 'package:openlauncher_domain/modules/logic/variables_module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
@@ -76,56 +73,3 @@ bool sameNodes(List<Node> a, List<Node> b) =>
     a.length == b.length &&
     [for (var i = 0; i < a.length; i++) a[i].toJson()].toString() ==
         [for (var i = 0; i < b.length; i++) b[i].toJson()].toString();
-
-/// A node from entity JSON; null unless it has an id.
-Node? nodeFromEntityJson(Object? json) {
-  if (json case {'id': final String id} when id.isNotEmpty) {
-    final label = _nonEmpty(json['label']) ?? id;
-    final data = <String, Object?>{
-      if (json['data'] case final Map<Object?, Object?> data)
-        for (final MapEntry(:key, :value) in data.entries)
-          if (key is String) key: value,
-    };
-    return Node(
-          id: id,
-          name: label,
-          category: _nonEmpty(json['category']) ?? userCategory,
-          inbox: json['placed'] == true,
-        )
-        .withData({
-          ...data,
-          deviceNameKey:
-              data[deviceNameKey] ?? _nonEmpty(json['name']) ?? label,
-        })
-        .withSource(NodeSource.fromJson(json['source']))
-        .withActions({
-          if (json['actions'] case final Map<Object?, Object?> actions)
-            for (final MapEntry(:key, :value) in actions.entries)
-              if (key is String && key.isNotEmpty) key: ?Action.fromJson(value),
-        });
-  }
-  return null;
-}
-
-/// The entity JSON of [node].
-Map<String, Object?> entityJsonOf(Node node) => {
-  'id': node.id,
-  'category': node.category,
-  'label': node.name,
-  if (node.deviceName != node.name) 'name': node.deviceName,
-  if (node.data case final data when data.isNotEmpty) 'data': data,
-  'source': ?node.source?.toJson(),
-  if (node.actions case final actions when actions.isNotEmpty)
-    'actions': {
-      for (final MapEntry(key: name, value: action) in actions.entries)
-        name: action.toJson(),
-    },
-  if (node.inbox) 'placed': true,
-};
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
-
-String? _nonEmpty(Object? value) =>
-    value is String && value.isNotEmpty ? value : null;

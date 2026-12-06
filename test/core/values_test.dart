@@ -208,16 +208,14 @@ void main() {
     });
   });
 
-  group("the user's entities", () {
+  group("the user's nodes", () {
     test('are saved and read back, the unreadable left out', () {
       final nodes = [
         _asked('lounge', 'http://ha/x', every: 30, name: 'Lounge'),
         _fixed('motto', 'Hi'),
       ];
-      final saved = [for (final node in nodes) entityJsonOf(node)];
-      expect([
-        for (final one in userNodesFromJson(saved)) entityJsonOf(one),
-      ], saved);
+      final saved = [for (final node in nodes) node.toJson()];
+      expect([for (final one in userNodesFromJson(saved)) one.toJson()], saved);
       expect(
         userNodesFromJson([
           ...saved,
@@ -228,7 +226,11 @@ void main() {
           'nonsense',
           {
             'id': 'fast',
-            'source': {'url': 'http://x.test', 'every': 1},
+            'modules': {
+              'source': {
+                'inline': {'url': 'http://x.test', 'every': 1},
+              },
+            },
           },
         ]).map((node) => (node.id, node.source?.resolved?.every)),
         [('lounge', 30), ('motto', null), ('fast', WebFetch.minEvery)],
@@ -256,16 +258,17 @@ void main() {
         (await container.read(configProvider.future)).layout,
       );
       await config.patch({
-        'entities': [
+        'nodes': [
           {
             'id': 'motto',
-            'data': {'text': 'Hi'},
+            'modules': {
+              'variables': {
+                'text': {'value': 'Hi', 'access': 'public'},
+              },
+            },
           },
           // Not a name of its own: one templates read.
-          {
-            'id': 'self',
-            'source': {'url': 'http://x.test'},
-          },
+          {'id': 'self'},
         ],
         // Not set this way: left alone.
         'layout': {'screens': []},
@@ -315,8 +318,8 @@ void main() {
       );
       final form = userNodeToForm(made);
       expect(
-        entityJsonOf(userNodeFromForm(form, operations, was: made)),
-        entityJsonOf(made),
+        userNodeFromForm(form, operations, was: made).toJson(),
+        made.toJson(),
       );
       // Binding an argument takes it from what a step may say.
       final bound = userNodeFromForm(
