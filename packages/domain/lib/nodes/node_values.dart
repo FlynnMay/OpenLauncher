@@ -1,4 +1,6 @@
+import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/modules/logic/variables_module.dart';
+import 'package:openlauncher_domain/nodes/address.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
@@ -23,6 +25,35 @@ abstract final class NodePicture {
   /// Values of [shape]: full frame artwork, or line art with no frame.
   /// Anything else is a padded icon.
   static const banner = 'banner', lineArt = 'line';
+
+  /// An uploaded file, as a picture is saved.
+  static String file(String id) => '$_file$id';
+
+  /// The id of the uploaded file [value] is, if it is one. An id is a
+  /// plain file name, never a path.
+  static String? fileId(Object? value) {
+    if (value is! String || !value.startsWith(_file)) return null;
+    final id = value.substring(_file.length);
+    final plain = id.isNotEmpty && !id.contains(_separator) && id != '..';
+    return plain ? id : null;
+  }
+
+  /// Picture value [key] of node [id], read as a template.
+  static String borrowed(String id, String key) =>
+      '{{${addressForId(id) ?? id}.$key}}';
+
+  /// The node whose picture value [key] the template [value] reads, if it
+  /// is exactly that.
+  static String? borrowedFrom(Object? value, String key) {
+    if (value is! String || !value.startsWith('{{')) return null;
+    final roots = Template.parse(value).roots;
+    if (roots.length != 1 || value != '{{${roots.single}.$key}}') return null;
+    final path = NodePath.parse(roots.single);
+    return path.isWholeId ? path.idOf(1) : null;
+  }
+
+  static const _file = 'host://files/';
+  static final _separator = RegExp(r'[/\\]');
 }
 
 /// What a node that stands for a thing holds. Its static values are public

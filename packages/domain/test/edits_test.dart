@@ -1,4 +1,5 @@
 import 'package:openlauncher_domain/edits/edits.dart';
+import 'package:openlauncher_domain/nodes/node_values.dart';
 import 'package:openlauncher_domain/save/screens.dart';
 import 'package:test/test.dart';
 
@@ -22,7 +23,7 @@ void main() {
         SliceEdit(const DocumentAddress(), [
           const AddScreen(id: 'x', label: 'X'),
           const SetSetting('wallpaperEvery', 5),
-          const SetEntry('names', 'a', 'Alpha'),
+          const SetEntry('overrides', 'a', {'name': 'Alpha'}),
           const SetStartup(screenId: 'x', remember: true),
           const ResetLayout(),
         ]),
@@ -149,26 +150,30 @@ void main() {
       'settings are apart from nodes, and entries of one map from each other',
       () {
         final name = areas(const DocumentAddress(), const [
-          SetEntry('names', 'a', 'A'),
+          SetEntry('overrides', 'a', {'name': 'A'}),
         ]);
         expect(
           areasOverlap(
             name,
-            areas(const DocumentAddress(), const [SetEntry('names', 'b', 'B')]),
+            areas(const DocumentAddress(), const [
+              SetEntry('overrides', 'b', {'name': 'B'}),
+            ]),
           ),
           isFalse,
         );
         expect(
           areasOverlap(
             name,
-            areas(const DocumentAddress(), const [SetEntry('names', 'a', 'Z')]),
+            areas(const DocumentAddress(), const [
+              SetEntry('overrides', 'a', {'name': 'Z'}),
+            ]),
           ),
           isTrue,
         );
         expect(
           areasOverlap(
             name,
-            areas(const DocumentAddress(), const [SetSetting('names', {})]),
+            areas(const DocumentAddress(), const [SetSetting('overrides', {})]),
           ),
           isTrue,
         );
@@ -292,37 +297,39 @@ void main() {
     });
 
     test(
-      'a copy carries the pictures of its nodes, and one undo removes both',
+      'a copy carries the pictures of its nodes, and one undo removes it',
       () {
         final two = run(blank, [
           const SliceEdit(DocumentAddress(), [
             AddScreen(id: 'tv', label: 'TV'),
           ]),
         ]);
-        final withNode = Document(
-          layout: two.layout,
-          settings: {
-            'iconOverrides': {
-              Layout.pictureKey(two.layout.screen('tv')!.root.id): '/a.png',
-            },
-            'iconSources': <String, Object?>{},
-          },
+        final root = two.layout.screen('tv')!.root;
+        final withPicture = Document(
+          layout: two.layout.copyWith(
+            screens: [
+              for (final screen in two.layout.screens)
+                screen.id == 'tv'
+                    ? screen.withRoot(
+                        root.withData({
+                          NodePicture.icon: NodePicture.file('a.png'),
+                        }),
+                      )
+                    : screen,
+            ],
+          ),
         );
         final copy = Edit([
           const SliceEdit(ScreenAddress('tv'), [DuplicateScreen()]),
         ]);
-        final after = copy.applyTo(withNode);
+        final after = copy.applyTo(withPicture);
         expect(after.layout.screens.map((s) => s.id), ['home', 'tv', 'tv-2']);
         expect(
-          (after.settings['iconOverrides']! as Map).keys,
-          contains(Layout.pictureKey(after.layout.screen('tv-2')!.root.id)),
+          after.layout.screen('tv-2')!.root.data[NodePicture.icon],
+          NodePicture.file('a.png'),
         );
-        final back = copy.undoing(withNode).applyTo(after);
+        final back = copy.undoing(withPicture).applyTo(after);
         expect(back.layout.screens.map((s) => s.id), ['home', 'tv']);
-        expect(
-          back.settings['iconOverrides'],
-          withNode.settings['iconOverrides'],
-        );
       },
     );
   });

@@ -538,7 +538,6 @@ void main() {
 
     test('matches items to entities, folders, widgets and containers', () {
       final config = LauncherConfig(
-        iconOverrides: {'node:games': '/games.png'},
         layout: Layout(
           inbox: 'main',
           removed: const {'system:app/c'},
@@ -818,7 +817,9 @@ void main() {
     test('survives a JSON round trip', () {
       final config = LauncherConfig(
         layout: homeLayout(['system:app/a']).without({'system:app/b'}),
-        iconOverrides: {'system:app/a': '/x.png'},
+        overrides: {
+          'system:app/a': {'name': 'A1'},
+        },
         wallpapers: ['/w.mp4', '/x.png'],
         wallpaperEvery: 30,
         toasts: const ToastOptions(
@@ -830,7 +831,8 @@ void main() {
       final copy = LauncherConfig.fromJson(config.toJson());
       expect(copy.toJson(), config.toJson());
       expect(copy.layout.removed, {'system:app/b'});
-      expect(copy.copyWith(iconOverrides: {}).wallpaper, '/w.mp4');
+      expect(copy.overrides['system:app/a'], {'name': 'A1'});
+      expect(copy.wallpaper, '/w.mp4');
       expect(copy.wallpaperEvery, 30);
       expect(copy.copyWith(wallpapers: const []).wallpaper, isNull);
     });

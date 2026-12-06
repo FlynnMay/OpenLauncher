@@ -72,9 +72,6 @@ class Layout {
       .where((node) => node.id == id && (node.isContainer || node.isInstance))
       .firstOrNull;
 
-  /// The `iconOverrides` key for a node's picture.
-  static String pictureKey(String nodeId) => 'node:$nodeId';
-
   /// Throws [FormatException] on malformed JSON. Older versions are migrated
   /// first. The result still needs [normalised].
   factory Layout.fromJson(Map<Object?, Object?> saved) {

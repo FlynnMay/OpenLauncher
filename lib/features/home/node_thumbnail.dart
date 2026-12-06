@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/features/home/picture.dart';
 
@@ -68,14 +68,12 @@ class NodeArt extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final icon = ref.watch(
-      configProvider.select(
-        (config) => config.value?.iconOverrides[Layout.pictureKey(node)],
-      ),
-    );
-    if (icon != null) {
+    final layout = ref.watch(layoutViewProvider).value;
+    final file = NodePicture.fileId(layout?.node(node)?.data[NodePicture.icon]);
+    final pathOf = ref.watch(mediaPathProvider).value;
+    if (file != null && pathOf != null) {
       return Image(
-        image: pictureAt(icon),
+        image: pictureAt(pathOf(MediaUse.picture, file)),
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => SvgPicture.string(_outline),
@@ -83,9 +81,7 @@ class NodeArt extends ConsumerWidget {
     }
     final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
     final preview = [
-      for (final item
-          in ref.watch(layoutViewProvider).value?.node(node)?.contents ??
-              const <Node>[])
+      for (final item in layout?.node(node)?.contents ?? const <Node>[])
         ?nodes.byId(item.handed.firstOrNull),
     ].take(_shown).toList();
     if (preview.isEmpty) return SvgPicture.string(_outline);

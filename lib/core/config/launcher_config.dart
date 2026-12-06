@@ -75,9 +75,7 @@ class LauncherConfig {
   LauncherConfig({
     Layout? layout,
     bool? ownLayout,
-    this.iconOverrides = const {},
-    this.iconSources = const {},
-    this.names = const {},
+    this.overrides = const {},
     this.wallpapers = const [],
     this.wallpaperEvery = 0,
     this.toasts = const ToastOptions(),
@@ -93,14 +91,9 @@ class LauncherConfig {
   /// False while [layout] is a pack's starting layout, which is not saved.
   final bool ownLayout;
 
-  /// Picture path by entity id, or by [Layout.pictureKey] for a node.
-  final Map<String, String> iconOverrides;
-
-  /// The entity whose picture to show, by entity id.
-  final Map<String, String> iconSources;
-
-  /// Custom name by entity id.
-  final Map<String, String> names;
+  /// Changes to pack nodes by node id, as an instance changes its prefab: a
+  /// name, a picture. The user's own nodes are changed themselves.
+  final Overrides overrides;
 
   final List<String> wallpapers;
 
@@ -121,20 +114,31 @@ class LauncherConfig {
   /// for. Never a secret: those are kept apart.
   final Map<String, Map<String, Object?>> packSettings;
 
+  /// The uploaded pictures it uses: in overrides, the user's nodes and the
+  /// screens.
+  Set<String> get pictureFiles {
+    final pictures = [
+      for (final set in overrides.values)
+        Node(id: '').overridden(set).data[NodePicture.icon],
+      for (final node in [...nodes, ...layout.all])
+        node.data[NodePicture.icon],
+    ];
+    return {for (final picture in pictures) ?NodePicture.fileId(picture)};
+  }
+
   /// Sent whole by `PUT /api/config`; [fileKeys] travel as file ids.
   static const openKeys = [
     'toasts',
     'updates',
     'nodes',
     'prefabs',
-    'names',
-    'iconSources',
+    'overrides',
     'wallpaperEvery',
     'packSettings',
     ...fileKeys,
   ];
 
-  static const fileKeys = ['iconOverrides', 'wallpapers'];
+  static const fileKeys = ['wallpapers'];
 
   static const maxNameLength = 60;
 
@@ -142,10 +146,12 @@ class LauncherConfig {
   static String? settingsValidationError(Map<String, Object?> settings) {
     final unknown = settings.keys.where((key) => !openKeys.contains(key));
     if (unknown.isNotEmpty) return 'Not a setting: ${unknown.join(', ')}';
-    if (settings['names'] case final Map<Object?, Object?> names
-        when names.values.any(
-          (name) => name is String && name.trim().length > maxNameLength,
-        )) {
+    if (overridesFromJson(settings['overrides']).values.any(
+      (set) => switch (set['name']) {
+        final String name => name.trim().length > maxNameLength,
+        _ => false,
+      },
+    )) {
       return 'That name is too long';
     }
     return null;
@@ -155,7 +161,7 @@ class LauncherConfig {
   static const tvClient = 'tv';
 
   /// The settings that are the library's in the file.
-  static const _libraryKeys = {'nodes', 'prefabs'};
+  static const _libraryKeys = {'nodes', 'prefabs', 'overrides'};
 
   Map<String, Object?> get open {
     final file = toJson();
@@ -185,9 +191,7 @@ class LauncherConfig {
   LauncherConfig copyWith({
     Layout? layout,
     bool? ownLayout,
-    Map<String, String>? iconOverrides,
-    Map<String, String>? iconSources,
-    Map<String, String>? names,
+    Overrides? overrides,
     List<String>? wallpapers,
     int? wallpaperEvery,
     ToastOptions? toasts,
@@ -198,9 +202,7 @@ class LauncherConfig {
   }) => LauncherConfig(
     layout: layout ?? this.layout,
     ownLayout: ownLayout ?? (layout != null || this.ownLayout),
-    iconOverrides: iconOverrides ?? this.iconOverrides,
-    iconSources: iconSources ?? this.iconSources,
-    names: names ?? this.names,
+    overrides: overrides ?? this.overrides,
     wallpapers: wallpapers ?? this.wallpapers,
     wallpaperEvery: wallpaperEvery ?? this.wallpaperEvery,
     toasts: toasts ?? this.toasts,
@@ -231,9 +233,7 @@ class LauncherConfig {
     final client = jsonObject(jsonObject(json['clients'])[tvClient]);
     return LauncherConfig(
       layout: _savedLayout(client),
-      iconOverrides: _strings(json['iconOverrides']),
-      iconSources: _strings(json['iconSources']),
-      names: _strings(json['names']),
+      overrides: overridesFromJson(library['overrides']),
       wallpapers: switch (json['wallpapers']) {
         final List<Object?> paths =>
           paths.whereType<String>().take(maxWallpapers).toList(),
@@ -293,12 +293,6 @@ class LauncherConfig {
   /// How many lists and maps a setting's value may nest.
   static const _deepest = 4;
 
-  static Map<String, String> _strings(Object? json) => {
-    if (json is Map)
-      for (final MapEntry(:key, :value) in json.entries)
-        if (key is String && value is String) key: value,
-  };
-
   /// The [client]'s screens; null while it has none of its own.
   static Layout? _savedLayout(Json client) {
     if (!client.containsKey('screens')) return null;
@@ -319,13 +313,11 @@ class LauncherConfig {
     'library': {
       'nodes': [for (final node in nodes) node.toJson()],
       'prefabs': [for (final prefab in prefabs) prefab.toJson()],
+      'overrides': overrides,
     },
     'clients': {
       tvClient: {'name': 'TV', if (ownLayout) ...layout.toJson()..remove('v')},
     },
-    'iconOverrides': iconOverrides,
-    'iconSources': iconSources,
-    'names': names,
     'wallpapers': wallpapers,
     'wallpaperEvery': wallpaperEvery,
     'toasts': toasts.toJson(),

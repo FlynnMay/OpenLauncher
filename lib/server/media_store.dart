@@ -81,11 +81,6 @@ class MediaStore {
   /// [open] with its file paths as ids, as the editor is sent them.
   static Map<String, Object?> withIds(Map<String, Object?> open) => {
     ...open,
-    if (open['iconOverrides'] case final Map<Object?, Object?> pictures)
-      'iconOverrides': {
-        for (final MapEntry(:key, :value) in pictures.entries)
-          key: idOf(value as String),
-      },
     if (open['wallpapers'] case final List<Object?> wallpapers)
       'wallpapers': [for (final path in wallpapers) idOf(path as String)],
   };
@@ -93,11 +88,6 @@ class MediaStore {
   /// [sent] with its file ids as paths; an id with no file is left out.
   Future<Map<String, Object?>> withPaths(Map<String, Object?> sent) async => {
     ...sent,
-    if (sent['iconOverrides'] case final Map<Object?, Object?> pictures)
-      'iconOverrides': {
-        for (final MapEntry(:key, :value) in pictures.entries)
-          key: ?await pathOf(value),
-      },
     if (sent['wallpapers'] case final List<Object?> wallpapers)
       'wallpapers': [for (final id in wallpapers) ?await pathOf(id)],
   };
@@ -115,7 +105,7 @@ class MediaStore {
   Future<Set<String>> _usedIds() async {
     final config = await _ref.read(configProvider.future);
     return {
-      for (final path in config.iconOverrides.values) idOf(path),
+      ...config.pictureFiles,
       for (final path in config.wallpapers) idOf(path),
       for (final screen in config.layout.screens)
         ...?screen.root.wallpaperFiles,

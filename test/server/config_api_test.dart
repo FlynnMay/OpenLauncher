@@ -683,6 +683,7 @@ void main() {
   });
 
   test('a node\'s picture goes with the node, and its file stays', () async {
+    final id = await upload(_png);
     Map<String, Object?> layout(List<Object?> folders) => {
       'screens': [
         {
@@ -701,24 +702,18 @@ void main() {
           'modules': {
             'layout': {'mode': 'flow'},
             'overlay': {'dock': 'middle'},
+            'variables': {
+              'icon': {'value': 'host://files/$id'},
+            },
           },
         },
       ]),
     );
-    final id = await upload(_png);
-    await call(
-      'PUT',
-      '/api/config',
-      body: {
-        'iconOverrides': {'node:games': id},
-      },
-    );
-    expect((await state())['config']['iconOverrides'], {'node:games': id});
+    expect((await media()).single['used'], isTrue);
     final response = await call('GET', '/api/media/$id');
     expect(response.headers['content-type'], 'image/png');
 
     await call('PUT', '/api/layout', body: layout([]));
-    expect(store.config.iconOverrides, isEmpty);
     // Only the media manager deletes files.
     expect(await media(), [
       {'id': id, 'bytes': _png.length, 'used': false},
@@ -750,12 +745,19 @@ void main() {
       '/api/config',
       body: {
         'wallpapers': ['/etc/passwd', '../config.json'],
-        'iconOverrides': {'system:app/a': '/etc/passwd'},
+        'overrides': {
+          'system:app/a': _pictured('/etc/passwd'),
+          'system:app/b': _pictured('host://files/../../etc/passwd'),
+        },
       },
     );
     expect(response.statusCode, 200);
     expect(store.config.wallpapers, isEmpty);
-    expect(store.config.iconOverrides, isEmpty);
+    // A picture given as a path is dropped.
+    for (final app in ['system:app/a', 'system:app/b']) {
+      final node = (await nodes()).firstWhere((c) => c['id'] == app);
+      expect(_variable(node, 'icon'), isNull);
+    }
     expect((await call('PUT', '/api/config', body: {'v': 1})).statusCode, 400);
   });
 
@@ -1239,25 +1241,29 @@ void main() {
 
   test('an uploaded picture is used once the config points at it', () async {
     final id = await upload(_png);
-    expect(store.config.iconOverrides, isEmpty);
+    expect(store.config.pictureFiles, isEmpty);
     expect((await media()).single['used'], isFalse);
+    Future<Response> iconOf(String app) async {
+      final node = (await nodes()).firstWhere((c) => c['id'] == app);
+      return call('GET', _variable(node, 'icon')! as String);
+    }
 
     var response = await call(
       'PUT',
       '/api/config',
       body: {
-        'iconOverrides': {'system:app/a': id},
+        'overrides': {'system:app/a': _pictured('host://files/$id')},
       },
     );
     expect(response.statusCode, 200);
     final node = (await nodes()).firstWhere((c) => c['id'] == 'system:app/a');
     expect(_variable(node, 'shape'), 'banner');
-    final saved = File(store.config.iconOverrides['system:app/a']!);
-    expect(saved.parent.path, '${tmp.path}/custom-icons');
-    response = await call('GET', _variable(node, 'icon')! as String);
+    response = await iconOf('system:app/a');
     expect(response.headers['content-type'], 'image/png');
     expect(await response.read().expand((b) => b).toList(), _png);
-    expect((await state())['config']['iconOverrides'], {'system:app/a': id});
+    expect((await state())['config']['overrides'], {
+      'system:app/a': _pictured('host://files/$id'),
+    });
     expect((await media()).single['used'], isTrue);
 
     // A file in use is not deleted.
@@ -1269,10 +1275,9 @@ void main() {
       'PUT',
       '/api/config',
       body: {
-        'iconOverrides': {'system:app/a': second},
+        'overrides': {'system:app/a': _pictured('host://files/$second')},
       },
     );
-    expect(saved.existsSync(), isTrue);
     expect(
       {for (final file in await media()) file['id']: file['used']},
       {id: false, second: true},
@@ -1289,22 +1294,31 @@ void main() {
       'PUT',
       '/api/config',
       body: {
-        'iconOverrides': {'system:app/a': id},
+        'overrides': {'system:app/a': _pictured('host://files/$id')},
       },
     );
-    expect(store.config.iconOverrides, isEmpty);
+    expect((await iconOf('system:app/a')).statusCode, 404);
   });
 
-  test('an entity is renamed and given another entity\'s picture', () async {
+  test('a node is renamed and given another node\'s picture', () async {
     Future<Map<String, dynamic>> node(String id) async =>
         (await nodes()).firstWhere((c) => c['id'] == id);
+    final borrowing = {
+      'modules': {
+        'variables': {
+          for (final key in const ['icon', 'shape'])
+            key: {'value': "{{system:'input/tv/HW1'.$key}}"},
+        },
+      },
+    };
 
     var response = await call(
       'PUT',
       '/api/config',
       body: {
-        'names': {'system:app/a': 'Films'},
-        'iconSources': {'system:app/a': 'system:input/tv/HW1'},
+        'overrides': {
+          'system:app/a': {'name': 'Films', ...borrowing},
+        },
       },
     );
     expect(response.statusCode, 200);
@@ -1312,21 +1326,30 @@ void main() {
     expect(a['name'], 'Films');
     response = await call('GET', _variable(a, 'icon')! as String);
     expect(response.headers['content-type'], 'image/svg+xml');
-    final config = (await state())['config'];
-    expect(config['names'], {'system:app/a': 'Films'});
-    expect(config['iconSources'], {'system:app/a': 'system:input/tv/HW1'});
+    expect((await state())['config']['overrides'], {
+      'system:app/a': {'name': 'Films', ...borrowing},
+    });
 
-    // A key left out is left alone.
-    await call('PUT', '/api/config', body: {'names': {}});
+    // Without the name, the pack's comes back; the picture stays.
+    await call(
+      'PUT',
+      '/api/config',
+      body: {
+        'overrides': {'system:app/a': borrowing},
+      },
+    );
     a = await node('system:app/a');
     expect(a['name'], 'A');
-    expect(store.config.iconSources, {'system:app/a': 'system:input/tv/HW1'});
+    response = await call('GET', _variable(a, 'icon')! as String);
+    expect(response.headers['content-type'], 'image/svg+xml');
 
     response = await call(
       'PUT',
       '/api/config',
       body: {
-        'names': {'system:app/a': 'x' * 61},
+        'overrides': {
+          'system:app/a': {'name': 'x' * 61},
+        },
       },
     );
     expect(response.statusCode, 400);
@@ -1972,7 +1995,7 @@ void main() {
           'cookie': '$session$token',
           'content-type': 'application/json',
         },
-        body: jsonEncode({'names': <String, String>{}}),
+        body: jsonEncode({'overrides': <String, Object?>{}}),
       );
       expect(response.statusCode, 403);
     });
@@ -1987,7 +2010,7 @@ void main() {
           'origin': 'http://attacker.example',
           'content-type': 'application/json',
         },
-        body: jsonEncode({'names': <String, String>{}}),
+        body: jsonEncode({'overrides': <String, Object?>{}}),
       );
       expect(response.statusCode, 403);
     });
@@ -2002,7 +2025,7 @@ void main() {
           'origin': 'http://localhost',
           'content-type': 'application/json',
         },
-        body: jsonEncode({'names': <String, String>{}}),
+        body: jsonEncode({'overrides': <String, Object?>{}}),
       );
       expect(response.statusCode, 200);
     });
@@ -2107,4 +2130,13 @@ Object? _variable(Map<Object?, Object?> node, String name) => switch (node) {
       _ => null,
     },
   _ => null,
+};
+
+Map<String, Object?> _pictured(String file) => {
+  'modules': {
+    'variables': {
+      'icon': {'value': file},
+      'shape': {'value': 'banner'},
+    },
+  },
 };

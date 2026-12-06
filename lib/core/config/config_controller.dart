@@ -41,26 +41,7 @@ class ConfigController extends AsyncNotifier<LauncherConfig> {
     Layout layout, {
     bool ownLayout = true,
   }) {
-    return config.copyWith(
-      layout: layout,
-      ownLayout: ownLayout,
-      iconOverrides: _withoutRemovedNodePictures(config.iconOverrides, layout),
-    );
-  }
-
-  static Map<String, String> _withoutRemovedNodePictures(
-    Map<String, String> pictures,
-    Layout layout,
-  ) {
-    final nodePictures = {
-      for (final node in layout.all) Layout.pictureKey(node.id),
-    };
-    bool kept(String key) =>
-        !key.startsWith(Layout.pictureKey('')) || nodePictures.contains(key);
-    return {
-      for (final MapEntry(:key, :value) in pictures.entries)
-        if (kept(key)) key: value,
-    };
+    return config.copyWith(layout: layout, ownLayout: ownLayout);
   }
 
   /// Sets the settings in [json], leaving the rest as it is.

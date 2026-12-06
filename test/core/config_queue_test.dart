@@ -23,14 +23,18 @@ void main() {
           'toasts': {'seconds': 9},
         }),
         controller.patch({
-          'names': {'a': 'One'},
+          'overrides': {
+            'a': {'name': 'One'},
+          },
         }),
       ]);
 
       final config = await container.read(configProvider.future);
       expect(config.wallpaperEvery, 5);
       expect(config.toasts.seconds, 9);
-      expect(config.names, {'a': 'One'});
+      expect(config.overrides, {
+        'a': {'name': 'One'},
+      });
     },
   );
 }

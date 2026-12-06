@@ -94,17 +94,21 @@ void main() {
     await commands.run(
       Edit([
         const SliceEdit(DocumentAddress(), [
-          SetSetting('names', {'a': 'Films'}),
+          SetSetting('overrides', {
+            'a': {'name': 'Films'},
+          }),
           AddScreen(id: 'den'),
         ]),
       ]),
       session: 'one',
     );
-    expect((await config()).names, {'a': 'Films'});
+    expect((await config()).overrides, {
+      'a': {'name': 'Films'},
+    });
     expect(await screensOf(c), ['home', 'tv', 'den']);
 
     await commands.undo(session: 'one');
-    expect((await config()).names, isEmpty);
+    expect((await config()).overrides, isEmpty);
     expect(await screensOf(c), ['home', 'tv']);
     await commands.undo(session: 'one');
     await commands.undo(session: 'one');
@@ -147,7 +151,9 @@ void main() {
     await expectLater(
       commands.run(
         setConfig({
-          'names': {'a': 'x' * 61},
+          'overrides': {
+            'a': {'name': 'x' * 61},
+          },
         }),
       ),
       throwsA(isA<EditRefused>()),
@@ -208,7 +214,9 @@ void main() {
     final c = await launcher();
     final commands = c.read(commandsProvider);
     Edit name(String app, String value) => Edit([
-      SliceEdit(const DocumentAddress(), [SetEntry('names', app, value)]),
+      SliceEdit(const DocumentAddress(), [
+        SetEntry('overrides', app, {'name': value}),
+      ]),
     ]);
     final seen = commands.revision;
     await commands.run(name('a', 'Alpha'), session: 'phone');
@@ -220,9 +228,9 @@ void main() {
       commands.run(name('a', 'Late'), session: 'laptop', basedOn: seen),
       throwsA(isA<EditRefused>()),
     );
-    expect((await c.read(configProvider.future)).names, {
-      'a': 'Alpha',
-      'b': 'Beta',
+    expect((await c.read(configProvider.future)).overrides, {
+      'a': {'name': 'Alpha'},
+      'b': {'name': 'Beta'},
     });
   });
 

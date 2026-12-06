@@ -115,8 +115,16 @@ void main() {
     );
   });
 
-  test('files travel as ids and are URLs here', () async {
-    final asked = <http.Request>[];
+  test('wallpapers travel as ids and are URLs here; pictures stay files on '
+      'the host', () async {
+    final picture = {
+      'name': 'Films',
+      'modules': {
+        'variables': {
+          'icon': {'value': 'host://files/picture-1.png'},
+        },
+      },
+    };
     final api = TvApi(
       client: MockClient.streaming((request, body) async {
         if (request.url.path == '/api/events') {
@@ -124,9 +132,8 @@ void main() {
             'nodes': [],
             'layout': homeLayout().toJson(),
             'config': {
-              'iconOverrides': {'system:app/a': 'picture-1.png'},
+              'overrides': {'system:app/a': picture},
               'wallpapers': ['wallpaper-2.mp4'],
-              'names': {'system:app/a': 'Films'},
               'wallpaperEvery': 5,
             },
             'visuals': [],
@@ -137,30 +144,23 @@ void main() {
             200,
           );
         }
-        asked.add(
-          http.Request(request.method, request.url)
-            ..bodyBytes = await body.toBytes(),
-        );
         return http.StreamedResponse(Stream.value(utf8.encode('{}')), 200);
       }),
     );
     final config = (await api.states().first).config;
-    final picture = config.iconOverrides['system:app/a']!;
-    expect(Uri.parse(picture).path, '/api/media/picture-1.png');
+    expect(config.overrides, {'system:app/a': picture});
+    expect(config.pictureFiles, {'picture-1.png'});
     expect(Uri.parse(config.wallpaper!).path, '/api/media/wallpaper-2.mp4');
-    expect(config.names, {'system:app/a': 'Films'});
     expect(config.wallpaperEvery, 5);
 
     expect(
       TvApi.withMediaIds({
-        'iconOverrides': config.iconOverrides,
+        'overrides': config.overrides,
         'wallpapers': config.wallpapers,
-        'names': config.names,
       }),
       {
-        'iconOverrides': {'system:app/a': 'picture-1.png'},
+        'overrides': {'system:app/a': picture},
         'wallpapers': ['wallpaper-2.mp4'],
-        'names': {'system:app/a': 'Films'},
       },
     );
   });

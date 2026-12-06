@@ -195,10 +195,6 @@ class TvApi {
       ]),
       // Files arrive as ids.
       config: config.copyWith(
-        iconOverrides: {
-          for (final MapEntry(:key, value: id) in config.iconOverrides.entries)
-            key: mediaUrl(id),
-        },
         wallpapers: [for (final id in config.wallpapers) mediaUrl(id)],
       ),
       visuals: [
@@ -323,11 +319,6 @@ class TvApi {
   /// [changed] config keys as the TV is sent them: files as ids.
   static Map<String, Object?> withMediaIds(Map<String, Object?> changed) => {
     ...changed,
-    if (changed['iconOverrides'] case final Map<Object?, Object?> pictures)
-      'iconOverrides': {
-        for (final MapEntry(:key, :value) in pictures.entries)
-          key: mediaIdOf(value as String),
-      },
     if (changed['wallpapers'] case final List<Object?> wallpapers)
       'wallpapers': [for (final url in wallpapers) mediaIdOf(url as String)],
   };

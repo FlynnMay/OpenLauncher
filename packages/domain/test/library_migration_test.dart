@@ -135,6 +135,100 @@ void main() {
     expect(next['wallpapers'], ['/w.png']);
   });
 
+  group('names and pictures of a 0.2.0 save', () {
+    const path = '/data/user/0/app/files/custom-icons';
+    Map<String, Object?> saved() => {
+      'v': 3,
+      'entities': [
+        {'id': 'mine', 'label': 'Mine'},
+      ],
+      'layout': {
+        'v': 3,
+        'screens': [
+          {
+            'id': 'home',
+            'root': {
+              'id': 'home/root',
+              'children': [
+                {'id': 'games'},
+              ],
+            },
+          },
+        ],
+      },
+      'names': {'system:app/a': 'Films', 'mine': 'Morning'},
+      'iconOverrides': {
+        'system:app/a': '$path/1.png',
+        'mine': '$path/2.png',
+        'node:games': '$path/3.png',
+        'node:gone': '$path/4.png',
+      },
+      'iconSources': {'system:input/hdmi1': 'system:app/com.ps'},
+    };
+
+    Map<String, Object?> variables(Object? node) =>
+        ((node! as Map)['modules']! as Map)['variables']!
+            as Map<String, Object?>;
+
+    test('are overrides on pack nodes', () {
+      final next = migrate(saved());
+      expect((next['library']! as Map)['overrides'], {
+        'system:app/a': {
+          'name': 'Films',
+          'modules': {
+            'variables': {
+              'icon': {'value': 'host://files/1.png'},
+              'shape': {'value': 'banner'},
+            },
+          },
+        },
+        'system:input/hdmi1': {
+          'modules': {
+            'variables': {
+              'icon': {'value': "{{system:'app/com.ps'.icon}}"},
+              'shape': {'value': "{{system:'app/com.ps'.shape}}"},
+            },
+          },
+        },
+      });
+      for (final key in ['names', 'iconOverrides', 'iconSources']) {
+        expect(next.containsKey(key), isFalse);
+      }
+    });
+
+    test('are set on the user\'s own nodes and on nodes on a screen', () {
+      final next = migrate(saved());
+      final [mine] = (next['library']! as Map)['nodes']! as List;
+      expect((mine as Map)['name'], 'Morning');
+      expect(variables(mine), {
+        'icon': {'value': 'host://files/2.png', 'access': 'public'},
+        'shape': {'value': 'banner', 'access': 'public'},
+      });
+      final screens = ((next['clients']! as Map)['tv']! as Map)['screens'];
+      final root = ((screens! as List).single as Map)['root']! as Map;
+      expect(variables((root['children']! as List).single), {
+        'icon': {'value': 'host://files/3.png'},
+      });
+      // A picture of a node no longer there is dropped.
+      expect(next.toString(), isNot(contains('4.png')));
+    });
+
+    test('move the same when the rule runs before the library exists', () {
+      var save = applyRule(saved(), ruleNamed('overridesInTheLibrary')!);
+      save = applyRule(save, ruleNamed('oneLibraryAndClients')!);
+      final [mine] = (save['library']! as Map)['nodes']! as List;
+      expect((mine as Map)['name'], 'Morning');
+      expect(variables(mine)['icon'], {
+        'value': 'host://files/2.png',
+        'access': 'public',
+      });
+      expect(((save['library']! as Map)['overrides']! as Map).keys, [
+        'system:app/a',
+        'system:input/hdmi1',
+      ]);
+    });
+  });
+
   group('a node', () {
     test('saves its category and inbox only when set', () {
       expect(Node.fromJson({'id': 'a'}).toJson(), {'id': 'a'});

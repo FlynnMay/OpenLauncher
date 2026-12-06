@@ -186,10 +186,15 @@ class _NodeDetailsState extends ConsumerState<_NodeDetails>
     final node = nodes.byId(widget.nodeId);
     if (node == null) return const SizedBox.shrink();
     final config = ref.watch(configProvider).value;
-    final from = config?.iconSources[node.id];
-    final borrowed = nodes.byId(from);
-    final custom =
-        from != null || (config?.iconOverrides.containsKey(node.id) ?? false);
+    // What the user gave it: their own node, or an override on a pack's.
+    final set = config?.overrides[node.id];
+    final given =
+        config?.nodes.byId(node.id) ?? Node(id: node.id).overridden(set);
+    final picture = given.data[NodePicture.icon];
+    final borrowed = nodes.byId(
+      NodePicture.borrowedFrom(picture, NodePicture.icon),
+    );
+    final custom = picture != null;
     Future<void> change(Future<void> Function() how) => whileBusy(how);
     return Section('Source', [
       CommitField(
@@ -198,7 +203,7 @@ class _NodeDetailsState extends ConsumerState<_NodeDetails>
         // Empty restores the device's name.
         onChanged: (name) => change(() => setName(context, ref, node.id, name)),
       ),
-      if (config?.names.containsKey(node.id) ?? false)
+      if (set?['name'] != null)
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -264,8 +269,8 @@ class _HandedNode extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final api = ref.watch(tvApiProvider);
-    final key = Layout.pictureKey(node.id);
-    final picture = ref.watch(configProvider).value?.iconOverrides[key];
+    final file = NodePicture.fileId(node.data[NodePicture.icon]);
+    final picture = file == null ? null : api.mediaUrl(file);
     return Section('Handed node', [
       Align(alignment: Alignment.centerLeft, child: IdLabel(node.id)),
       CommitField(label: 'Name', value: node.name, onChanged: onRename),
@@ -278,11 +283,11 @@ class _HandedNode extends ConsumerWidget {
         onPicked: (file) async {
           final url = await api.upload(file);
           if (!context.mounted) return;
-          await setIconOverride(context, ref, key, url);
+          await setNodePicture(context, ref, node.id, url);
         },
         onCleared: picture == null
             ? null
-            : () => setIconOverride(context, ref, key, null),
+            : () => setNodePicture(context, ref, node.id, null),
       ),
       Wrap(
         spacing: 8,

@@ -89,6 +89,16 @@ class Document {
   void setEntry(String key, String entry, Object? value) =>
       _atDocument(SetEntry(key, entry, value));
 
+  /// Changes pack node [id] as an instance changes its prefab: [values] at
+  /// the top (`name`), or in [module]; a null value puts back the pack's.
+  void override(String id, Map<String, Object?> values, [String? module]) {
+    final all = overridesFromJson(_settings[overridesKey]);
+    setEntry(overridesKey, id, withOverride(all, id, values, module)[id]);
+  }
+
+  /// The setting holding the changes to pack nodes.
+  static const overridesKey = 'overrides';
+
   /// An empty screen; the id it got. [id] is wanted, not promised.
   String addScreen({String? id, String label = ''}) {
     final add = AddScreen(id: id, label: label);

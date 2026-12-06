@@ -67,49 +67,56 @@ void main() {
       expect(nodes.map((c) => c.name), ['HDMI 1', 'alpha', 'Plex', 'Zed']);
     });
 
-    test('icon override replaces the automatic icon', () {
-      final nodes = arrangeNodes([
-        _node('Plex', icon: '/auto.png'),
-      ], LauncherConfig(iconOverrides: {'system:app/Plex': '/custom.png'}));
-      expect(nodes.single.data[NodePicture.icon], '/custom.png');
+    test('a picture override replaces the automatic icon', () {
+      final nodes = arrangeNodes(
+        [_node('Plex', icon: '/auto.png')],
+        LauncherConfig(
+          overrides: {'system:app/Plex': _pictured('host://files/c.png')},
+        ),
+        fileAt: (id) => '/files/$id',
+      );
+      expect(nodes.single.data[NodePicture.icon], '/files/c.png');
       expect(nodes.single.data[NodePicture.shape], NodePicture.banner);
     });
 
-    test('an entity can show the picture of another', () {
+    test('a node can show the picture of another', () {
       final nodes = arrangeNodes(
-        [_node('Plex', icon: '/plex.png'), _node('Shim', icon: '/shim.png')],
+        [
+          _node('Plex', icon: '/plex.png'),
+          _node('Shim', icon: '/shim.png'),
+          _node('Loop', icon: '/loop.png'),
+          _node('Lost', icon: '/lost.png'),
+        ],
         LauncherConfig(
-          iconOverrides: {'system:app/Plex': '/custom.png'},
-          // Plex borrowing back is not followed, and a missing entity is
-          // ignored.
-          iconSources: {
-            'system:app/Shim': 'system:app/Plex',
-            'system:app/Plex': 'system:app/Shim',
+          overrides: {
+            'system:app/Plex': _pictured('host://files/c.png'),
+            'system:app/Shim': _borrowing('system:app/Plex'),
+            // Borrowing from one that borrows is not followed, and a
+            // missing node is ignored: each keeps its own.
+            'system:app/Loop': _borrowing('system:app/Shim'),
+            'system:app/Lost': _borrowing('system:app/Gone'),
           },
         ),
+        fileAt: (id) => '/files/$id',
       );
-      final shim = nodes.firstWhere((c) => c.id == 'system:app/Shim');
-      expect(shim.data[NodePicture.icon], '/custom.png');
-      expect(shim.data[NodePicture.shape], NodePicture.banner);
-      expect(shim.name, 'Shim');
-      expect(
-        nodes
-            .firstWhere((c) => c.id == 'system:app/Plex')
-            .data[NodePicture.icon],
-        '/shim.png',
-      );
-
-      final alone = arrangeNodes([
-        _node('Shim', icon: '/shim.png'),
-      ], LauncherConfig(iconSources: {'system:app/Shim': 'system:app/Gone'}));
-      expect(alone.single.data[NodePicture.icon], '/shim.png');
+      Node named(String name) =>
+          nodes.firstWhere((node) => node.id == 'system:app/$name');
+      expect(named('Shim').data[NodePicture.icon], '/files/c.png');
+      expect(named('Shim').data[NodePicture.shape], NodePicture.banner);
+      expect(named('Shim').name, 'Shim');
+      expect(named('Loop').data[NodePicture.icon], '/loop.png');
+      expect(named('Lost').data[NodePicture.icon], '/lost.png');
     });
 
     test('a custom name replaces the label and decides the order', () {
-      final nodes = arrangeNodes([
-        _node('Plex'),
-        _node('alpha'),
-      ], LauncherConfig(names: {'system:app/alpha': 'Zebra'}));
+      final nodes = arrangeNodes(
+        [_node('Plex'), _node('alpha')],
+        LauncherConfig(
+          overrides: {
+            'system:app/alpha': {'name': 'Zebra'},
+          },
+        ),
+      );
       expect(nodes.map((c) => c.name), ['Plex', 'Zebra']);
       expect(nodes.last.id, 'system:app/alpha');
       // What the device calls it is kept, for ids in the layout.
@@ -178,11 +185,19 @@ void main() {
       expect(store.config.layout.removed, isEmpty);
 
       await config.patch({
-        'iconOverrides': {'system:app/a': '/x.png'},
+        'overrides': {
+          'system:app/a': {'name': 'Films'},
+        },
       });
-      expect(store.config.iconOverrides, {'system:app/a': '/x.png'});
-      await config.patch({'iconOverrides': <String, Object?>{}});
-      expect(store.config.iconOverrides, isEmpty);
+      expect(store.config.overrides, {
+        'system:app/a': {'name': 'Films'},
+      });
+      expect(
+        (await container.read(nodesProvider.future)).byId('system:app/a')?.name,
+        'Films',
+      );
+      await config.patch({'overrides': <String, Object?>{}});
+      expect(store.config.overrides, isEmpty);
     });
 
     test('entities refresh when the device reports a package change', () async {
@@ -825,3 +840,21 @@ void main() {
     });
   });
 }
+
+Map<String, Object?> _pictured(String file) => {
+  'modules': {
+    'variables': {
+      NodePicture.icon: {'value': file},
+      NodePicture.shape: {'value': NodePicture.banner},
+    },
+  },
+};
+
+Map<String, Object?> _borrowing(String id) => {
+  'modules': {
+    'variables': {
+      for (final key in const [NodePicture.icon, NodePicture.shape])
+        key: {'value': NodePicture.borrowed(id, key)},
+    },
+  },
+};

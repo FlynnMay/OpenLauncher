@@ -149,6 +149,9 @@ void main() {
           root: const Node(id: 'bar'),
         ),
       ],
+      overrides: {
+        'system:app/a': {'name': 'Films'},
+      },
     );
 
     test('laid out as a pack: each screen, node and prefab has a file, listed '
@@ -157,6 +160,10 @@ void main() {
       final json = read('config/config.json')! as Map;
       expect(json['library']['prefabs'], ['me:bar']);
       expect(json.containsKey('clients'), isFalse);
+      expect((json['library'] as Map).containsKey('overrides'), isFalse);
+      expect(read('config/library/override.json'), {
+        'system:app/a': {'name': 'Films'},
+      });
       expect((read('config/tv/client.json')! as Map)['screens'], ['a', 'b']);
       expect((read('config/tv/screen/a.json')! as Map)['id'], 'a');
       expect(

@@ -55,7 +55,7 @@ void main() {
       SliceEdit(const DocumentAddress(), [SetSetting(key, value)]),
     ]);
 
-    Future<void> entry(String key, String name, String? value) => send([
+    Future<void> entry(String key, String name, Object? value) => send([
       SliceEdit(const DocumentAddress(), [SetEntry(key, name, value)]),
     ]);
     EditorHistory history() => container.read(historyProvider.notifier);
@@ -120,25 +120,31 @@ void main() {
     });
 
     test('names, pictures and wallpapers are steps like any other', () async {
-      await entry('names', 'system:app/a', 'Films');
+      await entry('overrides', 'system:app/a', {'name': 'Films'});
       await setting('wallpapers', ['/media/w-1.png']);
-      await entry('iconOverrides', 'system:app/a', '/media/p.png');
+      await entry('overrides', 'system:app/b', {
+        'modules': {
+          'variables': {
+            'icon': {'value': 'host://files/p.png'},
+          },
+        },
+      });
       expect(moments().past, hasLength(3));
 
       // Undoing past an upload only stops pointing at its file.
       await history().undo();
       await pumpEventQueue();
-      expect(config().iconOverrides, isEmpty);
+      expect(config().overrides.keys, ['system:app/a']);
       expect(config().wallpapers, hasLength(1));
       await history().undo();
       await history().undo();
       await pumpEventQueue();
       expect(config().wallpapers, isEmpty);
-      expect(config().names, isEmpty);
+      expect(config().overrides, isEmpty);
       expect(tv.sent, [
-        'config names',
+        'config overrides',
         'config wallpapers',
-        'config iconOverrides',
+        'config overrides',
         'undo',
         'undo',
         'undo',
@@ -152,20 +158,20 @@ void main() {
       await send([
         SliceEdit(NodeAddress(card), const [RemoveNode()]),
         const SliceEdit(DocumentAddress(), [
-          SetEntry('names', 'system:app/b', 'Series'),
+          SetEntry('overrides', 'system:app/b', {'name': 'Series'}),
         ]),
       ]);
-      expect(tv.sent, ['edit + config names']);
+      expect(tv.sent, ['edit + config overrides']);
       expect(moments().past, hasLength(1));
 
       await history().undo();
       await pumpEventQueue();
       expect(placed('system:app/a'), isTrue);
-      expect(config().names, isEmpty);
+      expect(config().overrides, isEmpty);
     });
 
     test('the open prefab is part of the step', () async {
-      await entry('names', 'system:app/a', 'Films');
+      await entry('overrides', 'system:app/a', {'name': 'Films'});
       container.read(prefabTrailProvider.notifier).open('system:app-card');
       await history().undo();
       expect(container.read(prefabTrailProvider), isEmpty);

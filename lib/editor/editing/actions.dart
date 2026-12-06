@@ -105,25 +105,7 @@ Future<void> changeSettings(
   });
 }
 
-/// Sets entries of the settings that are maps, each as `(setting, entry,
-/// value)`; a null value takes the entry away.
-Future<void> setEntries(
-  BuildContext context,
-  WidgetRef ref,
-  List<(String, String, String?)> entries,
-) => editDocument(context, ref, (doc) {
-  for (final (setting, entry, value) in entries) {
-    doc.setEntry(
-      setting,
-      entry,
-      setting == 'iconOverrides' && value != null
-          ? TvApi.mediaIdOf(value)
-          : value,
-    );
-  }
-});
-
-/// Calls app or node [id] [name]; none, or empty, restores its own name.
+/// Calls node [id] [name]; none, or empty, puts back the pack's name.
 Future<void> setName(
   BuildContext context,
   WidgetRef ref,
@@ -131,33 +113,105 @@ Future<void> setName(
   String? name,
 ) {
   final trimmed = name?.trim() ?? '';
-  return setEntries(context, ref, [
-    ('names', id, trimmed.isEmpty ? null : trimmed),
-  ]);
+  return _changeNode(context, ref, id, name: trimmed.isEmpty ? null : trimmed);
 }
 
-/// Gives [id] the picture at [path]; none takes its own away. It stops
-/// borrowing another's.
+/// Gives [id] the picture at [url], shown full frame; none puts back its
+/// own. It stops borrowing another's.
 Future<void> setIconOverride(
   BuildContext context,
   WidgetRef ref,
   String id,
-  String? path,
-) => setEntries(context, ref, [
-  ('iconOverrides', id, path),
-  ('iconSources', id, null),
-]);
+  String? url,
+) => _changeNode(
+  context,
+  ref,
+  id,
+  pictures: {
+    NodePicture.icon: url == null
+        ? null
+        : NodePicture.file(TvApi.mediaIdOf(url)),
+    NodePicture.shape: url == null ? null : NodePicture.banner,
+  },
+);
 
-/// Makes [id] use the picture of [from]; none stops it.
+/// Makes [id] show the picture of [from]; none puts back its own.
 Future<void> setIconSource(
   BuildContext context,
   WidgetRef ref,
   String id,
   String? from,
-) => setEntries(context, ref, [
-  ('iconSources', id, from),
-  if (from != null) ('iconOverrides', id, null),
-]);
+) => _changeNode(
+  context,
+  ref,
+  id,
+  pictures: {
+    for (final key in const [NodePicture.icon, NodePicture.shape])
+      key: from == null ? null : NodePicture.borrowed(from, key),
+  },
+);
+
+/// Gives node [id] on a screen the picture at [url]; none takes it away.
+Future<void> setNodePicture(
+  BuildContext context,
+  WidgetRef ref,
+  String id,
+  String? url,
+) => editNodes(
+  context,
+  ref,
+  [id],
+  (node) => node
+      .module(variablesModule.name)
+      .set(
+        NodePicture.icon,
+        url == null ? null : {'value': NodePicture.file(TvApi.mediaIdOf(url))},
+      ),
+);
+
+/// Names node [id] and sets its [pictures]: the user's own node itself, an
+/// override on a pack's. A null value puts back what it was.
+Future<void> _changeNode(
+  BuildContext context,
+  WidgetRef ref,
+  String id, {
+  String? name,
+  Map<String, Object?> pictures = const {},
+}) {
+  final own = ref.read(configProvider).value?.nodes.byId(id);
+  if (own != null) {
+    final vars = {...own.vars};
+    for (final MapEntry(:key, :value) in pictures.entries) {
+      if (value == null) {
+        vars.remove(key);
+      } else {
+        vars[key] = Variable(value, access: NodeAccess.public);
+      }
+    }
+    final changed = own.withVars(vars);
+    return changeSettings(
+      context,
+      ref,
+      (config) => config.copyWith(
+        nodes: [
+          for (final node in config.nodes)
+            node.id == id
+                ? (name == null ? changed : changed.withLabel(name))
+                : node,
+        ],
+      ),
+    );
+  }
+  return editDocument(context, ref, (doc) {
+    if (name != null || pictures.isEmpty) doc.override(id, {'name': name});
+    if (pictures.isNotEmpty) {
+      doc.override(id, {
+        for (final MapEntry(:key, :value) in pictures.entries)
+          key: value == null ? null : {'value': value},
+      }, variablesModule.name);
+    }
+  });
+}
 
 /// Why [dragged] cannot go into container [containerId] of what is being
 /// edited, or null.

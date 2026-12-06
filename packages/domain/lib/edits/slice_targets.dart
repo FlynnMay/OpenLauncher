@@ -728,13 +728,11 @@ class _ScreenTarget extends _Target {
     ),
   );
 
-  static const _pictureSettings = ['iconOverrides', 'iconSources'];
-
+  /// Pictures are the nodes' own, so the copy has them too.
   List<SliceEdit> _duplicate() {
     final layout = _layout;
-    final original = _screen;
     final copyId = DuplicateScreen.copyIdIn(layout, screenId);
-    final (:screen, :renamed) = original.copied(copyId);
+    final (:screen, renamed: _) = _screen.copied(copyId);
     applier.setLayout(
       layout.copyWith(
         screens: [
@@ -745,25 +743,9 @@ class _ScreenTarget extends _Target {
         ],
       ),
     );
-    final undo = <SliceEdit>[
+    return [
       SliceEdit(ScreenAddress(copyId), const [RemoveScreen()]),
     ];
-    final settings = {...applier.document.settings};
-    for (final setting in _pictureSettings) {
-      if (settings[setting] case final Map<Object?, Object?> pictures) {
-        final added = {
-          for (final MapEntry(:key, :value) in renamed.entries)
-            Layout.pictureKey(value): ?pictures[Layout.pictureKey(key)],
-        };
-        settings[setting] = {...pictures, ...added};
-        undo.addAll([
-          for (final key in added.keys)
-            SliceEdit(const DocumentAddress(), [SetEntry(setting, key, null)]),
-        ]);
-      }
-    }
-    applier.document = applier.document.copyWith(settings: settings);
-    return undo;
   }
 }
 

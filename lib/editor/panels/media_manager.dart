@@ -12,7 +12,7 @@ final mediaProvider = FutureProvider.autoDispose<List<MediaFile>>((ref) {
     configProvider.select(
       (config) => Object.hashAll([
         ...?config.value?.wallpapers,
-        ...?config.value?.iconOverrides.values,
+        ...?config.value?.pictureFiles,
         for (final screen in config.value?.layout.screens ?? const <Screen>[])
           ...?screen.root.wallpaperFiles,
       ]),

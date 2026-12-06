@@ -324,6 +324,10 @@ class Node {
       }),
       children: children,
       overrides: overrides,
+      access: access,
+      moduleAccess: moduleAccess,
+      category: category,
+      inbox: inbox,
     );
   }
 

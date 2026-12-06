@@ -26,11 +26,12 @@ final mediaDirProvider = FutureProvider.family<Directory, MediaUse>((
 
 /// Where the file [id] kept for its use is, as a picture or video reads it.
 /// The editor reaches them by URL.
-final mediaPathProvider =
-    FutureProvider<String Function(MediaUse use, String id)>((ref) async {
-      final dirs = {
-        for (final use in MediaUse.values)
-          use: await ref.watch(mediaDirProvider(use).future),
-      };
-      return (use, id) => p.join(dirs[use]!.path, id);
-    });
+typedef MediaPath = String Function(MediaUse use, String id);
+
+final mediaPathProvider = FutureProvider<MediaPath>((ref) async {
+  final dirs = {
+    for (final use in MediaUse.values)
+      use: await ref.watch(mediaDirProvider(use).future),
+  };
+  return (use, id) => p.join(dirs[use]!.path, id);
+});

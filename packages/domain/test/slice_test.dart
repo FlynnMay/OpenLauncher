@@ -722,9 +722,10 @@ void stepFourTests() {
   Document withSettings() => Document(
     layout: document().layout,
     settings: {
-      'names': {'a': 'Alpha'},
+      'overrides': {
+        'a': {'name': 'Alpha'},
+      },
       'wallpaperEvery': 0,
-      'iconOverrides': <String, Object?>{},
     },
     startingLayout: Layout.blank(),
   );
@@ -745,12 +746,14 @@ void stepFourTests() {
     test('one entry of a map is set, and taken away again by its undo', () {
       final before = withSettings();
       final result = const SliceEdit(DocumentAddress(), [
-        SetEntry('names', 'b', 'Beta'),
-        SetEntry('names', 'a', null),
+        SetEntry('overrides', 'b', {'name': 'Beta'}),
+        SetEntry('overrides', 'a', null),
       ]).apply(before);
-      expect(result.document.settings['names'], {'b': 'Beta'});
-      expect(undone(result.document, result.inverse).settings['names'], {
-        'a': 'Alpha',
+      expect(result.document.settings['overrides'], {
+        'b': {'name': 'Beta'},
+      });
+      expect(undone(result.document, result.inverse).settings['overrides'], {
+        'a': {'name': 'Alpha'},
       });
     });
 

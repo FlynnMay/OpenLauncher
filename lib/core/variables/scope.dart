@@ -194,17 +194,7 @@ final componentDataProvider = Provider.autoDispose.family<Object?, String>((
     'title': found.name,
     'count': held.length,
     // An empty container with no picture is drawn as an outline.
-    'bare':
-        held.isEmpty &&
-        !ref.watch(
-          configProvider.select(
-            (config) =>
-                config.value?.iconOverrides.containsKey(
-                  Layout.pictureKey(id),
-                ) ??
-                false,
-          ),
-        ),
+    'bare': held.isEmpty && found.data[NodePicture.icon] == null,
     if (found.isOverlay)
       openVar:
           ref.watch(runtimeVarsProvider.select((all) => all[id]?[openVar])) ==

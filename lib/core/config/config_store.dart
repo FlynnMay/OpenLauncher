@@ -72,6 +72,12 @@ class FileConfigStore implements ConfigStore {
         json = _with(json, path, await _writeParts(listFolder, listed, write));
       }
     }
+    for (final (:path, :file) in _wholes) {
+      if (_at(json, path) case final whole?) {
+        await write(file, whole);
+        json = _without(json, path);
+      }
+    }
     for (final MapEntry(key: id, value: client) in _clientsOf(json).entries) {
       await write(p.join(id, _clientFile), client);
     }
@@ -87,6 +93,11 @@ class FileConfigStore implements ConfigStore {
 
   /// A feature folder holding one is a client.
   static const _clientFile = 'client.json';
+
+  /// What is kept whole in a file of its own, named for its type.
+  static const _wholes = <_Whole>[
+    (path: ['library', 'overrides'], file: 'library/override.json'),
+  ];
 
   /// The library's lists, each in a folder named for its type.
   static const _libraryTypes = {'nodes': 'node', 'prefabs': 'prefab'};
@@ -118,11 +129,7 @@ class FileConfigStore implements ConfigStore {
     final folder = await _folder();
     final file = File(p.join(folder.path, _file));
     if (await file.exists()) {
-      return _readFile(
-        file,
-        directory,
-        (json) => _withClientsRead(json, folder),
-      );
+      return _readFile(file, directory, (json) => _withFilesRead(json, folder));
     }
     final old = File(p.join(directory.path, _file));
     if (!await old.exists()) return LauncherConfig();
@@ -170,16 +177,23 @@ class FileConfigStore implements ConfigStore {
     }
   }
 
-  /// [json] with each client's file and every list's items read from
-  /// [folder].
-  Future<Json> _withClientsRead(Json json, Directory folder) async {
+  /// [json] with the files of [folder] read into it: what is kept whole,
+  /// each client's file, and every list's items.
+  Future<Json> _withFilesRead(Json json, Directory folder) async {
+    var read = json;
+    for (final (:path, :file) in _wholes) {
+      final whole = File(p.join(folder.path, file));
+      if (await whole.exists()) {
+        read = _with(read, path, await _readWhole(whole));
+      }
+    }
     final clients = {
       for (final client in await _clientFolders(folder))
-        p.basename(client.path): await _readClient(
+        p.basename(client.path): await _readWhole(
           File(p.join(client.path, _clientFile)),
         ),
     };
-    final read = {...json, if (clients.isNotEmpty) _clients: clients};
+    if (clients.isNotEmpty) read = {...read, _clients: clients};
     return _withPartsRead(read, folder, _partsOf(read));
   }
 
@@ -193,9 +207,9 @@ class FileConfigStore implements ConfigStore {
       .cast<Directory>()
       .toList();
 
-  /// One that cannot be read fails the whole save, as `config.json` does;
-  /// a copy is kept.
-  static Future<Object?> _readClient(File file) async {
+  /// A file holding a whole part, such as a client's. One that cannot be
+  /// read fails the whole save, as `config.json` does; a copy is kept.
+  static Future<Object?> _readWhole(File file) async {
     try {
       return decodeJson(await file.readAsString(), source: file.path);
     } on Object {
@@ -243,6 +257,13 @@ class FileConfigStore implements ConfigStore {
     json,
     (at, key) => at is Map<Object?, Object?> ? at[key] : null,
   );
+
+  /// [json] without what is at [path], the maps on the way copied.
+  static Json _without(Json json, List<String> path) {
+    final [key, ...rest] = path;
+    if (rest.isEmpty) return without(json, {key});
+    return {...json, key: _without(jsonObject(json[key]), rest)};
+  }
 
   /// [json] with [value] at [path], the maps on the way copied.
   static Json _with(Json json, List<String> path, Object? value) {
@@ -328,6 +349,9 @@ class FileConfigStore implements ConfigStore {
 
 /// A list in the save kept a file per item, in [folder].
 typedef _Part = ({List<String> path, String folder});
+
+/// A part of the save kept whole in [file].
+typedef _Whole = ({List<String> path, String file});
 
 /// Writes [json] to [path] in the save's folder.
 typedef _Write = Future<void> Function(String path, Object? json);

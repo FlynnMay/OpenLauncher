@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/module.dart';
+import 'package:openlauncher_domain/nodes/address.dart';
 import 'package:openlauncher_domain/save/app_version.dart';
 import 'package:openlauncher_domain/save/legacy/v1_to_v2.dart';
 import 'package:openlauncher_domain/save/legacy/v2_to_v3.dart';
@@ -140,6 +142,11 @@ const migrations = <Migration>[
         'oneLibraryAndClients',
         'Nodes and prefabs are the library; the screens are the TV client\'s',
         _oneLibraryAndClients,
+      ),
+      Rule(
+        'overridesInTheLibrary',
+        'Names and pictures: overrides on pack nodes, set on your own nodes',
+        _overridesInTheLibrary,
       ),
     ],
   ),
@@ -418,11 +425,13 @@ const _userCategory = 'value';
 /// Nodes and prefabs are the library, as node JSON; the screens and where new
 /// apps go are the TV client's.
 void _oneLibraryAndClients(Json save) {
-  if (save.containsKey('library') || save.containsKey('clients')) return;
+  final library = jsonObject(save['library']);
+  if (library.containsKey('nodes') || save.containsKey('clients')) return;
   final layout = save.remove('layout');
   final entities = save.remove('entities');
   final prefabs = save.remove('prefabs');
   save['library'] = {
+    ...library,
     'nodes': [
       if (entities is List<Object?>)
         for (final entity in entities)
@@ -474,3 +483,129 @@ Json _nodeOfEntity(Json entity) {
 }
 
 Json _public(Object? value) => {'value': value, 'access': 'public'};
+
+/// What an uploaded file is saved as: `host://files/<id>`.
+const _uploadedFile = 'host://files/';
+
+/// The key a picture of a node on a screen had.
+const _screenNodePicture = 'node:';
+
+/// Names and pictures given to nodes: an override for a pack's node, set on
+/// the node itself for the user's own and for one on a screen. A borrowed
+/// picture reads the other node's.
+void _overridesInTheLibrary(Json save) {
+  final names = jsonStringKeyed(save.remove('names'));
+  final pictures = jsonStringKeyed(save.remove('iconOverrides'));
+  final borrowed = jsonStringKeyed(save.remove('iconSources'));
+  if (names.isEmpty && pictures.isEmpty && borrowed.isEmpty) return;
+  final library = jsonStringKeyed(save['library']);
+  final overrides = jsonStringKeyed(library['overrides']);
+  void give(String id, {String? name, Json variables = const {}}) {
+    if (!_givenToOwnNode(save, id, name, variables)) {
+      overrides[id] = _overrideWith(jsonObject(overrides[id]), name, variables);
+    }
+  }
+
+  for (final MapEntry(key: id, value: name) in names.entries) {
+    if (name is String && name.trim().isNotEmpty) give(id, name: name);
+  }
+  for (final MapEntry(:key, value: path) in pictures.entries) {
+    if (path is! String) continue;
+    final file = '$_uploadedFile${path.split('/').last}';
+    if (key.startsWith(_screenNodePicture)) {
+      _pictureOnScreenNode(
+        save,
+        key.substring(_screenNodePicture.length),
+        file,
+      );
+    } else {
+      give(key, variables: {'icon': file, 'shape': 'banner'});
+    }
+  }
+  for (final MapEntry(key: id, value: from) in borrowed.entries) {
+    final address = from is String ? addressForId(from) : null;
+    if (address == null) continue;
+    give(
+      id,
+      variables: {
+        for (final key in const ['icon', 'shape']) key: '{{$address.$key}}',
+      },
+    );
+  }
+  save['library'] = {
+    ...library,
+    if (overrides.isNotEmpty) 'overrides': overrides,
+  };
+}
+
+Json _overrideWith(Json was, String? name, Json variables) {
+  if (variables.isEmpty) return {...was, 'name': ?name};
+  final modules = jsonObject(was['modules']);
+  return {
+    ...was,
+    'name': ?name,
+    'modules': {
+      ...modules,
+      'variables': {
+        ...jsonObject(modules['variables']),
+        for (final MapEntry(:key, :value) in variables.entries)
+          key: {'value': value},
+      },
+    },
+  };
+}
+
+/// Whether [id] is one of the user's nodes, now given [name] and
+/// [variables]: node JSON in the library, or entity JSON before it.
+bool _givenToOwnNode(Json save, String id, String? name, Json variables) {
+  for (final node in objectsIn(jsonObject(save['library']), 'nodes')) {
+    if (node['id'] != id) continue;
+    if (name != null) node['name'] = name;
+    if (variables.isNotEmpty) {
+      _setVariables(node, {
+        for (final MapEntry(:key, :value) in variables.entries)
+          key: _public(value),
+      });
+    }
+    return true;
+  }
+  for (final entity in objectsIn(save, 'entities')) {
+    if (entity['id'] != id) continue;
+    if (name != null) entity['label'] = name;
+    entity['data'] = {...jsonObject(entity['data']), ...variables};
+    return true;
+  }
+  return false;
+}
+
+/// Gives node [id] on a screen picture [file]; a node no longer there
+/// drops it.
+void _pictureOnScreenNode(Json save, String id, String file) {
+  final screens = [
+    ...objectsIn(jsonObject(jsonObject(save['clients'])[_tvClient]), 'screens'),
+    ...objectsIn(jsonObject(save['layout']), 'screens'),
+  ];
+  for (final screen in screens) {
+    if (_nodeIn(screen['root'], id) case final node?) {
+      _setVariables(node, {
+        'icon': {'value': file},
+      });
+      return;
+    }
+  }
+}
+
+Json? _nodeIn(Object? node, String id) {
+  if (node is! Json) return null;
+  if (node['id'] == id) return node;
+  for (final child in objectsIn(node, 'children')) {
+    if (_nodeIn(child, id) case final found?) return found;
+  }
+  return null;
+}
+
+void _setVariables(Json node, Json variables) {
+  final modules = {...jsonObject(node['modules'])};
+  modules['variables'] = {...jsonObject(modules['variables']), ...variables};
+  node['modules'] = modules;
+}
