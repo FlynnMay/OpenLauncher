@@ -35,12 +35,12 @@ class ClientPictures {
       }
     }
     final data = bytes.takeBytes();
-    if (sniffImageExtension(data) == null) {
-      throw const FileRefused(415, 'Not a picture');
-    }
+    final extension =
+        sniffImageExtension(data) ??
+        (throw const FileRefused(415, 'Not a picture'));
     final folder = await _folder();
     await folder.create(recursive: true);
-    await File(p.join(folder.path, name)).writeAsBytes(data);
+    await File(p.join(folder.path, '$name.$extension')).writeAsBytes(data);
   }
 
   Future<DeviceReport> onDisk(DeviceReport report) async {
@@ -65,7 +65,11 @@ class ClientPictures {
 
   Future<String?> _pathOf(String name) async {
     if (!_name.hasMatch(name)) return null;
-    final file = File(p.join((await _folder()).path, name));
-    return await file.exists() ? file.path : null;
+    final folder = await _folder();
+    for (final extension in imageExtensions) {
+      final file = File(p.join(folder.path, '$name.$extension'));
+      if (await file.exists()) return file.path;
+    }
+    return null;
   }
 }

@@ -93,6 +93,7 @@ void main() {
     final app = (await host.clients.nodes()).byId('system:app/a')!;
     final picture = app.data[NodePicture.icon]! as String;
     expect(picture, startsWith('${folder.path}/client-pictures/'));
+    expect(picture, endsWith('.png'));
     expect(await File(picture).readAsBytes(), _png);
   });
 

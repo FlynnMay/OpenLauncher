@@ -17,6 +17,8 @@ class FileRefused implements Exception {
   final String message;
 }
 
+const imageExtensions = ['png', 'jpg', 'gif', 'webp'];
+
 String? sniffImageExtension(Uint8List bytes) {
   bool startsWith(List<int> magic, [int offset = 0]) {
     if (bytes.length < offset + magic.length) return false;
