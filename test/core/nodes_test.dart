@@ -12,6 +12,7 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 import '../support/things.dart';
 
@@ -162,8 +163,7 @@ void main() {
     test('config changes are persisted and reflected in entities', () async {
       expect(await ids(), ['system:app/a', 'system:app/b']);
 
-      final config = container.read(configProvider.notifier);
-      await config.setLayout(homeLayout(['system:app/b', 'system:app/a']));
+      await container.setLayout(homeLayout(['system:app/b', 'system:app/a']));
       expect(await ids(), ['system:app/b', 'system:app/a']);
       expect(store.config.layout.items.expand((i) => i.handed), [
         'system:app/b',
@@ -173,11 +173,11 @@ void main() {
       await container.read(layoutServiceProvider).remove(what: 'system:app/b');
       expect(await ids(), ['system:app/a']);
       expect(store.config.layout.removed, {'system:app/b'});
-      await config.setLayout(homeLayout(['system:app/b', 'system:app/a']));
+      await container.setLayout(homeLayout(['system:app/b', 'system:app/a']));
       expect(await ids(), ['system:app/b', 'system:app/a']);
       expect(store.config.layout.removed, isEmpty);
 
-      await config.patch({
+      await container.setConfig({
         'overrides': {
           'system:app/a': {'name': 'Films'},
         },
@@ -189,7 +189,7 @@ void main() {
         (await container.read(nodesProvider.future)).byId('system:app/a')?.name,
         'Films',
       );
-      await config.patch({'overrides': <String, Object?>{}});
+      await container.setConfig({'overrides': <String, Object?>{}});
       expect(store.config.overrides, isEmpty);
     });
 

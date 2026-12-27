@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/media/media_dirs.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/nodes/node_generators.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
@@ -8,6 +8,9 @@ import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/nodes/node_values.dart';
 
 final nodesProvider = FutureProvider<List<Node>>((ref) async {
+  if (await ref.watch(observedReportProvider.future) case final observed?) {
+    return observed.nodes;
+  }
   final config = ref.watch(configProvider.future);
   final packs = ref.watch(packsProvider.future);
   final generated = Future.wait([
@@ -24,8 +27,8 @@ final nodesProvider = FutureProvider<List<Node>>((ref) async {
 
 Future<String Function(String id)?> _fileAt(Ref ref) async {
   try {
-    final pathOf = await ref.read(mediaPathProvider.future);
-    return (id) => pathOf(MediaUse.picture, id);
+    final pathOf = await ref.read(fileAddressProvider.future);
+    return (id) => pathOf(FileUse.picture, id);
   } on Object {
     return null;
   }

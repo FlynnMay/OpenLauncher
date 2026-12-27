@@ -7,6 +7,7 @@ import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 import '../support/things.dart';
 

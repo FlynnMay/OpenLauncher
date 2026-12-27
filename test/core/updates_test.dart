@@ -13,6 +13,7 @@ import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 import '../support/updates.dart';
 

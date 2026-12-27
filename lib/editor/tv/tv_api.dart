@@ -6,8 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/updates/updates.dart';
@@ -34,6 +34,7 @@ class TvState {
     required this.visuals,
     this.packs = const [],
     this.secrets = const {},
+    this.secretsVersion = 0,
     this.widgetProviders = const {},
     this.access = const {},
     this.nowPlaying,
@@ -48,6 +49,23 @@ class TvState {
   final List<Pack> packs;
 
   final Map<String, Set<String>> secrets;
+
+  final int secretsVersion;
+
+  HostState get host => HostState(
+    config: config,
+    packs: packs,
+    secrets: secrets,
+    secretsVersion: secretsVersion,
+  );
+
+  DeviceReport get report => DeviceReport(
+    nodes: nodes,
+    update: update.toJson(),
+    access: {
+      for (final MapEntry(:key, :value) in access.entries) key.name: value,
+    },
+  );
 
   final Map<String, String> widgetProviders;
 
@@ -93,7 +111,7 @@ class TvApi {
 
   Uri _at(String path) => _base.resolve(path);
 
-  String mediaUrl(String id) => _at('/api/media/$id').toString();
+  String mediaUrl(String id) => _at('/api/files/$id').toString();
 
   static String mediaIdOf(String url) => Uri.parse(url).pathSegments.last;
 
@@ -146,7 +164,7 @@ class TvApi {
   Stream<EditLogEntry> get editEntries => _editEntries.stream;
 
   Future<List<EditLogEntry>?> editEntriesAfter(int revision) async {
-    final reply = await _ask('GET', '/api/commands/log?after=$revision') as Map;
+    final reply = await _ask('GET', '/api/edits/log?after=$revision') as Map;
     if (reply['entries'] case final List<Object?> entries) {
       return [
         for (final entry in entries)
@@ -158,17 +176,12 @@ class TvApi {
 
   Future<TvState> _state(Map<Object?, Object?> json) async {
     final providers = json['widgetProviders'] as List;
-    final config =
-        LauncherConfig(layout: Layout.fromJson(json['layout'] as Map))
-            .patched((json['config'] as Map).cast())
-            .copyWith(ownLayout: json['ownLayout'] != false);
+    final host = HostState.fromJson(json.cast(), fileAt: mediaUrl);
     return TvState(
       nodes: await Future.wait([
         for (final Map node in json['nodes'] as List) _node(node),
       ]),
-      config: config.copyWith(
-        wallpapers: [for (final id in config.wallpapers) mediaUrl(id)],
-      ),
+      config: host.config,
       visuals: [
         for (final Map visual in json['visuals'] as List)
           for (final Map? provider
@@ -186,16 +199,9 @@ class TvApi {
               },
             ),
       ],
-      packs: [
-        if (json['packs'] case final List<Object?> packs)
-          for (final pack in packs) ?Pack.fromJson(pack),
-      ],
-      secrets: {
-        if (json['secrets'] case final Map<Object?, Object?> secrets)
-          for (final MapEntry(:key, :value) in secrets.entries)
-            if (key is String && value is List)
-              key: {...value.whereType<String>()},
-      },
+      packs: host.packs,
+      secrets: host.secrets,
+      secretsVersion: host.secretsVersion,
       widgetProviders: {
         for (final Map provider in providers)
           provider['id'] as String: '${provider['app']}: ${provider['label']}',
@@ -288,13 +294,13 @@ class TvApi {
   Future<String> upload(PickedFile file, {bool wallpaper = false}) async {
     final reply = await _sendFile(
       file,
-      '/api/media?as=${wallpaper ? 'wallpaper' : 'picture'}',
+      '/api/files?as=${wallpaper ? 'wallpaper' : 'picture'}',
     );
     return mediaUrl(reply['id'] as String);
   }
 
   Future<List<MediaFile>> media() async => [
-    for (final Map file in (await _ask('GET', '/api/media') as Map)['files'])
+    for (final Map file in (await _ask('GET', '/api/files') as Map)['files'])
       (
         id: file['id'] as String,
         url: mediaUrl(file['id'] as String),
@@ -303,10 +309,17 @@ class TvApi {
       ),
   ];
 
-  Future<void> deleteMedia(String id) => _ask('DELETE', '/api/media${_id(id)}');
+  Future<void> deleteMedia(String id) => _ask('DELETE', '/api/files${_id(id)}');
 
   Future<int> deleteUnusedMedia() async =>
-      ((await _ask('DELETE', '/api/media') as Map)['deleted'] as num).toInt();
+      ((await _ask('DELETE', '/api/files') as Map)['deleted'] as num).toInt();
+
+  String packPicture(String picture) =>
+      _at('/api/packs/${picture.substring(NodePicture.inPack.length)}')
+          .toString();
+
+  Future<void> send(Map<String, Object?> request) =>
+      _ask('POST', '/api/send', request);
 
   Future<Uint8List?> packFile(Pack pack, String path) async {
     final reply = await _client.get(_at('/api/packs/${pack.id}/$path'));
@@ -350,16 +363,19 @@ class TvApi {
   Future<Object?> sourceValue(String id) async =>
       (await _ask('GET', '/api/fetch${_id(id)}') as Map)['value'];
 
+  Future<void> forgetSourceValue(String id) =>
+      _ask('DELETE', '/api/fetch${_id(id)}');
+
   Future<String?> step(Step step) async =>
       (await _ask('POST', '/api/act', step.toJson()) as Map)['message']
           as String?;
 
   Future<int> runEdit(Map<String, Object?> edit, {int? basedOn}) =>
-      _revision('/api/commands', {...edit, 'basedOn': ?basedOn});
+      _revision('/api/edits', {...edit, 'basedOn': ?basedOn});
 
-  Future<int> undoEdit() => _revision('/api/commands/undo');
+  Future<int> undoEdit() => _revision('/api/edits/undo');
 
-  Future<int> redoEdit() => _revision('/api/commands/redo');
+  Future<int> redoEdit() => _revision('/api/edits/redo');
 
   Future<int> _revision(String path, [Object? body]) async {
     try {
@@ -394,42 +410,4 @@ class TvApi {
         ),
     ];
   }
-}
-
-class TvCommands implements Commands {
-  const TvCommands(this._api, {this.onRan});
-
-  final TvApi _api;
-
-  final void Function()? onRan;
-
-  @override
-  Future<int> run(
-    Edit edit, {
-    String session = launcherSession,
-    int? basedOn,
-  }) async {
-    final revision = await _api.runEdit(
-      edit.toJson(),
-      basedOn: basedOn ?? _api.knownRevision,
-    );
-    onRan?.call();
-    return revision;
-  }
-
-  @override
-  Future<int> undo({String session = launcherSession}) => _api.undoEdit();
-
-  @override
-  Future<int> redo({String session = launcherSession}) => _api.redoEdit();
-
-  @override
-  int get revision => _api.knownRevision ?? 0;
-
-  @override
-  Stream<EditLogEntry> get entries => _api.editEntries;
-
-  @override
-  Future<List<EditLogEntry>?> entriesAfter(int revision) =>
-      _api.editEntriesAfter(revision);
 }

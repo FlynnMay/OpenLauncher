@@ -1,50 +1,40 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/misc.dart';
-import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/commands/commands.dart';
-import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/media/media_dirs.dart';
-import 'package:openlauncher/core/nodes/nodes.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/operations/operations.dart';
-import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher/core/updates/updates.dart';
-import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/editor/editing/editor_mode.dart';
 import 'package:openlauncher/editor/editing/history.dart';
 import 'package:openlauncher/editor/tv/tv_api.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
-import 'package:openlauncher/server/config_server.dart';
+import 'package:openlauncher_domain/edits/edits.dart';
+import 'package:openlauncher_domain/packs/pack.dart';
+import 'package:openlauncher_domain/sources/source.dart';
 
 final List<Override> tvOverrides = [
-  commandsProvider.overrideWith(
-    (ref) => TvCommands(
+  hostLinkProvider.overrideWith((ref) {
+    final link = NetworkLink(
       ref.watch(tvApiProvider),
+      () => ref.read(tvStateProvider.future),
       onRan: ref.read(historyProvider.notifier).recordChange,
-    ),
+    );
+    ref.listen(tvStateProvider, (_, next) {
+      if (next.value case final state?) link.hear(state.host);
+    });
+    ref.onDispose(link.close);
+    return link;
+  }),
+  observedReportProvider.overrideWith(
+    (ref) async => (await ref.watch(tvStateProvider.future)).report,
   ),
-  configStoreProvider.overrideWith(
-    (ref) => TvConfigStore(ref.watch(tvStateProvider.future)),
-  ),
-  nodesProvider.overrideWith(
-    (ref) async => (await ref.watch(tvStateProvider.future)).nodes,
-  ),
-  installedPacksProvider.overrideWith(
-    (ref) async => (await ref.watch(tvStateProvider.future)).packs,
-  ),
-  packReaderProvider.overrideWith((ref) => ref.watch(tvApiProvider).packFile),
   actionRunnerProvider.overrideWith(
     (ref) => TvActionRunner(
       ref,
       ref.watch(tvApiProvider),
       () => ref.read(editorModeProvider),
     ),
-  ),
-  accessProvider.overrideWith(
-    (ref, access) async =>
-        (await ref.watch(tvStateProvider.future)).access[access] ?? true,
-  ),
-  updateStateProvider.overrideWith(
-    (ref) => ref.watch(tvStateProvider).value?.update ?? const UpdateState(),
   ),
   launcherPlatformProvider.overrideWith((ref) {
     final platform = BrowserPlatform();
@@ -53,29 +43,89 @@ final List<Override> tvOverrides = [
     }, fireImmediately: true);
     return platform;
   }),
-  webFetcherProvider.overrideWith((ref) {
-    final api = ref.watch(tvApiProvider);
-    return (fetch) => api.sourceValue(fetch.id);
-  }),
-  configServerProvider.overrideWith((ref) async => null),
-  mediaPathProvider.overrideWith(
-    (ref) async =>
-        (_, id) => ref.watch(tvApiProvider).mediaUrl(id),
-  ),
 ];
 
-class TvConfigStore implements ConfigStore {
-  TvConfigStore(this._state);
+class NetworkLink implements HostLink {
+  NetworkLink(this._api, this._state, {this.onRan});
 
-  final Future<TvState> _state;
+  final TvApi _api;
+  final Future<TvState> Function() _state;
+  final void Function()? onRan;
+  final _states = StreamController<HostState>.broadcast(sync: true);
+
+  void hear(HostState state) => _states.add(state);
+
+  void close() => _states.close();
 
   @override
-  Future<LauncherConfig> load() async => (await _state).config;
+  Future<HostState> state() async => (await _state()).host;
 
   @override
-  Future<void> save(LauncherConfig config) async {
-    throw StateError('The config is changed with edits, not saved.');
+  Stream<HostState> get states => _states.stream;
+
+  @override
+  Future<int> run(Edit edit, {int? basedOn}) async {
+    final revision = await _api.runEdit(
+      edit.toJson(),
+      basedOn: basedOn ?? _api.knownRevision,
+    );
+    onRan?.call();
+    return revision;
   }
+
+  @override
+  Future<int> undo() => _api.undoEdit();
+
+  @override
+  Future<int> redo() => _api.redoEdit();
+
+  @override
+  int get revision => _api.knownRevision ?? 0;
+
+  @override
+  Stream<EditLogEntry> get entries => _api.editEntries;
+
+  @override
+  Future<List<EditLogEntry>?> entriesAfter(int revision) =>
+      _api.editEntriesAfter(revision);
+
+  @override
+  Future<Uint8List?> packFile(Pack pack, String path) =>
+      _api.packFile(pack, path);
+
+  @override
+  Future<String?> packPicture(String picture) async =>
+      _api.packPicture(picture);
+
+  @override
+  Future<FileAddress> files() async =>
+      (_, id) => _api.mediaUrl(id);
+
+  @override
+  Future<Object?> fetch(SourceAt at) => _api.sourceValue(at.id);
+
+  @override
+  Future<void> forget(SourceAt at) => _api.forgetSourceValue(at.id);
+
+  @override
+  Future<void> send(
+    String? packId, {
+    required String method,
+    required String url,
+    String? auth,
+    Map<String, String> headers = const {},
+    Object? body,
+  }) => _api.send({
+    'pack': packId,
+    'method': method,
+    'url': url,
+    'auth': auth,
+    'headers': headers,
+    'body': body,
+  });
+
+  @override
+  void report(DeviceReport report) {}
 }
 
 class BrowserPlatform extends FakeLauncherPlatform {

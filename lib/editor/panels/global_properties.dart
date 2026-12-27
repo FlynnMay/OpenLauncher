@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/modules.dart';
@@ -94,7 +95,7 @@ class _RevertLayout extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pack = ref.watch(
-      packNameProvider(ref.watch(startingLayoutProvider).value?.id ?? ''),
+      packNameProvider(ref.watch(packsProvider).value?.starting?.start ?? ''),
     );
     return Align(
       alignment: Alignment.centerLeft,

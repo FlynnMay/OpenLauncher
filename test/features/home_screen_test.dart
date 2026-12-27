@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/app.dart';
 import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/variables/variables.dart';
@@ -15,8 +14,8 @@ import 'package:openlauncher/features/home/docked_node.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
-import 'package:openlauncher/server/config_server.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 const _boxed = {'padding': 16, 'clip': true};
@@ -39,7 +38,7 @@ void main() {
             MemoryConfigStore(startingConfig),
           ),
           launcherPlatformProvider.overrideWithValue(platform),
-          configServerProvider.overrideWith((ref) => null),
+          hostServerProvider.overrideWith((ref) => null),
         ],
         child: const OpenLauncherApp(),
       ),
@@ -73,14 +72,11 @@ void main() {
         ProviderScope(
           overrides: [
             ...launcherOverrides,
-            commandHistoryStoreProvider.overrideWithValue(
-              MemoryCommandHistoryStore(),
-            ),
             configStoreProvider.overrideWithValue(
               MemoryConfigStore(config ?? startingConfig),
             ),
             launcherPlatformProvider.overrideWithValue(platform),
-            configServerProvider.overrideWith((ref) => null),
+            hostServerProvider.overrideWith((ref) => null),
           ],
           child: const OpenLauncherApp(),
         ),
@@ -1065,7 +1061,7 @@ void main() {
               MemoryConfigStore(startingConfig),
             ),
             launcherPlatformProvider.overrideWithValue(platform),
-            configServerProvider.overrideWith((ref) => null),
+            hostServerProvider.overrideWith((ref) => null),
           ],
           child: const OpenLauncherApp(),
         ),

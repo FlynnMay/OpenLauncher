@@ -13,6 +13,7 @@ import 'package:openlauncher/editor/main.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
 import '../support/fake_tv.dart';
+import '../support/host.dart';
 import '../support/packs.dart';
 import '../support/things.dart';
 
@@ -53,10 +54,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...localHost(packs: SourcePacks(const [materialPack, _mdi])),
           configStoreProvider.overrideWithValue(MemoryConfigStore()),
-          installedPacksProvider.overrideWith(
-            (ref) async => const [materialPack, _mdi],
-          ),
           iconSetProvider.overrideWith(
             (ref, id) async => switch (id) {
               'material' => materialSet,

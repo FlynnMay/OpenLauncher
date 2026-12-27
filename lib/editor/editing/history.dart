@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/commands.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher/editor/editing/selection.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
@@ -38,9 +39,9 @@ class EditorHistory extends Notifier<Moments> {
   Future<void> _undoOrRedo({required bool back}) async {
     final from = back ? state.past : state.future;
     if (from.isEmpty) return;
-    final commands = ref.read(commandsProvider);
+    final link = ref.read(hostLinkProvider);
     try {
-      await (back ? commands.undo() : commands.redo());
+      await (back ? link.undo() : link.redo());
     } on EditRefused {
       state = (past: const [], future: const []);
       rethrow;

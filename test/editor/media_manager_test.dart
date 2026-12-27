@@ -34,7 +34,7 @@ class _Tv extends TvApi {
 }
 
 MediaFile _file(String id, int bytes, {required bool used}) =>
-    (id: id, url: 'http://tv/api/media/$id', bytes: bytes, used: used);
+    (id: id, url: 'http://tv/api/files/$id', bytes: bytes, used: used);
 
 void main() {
   Future<void> pump(WidgetTester tester, _Tv tv, Size size) async {
@@ -148,7 +148,7 @@ void main() {
     final config = (await api.states().first).config;
     expect(config.overrides, {'system:app/a': picture});
     expect(config.pictureFiles, {'picture-1.png'});
-    expect(Uri.parse(config.wallpaper!).path, '/api/media/wallpaper-2.mp4');
+    expect(Uri.parse(config.wallpaper!).path, '/api/files/wallpaper-2.mp4');
     expect(config.wallpaperEvery, 5);
 
     expect(

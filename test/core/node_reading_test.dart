@@ -8,6 +8,7 @@ import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 void main() {

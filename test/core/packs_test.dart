@@ -7,12 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/packs/pack_secrets.dart';
-import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 void main() {
@@ -100,12 +98,12 @@ void main() {
     ProviderContainer container([Map<String, Uint8List> bundled = const {}]) {
       final container = ProviderContainer(
         overrides: [
+          ...localHost(packsOnDisk: true),
           configStoreProvider.overrideWithValue(config),
           packsDirProvider.overrideWith(
             (ref) => Directory('${tmp.path}/packs'),
           ),
           bundledPacksProvider.overrideWithValue(BundledPacks(bundled)),
-          secretStoreProvider.overrideWithValue(MemorySecretStore()),
         ],
       );
       addTearDown(() => closePacks(container));
@@ -321,25 +319,19 @@ void main() {
         final packs = container({'core': packZip('core')});
         final store = packs.read(packStoreProvider);
         await store.install(Stream.value(packZip('mdi')));
-        final service = packs.read(packServiceProvider);
+        final service = packs.host.packs;
         final home = (await packs.read(configProvider.future)).layout;
-        await packs
-            .read(configProvider.notifier)
-            .setLayout(
-              home.withContainer(
-                home.start.root.id,
-                (container) => container.copyWith(
-                  children: [
-                    ...container.children,
-                    drawn(
-                      'b',
-                      iconModule.name,
-                      values: const {'icon': 'mdi:lamp'},
-                    ),
-                  ],
-                ),
-              ),
-            );
+        await packs.setLayout(
+          home.withContainer(
+            home.start.root.id,
+            (container) => container.copyWith(
+              children: [
+                ...container.children,
+                drawn('b', iconModule.name, values: const {'icon': 'mdi:lamp'}),
+              ],
+            ),
+          ),
+        );
 
         expect((await refused(service.delete('none'))).status, 404);
         expect(

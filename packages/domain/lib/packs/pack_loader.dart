@@ -55,10 +55,10 @@ class PackLoader {
         .where((screen) => screen.$1.json['start'] == true)
         .firstOrNull;
     return pack.copyWith(
-      nodes: nodes,
-      sources: sources,
-      generators: generators,
-      prefabs: _of(PackType.prefab).map(_prefab).toList(),
+      nodes: [...pack.nodes, ...nodes],
+      sources: {...pack.sources, ...sources},
+      generators: {...pack.generators, ...generators},
+      prefabs: [...pack.prefabs, ..._of(PackType.prefab).map(_prefab)],
       screens: {for (final (_, screen) in screens) screen.id: screen},
       start: start?.$2.id,
       inbox: start == null

@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/services/overlay_service.dart';
-import 'package:openlauncher_domain/edits/edits.dart';
 
 class ScreenService {
   ScreenService(this._ref);
@@ -28,7 +28,7 @@ class ScreenService {
   void _closeOverlays() => _ref.read(overlayServiceProvider).closeAll();
 
   Future<void> _change(void Function(Document doc) how) async => _ref
-      .read(commandsProvider)
+      .read(hostLinkProvider)
       .change(await _ref.read(documentProvider.future), how);
 
   Future<String?> add({String? id, String name = ''}) async {

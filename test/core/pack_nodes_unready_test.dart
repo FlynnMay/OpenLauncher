@@ -2,11 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
-import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
-import 'package:openlauncher/core/values/values.dart';
 
+import '../support/host.dart';
 import '../support/things.dart';
 
 void main() {
@@ -35,18 +34,11 @@ void main() {
     asked = 0;
     final container = ProviderContainer(
       overrides: [
-        configStoreProvider.overrideWithValue(
-          MemoryConfigStore(
-            LauncherConfig(overrides: packOverrides({'hub': settings})),
-          ),
-        ),
-        secretStoreProvider.overrideWithValue(
-          MemorySecretStore({
+        ...localHost(
+          secrets: MemorySecretStore({
             'hub': {'token': 's3cret'},
           }),
-        ),
-        packsProvider.overrideWith(
-          (ref) async => Packs([
+          packs: SourcePacks([
             hub.copyWith(
               sources: {
                 'states': const Source('{{settings.host}}/states')
@@ -55,6 +47,11 @@ void main() {
               generators: {'lights': generator},
             ),
           ]),
+        ),
+        configStoreProvider.overrideWithValue(
+          MemoryConfigStore(
+            LauncherConfig(overrides: packOverrides({'hub': settings})),
+          ),
         ),
         webFetcherProvider.overrideWithValue(
           (fetch) async => [
@@ -76,7 +73,7 @@ void main() {
   ];
 
   Future<void> set(ProviderContainer c, Map<String, Object?> settings) =>
-      c.read(configProvider.notifier).patch({
+      c.setConfig({
         'overrides': packOverrides({'hub': settings}),
       });
 

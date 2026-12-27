@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/nodes/node_data.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher/core/sources/asked_source_id.dart';
 import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
 import 'package:openlauncher_domain/packs/generator.dart';
+import 'package:openlauncher_domain/sources/asked_source_id.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
 typedef NodeWith = ({String id, String args});

@@ -6,6 +6,7 @@ import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 void main() {

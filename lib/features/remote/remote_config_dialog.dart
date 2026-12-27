@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/server/auth.dart';
-import 'package:openlauncher/server/config_server.dart';
+import 'package:openlauncher/host/local_host.dart';
+import 'package:openlauncher_host/auth.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 final _configUrlProvider = FutureProvider.autoDispose<Uri?>((ref) async {
-  final server = await ref.watch(configServerProvider.future);
+  final server = await ref.watch(hostServerProvider.future);
   return server?.url();
 });
 
@@ -53,7 +53,7 @@ class _Pairing extends ConsumerStatefulWidget {
 }
 
 class _PairingState extends ConsumerState<_Pairing> {
-  late final PairingCode _pairing = ref.read(pairingProvider)..open();
+  late final PairingCode _pairing = ref.read(authProvider).pairing..open();
 
   @override
   void dispose() {
@@ -64,9 +64,10 @@ class _PairingState extends ConsumerState<_Pairing> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ValueListenableBuilder(
-      valueListenable: _pairing.listenable,
-      builder: (context, code, _) => Column(
+    return StreamBuilder(
+      stream: _pairing.changes,
+      initialData: _pairing.value,
+      builder: (context, shown) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -81,10 +82,10 @@ class _PairingState extends ConsumerState<_Pairing> {
           Text('${widget.url}', style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
           Text('Pairing code', style: theme.textTheme.bodySmall),
-          Text(
-            code == null ? '' : '${code.substring(0, 3)} ${code.substring(3)}',
-            style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 4),
-          ),
+          Text(switch (shown.data) {
+            final code? => '${code.substring(0, 3)} ${code.substring(3)}',
+            null => '',
+          }, style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 4)),
           const SizedBox(height: 8),
           Text(
             'On a device on the same network, scan the code or go to the\n'

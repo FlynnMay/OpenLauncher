@@ -1,16 +1,40 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:openlauncher/core/host/host_link.dart';
+import 'package:openlauncher/core/packs/packs.dart';
+import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/source_endpoint_registry.dart';
-import 'package:openlauncher/core/sources/source_request.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
 import 'package:openlauncher_domain/sources/source.dart';
+import 'package:openlauncher_domain/sources/source_request.dart';
+
+final webReadProvider = FutureProvider.autoDispose.family<WebRead, SourceAt>((
+  ref,
+  at,
+) async {
+  final pack = (await ref.watch(packsProvider.future)).find(at.source.pack);
+  await valuesOfPack(ref, pack?.id);
+  final values = ref.watch(packValuesProvider)[pack?.id] ?? const {};
+  final (secrets, version) = await ref.watch(
+    hostStateProvider.selectAsync(
+      (state) => (state.secrets[pack?.id], state.secretsVersion),
+    ),
+  );
+  return (
+    fetch: at.request(pack, values, secrets ?? const {}),
+    at: at,
+    secrets: version,
+  );
+}, retry: (_, _) => null);
 
 final sourceValueProvider = FutureProvider.autoDispose
     .family<Object?, SourceAt>((ref, at) async {
       final source = at.source;
       if (!source.answeredHere) {
-        return ref.watch(webValueProvider(await requestOf(ref, at)).future);
+        return ref.watch(
+          webValueProvider(await ref.watch(webReadProvider(at).future)).future,
+        );
       }
       if (source.every case final every?) {
         final again = Timer(Duration(seconds: every), ref.invalidateSelf);
@@ -29,3 +53,13 @@ final sourceRowsProvider = FutureProvider.autoDispose
           at.source.rowsOf(await ref.watch(sourceValueProvider(at).future)),
       retry: (_, _) => null,
     );
+
+Future<void> fetchSourceAgain(Ref ref, String? nodeId, String name) async {
+  final pack = (await ref.read(packsProvider.future)).ownerOf(nodeId);
+  final source = pack?.sources[name];
+  if (source == null || source.answeredHere) return;
+  final at = (id: '${pack!.id}:$name', source: source);
+  final read = await ref.read(webReadProvider(at).future);
+  await ref.read(hostLinkProvider).forget(at);
+  ref.invalidate(webValueProvider(read));
+}

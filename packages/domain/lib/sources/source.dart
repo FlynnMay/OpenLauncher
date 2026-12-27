@@ -220,6 +220,15 @@ class WebFetch {
 
   final String? body;
 
+  WebFetch withHeaders(Map<String, String> headers) => WebFetch(
+    id,
+    address,
+    every,
+    method: method,
+    headers: headers,
+    body: body,
+  );
+
   static Uri? addressOf(Object? url) => switch (url) {
     final String url => switch (Uri.tryParse(url.trim())) {
       final uri?

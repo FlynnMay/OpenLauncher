@@ -25,7 +25,7 @@ void main() {
   test('only the TV adapter touches the server and the platform', () {
     expect(
       filesMatching(
-        RegExp("package:openlauncher/(server|platform)/"),
+        RegExp("package:openlauncher/(host|platform)/"),
         except: inTvAdapter,
       ),
       isEmpty,

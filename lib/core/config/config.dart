@@ -1,6 +1,5 @@
 export 'package:openlauncher_domain/save/app_version.dart';
+export 'package:openlauncher_domain/save/launcher_config.dart';
 export 'package:openlauncher_domain/save/migration.dart';
 
-export 'config_controller.dart';
-export 'config_store.dart';
-export 'launcher_config.dart';
+export 'config_provider.dart';

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
+import '../support/host.dart';
+
 void main() {
   test('a failed fetch is tried again soon, not after its interval', () {
     fakeAsync((async) {
@@ -35,10 +37,12 @@ void main() {
   });
 }
 
-final _halfHourly = WebFetch(
-  'system:weather',
-  Uri.parse('https://example.com/forecast'),
-  1800,
+const _source = Source('https://example.com/forecast', every: 1800);
+
+final _halfHourly = (
+  at: (id: 'system:weather', source: _source),
+  fetch: WebFetch('system:weather', Uri.parse(_source.address), 1800),
+  secrets: 0,
 );
 
 class _CountedFetches {
@@ -56,7 +60,11 @@ class _CountedFetches {
 
 ProviderContainer _containerFetchingWith(_CountedFetches fetches) {
   final container = ProviderContainer(
-    overrides: [webFetcherProvider.overrideWithValue(fetches.fetch)],
+    overrides: [
+      ...localHost(packs: SourcePacks(const [])),
+      configStoreProvider.overrideWithValue(MemoryConfigStore()),
+      webFetcherProvider.overrideWithValue(fetches.fetch),
+    ],
   );
   addTearDown(container.dispose);
   return container;

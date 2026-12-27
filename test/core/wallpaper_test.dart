@@ -4,10 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/wallpaper/wallpaper.dart';
 
+import '../support/host.dart';
+
 void main() {
   ProviderContainer withConfig(LauncherConfig config) {
     final container = ProviderContainer(
       overrides: [
+        ...localHost(),
         configStoreProvider.overrideWithValue(MemoryConfigStore(config)),
       ],
     );

@@ -2,12 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
 
+import '../support/host.dart';
+
 void main() {
   test(
     'changes started together all land, none reads a stale config',
     () async {
       final container = ProviderContainer(
         overrides: [
+          ...localHost(),
           configStoreProvider.overrideWithValue(
             MemoryConfigStore(LauncherConfig()),
           ),
@@ -15,14 +18,13 @@ void main() {
       );
       addTearDown(container.dispose);
       await container.read(configProvider.future);
-      final controller = container.read(configProvider.notifier);
 
       await Future.wait([
-        controller.patch({'wallpaperEvery': 5}),
-        controller.patch({
+        container.setConfig({'wallpaperEvery': 5}),
+        container.setConfig({
           'toasts': {'seconds': 9},
         }),
-        controller.patch({
+        container.setConfig({
           'overrides': {
             'a': {'name': 'One'},
           },

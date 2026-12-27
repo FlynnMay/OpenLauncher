@@ -48,3 +48,7 @@ class Step {
   int get hashCode =>
       Object.hash(name, node, Object.hashAllUnordered(args.keys));
 }
+
+class ImproperStep extends FormatException {
+  const ImproperStep(super.message);
+}

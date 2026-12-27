@@ -3,14 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/app.dart';
-import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
-import 'package:openlauncher/server/config_server.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 import '../support/updates.dart';
 
@@ -35,7 +34,7 @@ void main() {
           ...launcherOverrides,
           configStoreProvider.overrideWithValue(store),
           launcherPlatformProvider.overrideWithValue(platform),
-          configServerProvider.overrideWith((ref) => null),
+          hostServerProvider.overrideWith((ref) => null),
           updateSourceProvider.overrideWithValue(source),
           nowProvider.overrideWithValue(() => tester.binding.clock.now()),
         ],
@@ -154,9 +153,6 @@ void main() {
       ProviderScope(
         overrides: [
           ...launcherOverrides,
-          commandHistoryStoreProvider.overrideWithValue(
-            MemoryCommandHistoryStore(),
-          ),
           configStoreProvider.overrideWithValue(store),
           launcherPlatformProvider.overrideWithValue(platform),
           updateSourceProvider.overrideWithValue(source),

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/packs/pack_secrets.dart';
-import 'package:openlauncher/core/packs/pack_store.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
@@ -18,6 +17,7 @@ class PackNodes extends AsyncNotifier<List<Node>> {
   @override
   Future<List<Node>> build() async {
     final made = await _made();
+    if (!ref.mounted) return made;
     final before = state.value;
     return before != null && sameNodes(before, made) ? before : made;
   }
@@ -30,7 +30,7 @@ class PackNodes extends AsyncNotifier<List<Node>> {
       return const [];
     }
     if (!ref.mounted) return const [];
-    final picture = ref.watch(packPictureProvider);
+    final picture = ref.watch(hostLinkProvider).packPicture;
     final settings = ref.watch(packValuesProvider);
     final packGenerators = [for (final pack in packs) ..._generatorsOf(pack)];
     final asked = {
@@ -100,10 +100,10 @@ class PackNodes extends AsyncNotifier<List<Node>> {
   }
 
   bool _isNotSetUp(Ref ref, Pack pack, Map<String, Object?>? settings) {
-    final Map<String, String> secrets = pack.hasSecrets
-        ? (ref.watch(packSecretsProvider).value?[pack.id] ?? const {})
-        : const {};
-    return pack.missing(settings ?? const {}, secrets.keys).isNotEmpty;
+    final secrets = pack.hasSecrets
+        ? ref.watch(hostStateProvider).value?.secrets[pack.id]
+        : null;
+    return pack.missing(settings ?? const {}, secrets ?? const {}).isNotEmpty;
   }
 }
 

@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
-import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 
+import '../support/host.dart';
 import '../support/things.dart';
 
 void main() {
@@ -37,24 +37,19 @@ void main() {
   }) {
     final container = ProviderContainer(
       overrides: [
+        ...localHost(
+          secrets: MemorySecretStore({'hub': secrets}),
+          packs: SourcePacks([hub]),
+        ),
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(
             LauncherConfig(overrides: packOverrides({'hub': settings})),
           ),
         ),
-        installedPacksProvider.overrideWith((ref) async => [hub]),
-        secretStoreProvider.overrideWithValue(
-          MemorySecretStore({'hub': secrets}),
-        ),
       ],
     );
     addTearDown(container.dispose);
-    return container.read(
-      FutureProvider(
-        (ref) => requestOf(ref, (id: 'hub:states', source: source)),
-        retry: (_, _) => null,
-      ).future,
-    );
+    return container.host.packs.requestFor((id: 'hub:states', source: source));
   }
 
   Source states({String? auth, Object? body, String method = 'GET'}) => Source(

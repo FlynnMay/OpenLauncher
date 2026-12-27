@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:path/path.dart' as p;
 
@@ -47,11 +47,11 @@ final _ownProvider = Provider<Node?>((ref) {
 
 final wallpapersProvider = Provider<List<Wallpaper>>((ref) {
   if (ref.watch(_ownProvider) case final root?) {
-    final path = ref.watch(mediaPathProvider).value;
+    final path = ref.watch(fileAddressProvider).value;
     if (path == null) return const [];
     return [
       for (final id in root.wallpaperFiles!)
-        ?Wallpaper.fromPath(path(MediaUse.wallpaper, id)),
+        ?Wallpaper.fromPath(path(FileUse.wallpaper, id)),
     ];
   }
   return [

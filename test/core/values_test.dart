@@ -15,6 +15,7 @@ import 'package:openlauncher/platform/launcher_platform.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/sources/sources.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 import '../support/things.dart';
 
@@ -245,15 +246,15 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           ...launcherOverrides,
+          launcherPlatformProvider.overrideWithValue(FakeLauncherPlatform()),
           configStoreProvider.overrideWithValue(store),
         ],
       );
       addTearDown(container.dispose);
-      final config = container.read(configProvider.notifier);
       final layout = jsonEncode(
         (await container.read(configProvider.future)).layout,
       );
-      await config.patch({
+      await container.setConfig({
         'nodes': [
           {
             'id': 'motto',
@@ -265,7 +266,6 @@ void main() {
           },
           {'id': 'self'},
         ],
-        'layout': {'screens': []},
       });
       expect(jsonEncode(store.config.layout), layout);
       final read = LauncherConfig.fromJson(store.config.toJson());
@@ -592,7 +592,7 @@ void main() {
         final held = c.listen(nodesProvider, (_, _) {});
         addTearDown(held.close);
         expect(await reads(c, '{{system:weather.location}}'), 'Perth');
-        await c.read(configProvider.notifier).patch({
+        await c.setConfig({
           'overrides': packOverrides({'system': <String, Object?>{}}),
         });
         final nodes = await c
@@ -649,7 +649,7 @@ void main() {
       final card = c.listen(nodeDataProvider('system:weather'), (_, _) {});
       addTearDown(card.close);
       await c.read(nodesProvider.future);
-      await c.read(configProvider.notifier).patch({
+      await c.setConfig({
         'overrides': packOverrides({
           'system': {
             'location': {

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher/core/sources/asked_source_id.dart';
+import 'package:openlauncher_domain/sources/asked_source_id.dart';
 
 void main() {
   test('is written and read back', () {

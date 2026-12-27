@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher/server/auth_store.dart';
+
+import '../support/host.dart';
 
 void main() {
   late Directory tmp;
@@ -21,7 +22,7 @@ void main() {
   );
 
   test('overlapping saves all succeed and the last one is kept', () async {
-    final store = FileAuthStore(dir: () async => tmp);
+    final store = FileAuthStore(() async => tmp);
     final devices = [device('a'), device('b')];
     final saves = [store.save(devices)];
     devices.removeWhere((d) => d.id == 'b');
@@ -36,8 +37,9 @@ void main() {
 
   test('a failed save does not stop the next one', () async {
     var calls = 0;
+    final blocked = await File('${tmp.path}/blocked').create();
     final store = FileAuthStore(
-      dir: () async => calls++ == 0 ? Directory('${tmp.path}/missing') : tmp,
+      () async => calls++ == 0 ? Directory(blocked.path) : tmp,
     );
     final failed = store.save([device('a')]);
     final next = store.save([device('b')]);

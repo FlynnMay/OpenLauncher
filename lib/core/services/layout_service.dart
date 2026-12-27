@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/commands.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
-import 'package:openlauncher_domain/edits/edits.dart';
 
 class LayoutService {
   LayoutService(this._ref);
@@ -56,7 +56,7 @@ class LayoutService {
   }
 
   Future<void> _change(Document document, void Function(Document doc) how) =>
-      _ref.read(commandsProvider).change(document, how);
+      _ref.read(hostLinkProvider).change(document, how);
 
   Iterable<Node> _cardsOf(Screen screen, String what) => screen.root.all.where(
     (node) => !node.isContainer && node.handed.contains(what),

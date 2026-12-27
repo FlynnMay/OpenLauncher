@@ -8,6 +8,7 @@ import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/components/components.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
@@ -74,13 +75,6 @@ TvState _state() => TvState(
 );
 
 void main() {
-  test('the page reads the TV\'s config and does not save its own', () async {
-    final store = TvConfigStore(Future.value(_state()));
-    final config = await store.load();
-    expect(config.layout.toJson(), _state().config.layout.toJson());
-    expect(store.save(config), throwsStateError);
-  });
-
   testWidgets('the launcher runs on what the TV sends, and edits go back', (
     tester,
   ) async {
@@ -114,7 +108,7 @@ void main() {
       (item) => item.handed.contains('system:app/a'),
     );
     await ref
-        .read(commandsProvider)
+        .read(hostLinkProvider)
         .run(
           Edit([
             SliceEdit(NodeAddress(card.id), const [RemoveNode()]),

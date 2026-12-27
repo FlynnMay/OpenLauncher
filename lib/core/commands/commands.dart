@@ -1,4 +1,3 @@
-export 'command_history_store.dart';
-export 'commands_interface.dart';
-export 'commands_provider.dart';
+export 'package:openlauncher_domain/edits/edits.dart';
+
 export 'document_provider.dart';

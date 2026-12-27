@@ -10,10 +10,6 @@ import 'package:openlauncher_domain/actions/step.dart';
 import 'package:openlauncher_domain/expressions/template_fill.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 
-class ImproperStep extends FormatException {
-  const ImproperStep(super.message);
-}
-
 ({Node node, Action action}) targetOf(Step step, Iterable<Node> nodes) {
   final id = step.node;
   if (id == null || id.isEmpty) {

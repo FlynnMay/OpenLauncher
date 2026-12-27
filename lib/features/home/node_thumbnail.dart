@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/features/home/picture.dart';
 
@@ -64,10 +64,10 @@ class NodeArt extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = ref.watch(layoutViewProvider).value;
     final file = NodePicture.fileId(layout?.node(node)?.data[NodePicture.icon]);
-    final pathOf = ref.watch(mediaPathProvider).value;
+    final pathOf = ref.watch(fileAddressProvider).value;
     if (file != null && pathOf != null) {
       return Image(
-        image: pictureAt(pathOf(MediaUse.picture, file)),
+        image: pictureAt(pathOf(FileUse.picture, file)),
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => SvgPicture.string(_outline),

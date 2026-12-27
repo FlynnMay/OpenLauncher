@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/operations/managers/access_operations.dart';
 import 'package:openlauncher/core/operations/managers/app_operations.dart';
 import 'package:openlauncher/core/operations/managers/input_operations.dart';
@@ -55,7 +56,7 @@ final operationsManagersProvider = Provider<List<OperationsManager>>((ref) {
     MediaOperationsManager(ref.watch(mediaServiceProvider)),
     AccessOperationsManager(ref.watch(accessServiceProvider)),
     SettingsOperationsManager(),
-    SourceOperationsManager(ref.watch(sourceServiceProvider)),
+    SourceOperationsManager(ref),
     TvSettingsOperationsManager(ref.watch(tvSettingsServiceProvider)),
     UpdateOperationsManager(ref),
     OverlayOperationsManager(ref.watch(overlayServiceProvider)),
@@ -68,6 +69,6 @@ final operationsManagersProvider = Provider<List<OperationsManager>>((ref) {
 final operationsRegistryProvider = Provider<OperationsRegistry>(
   (ref) => OperationsRegistry(
     ref.watch(operationsManagersProvider),
-    web: webOperation(ref.watch(httpServiceProvider)),
+    web: webOperation(() => ref.read(hostLinkProvider)),
   ),
 );

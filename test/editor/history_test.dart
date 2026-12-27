@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/main.dart';
@@ -47,7 +48,7 @@ void main() {
 
     LauncherConfig config() => container.read(configProvider).value!;
     Future<void> send(List<SliceEdit> edits) async {
-      await container.read(commandsProvider).run(Edit(edits));
+      await container.read(hostLinkProvider).run(Edit(edits));
       await pumpEventQueue();
     }
 
@@ -63,7 +64,7 @@ void main() {
 
     Future<void> takeOff(String node) async {
       await container
-          .read(commandsProvider)
+          .read(hostLinkProvider)
           .run(
             Edit([
               for (final item in config().layout.items)

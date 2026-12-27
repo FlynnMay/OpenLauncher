@@ -3,28 +3,20 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/packs/pack_store.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:openlauncher_domain/packs/icon_set.dart';
 import 'package:openlauncher_domain/packs/pack.dart';
 import 'package:openlauncher_domain/packs/packs.dart';
 
-typedef PackReader = Future<Uint8List?> Function(Pack pack, String path);
-
-final packReaderProvider = Provider<PackReader>(
-  (ref) => ref.watch(packStoreProvider).read,
-);
-
-final installedPacksProvider = FutureProvider<List<Pack>>((ref) {
-  final store = ref.watch(packStoreProvider);
-  store.addListener(ref.invalidateSelf);
-  ref.onDispose(() => store.removeListener(ref.invalidateSelf));
-  return store.list();
-});
+final installedPacksProvider =
+    AsyncNotifierProvider<HostPart<List<Pack>>, List<Pack>>(
+      () => HostPart((state) => state.packs),
+    );
 
 final packsProvider = FutureProvider<Packs>((ref) async {
   final installed = await ref.watch(installedPacksProvider.future);
-  final read = ref.watch(packReaderProvider);
+  final read = ref.watch(hostLinkProvider).packFile;
   return Packs.read(installed, (pack, path) async {
     final bytes = await read(pack, path);
     return bytes == null ? null : utf8.decode(bytes, allowMalformed: true);
@@ -46,7 +38,7 @@ final iconSetProvider = FutureProvider.family<IconSet?, String>((
     installedPacksProvider.selectAsync((packs) => Packs(packs).withIconSet(id)),
   );
   if (pack == null) return null;
-  final read = ref.watch(packReaderProvider);
+  final read = ref.watch(hostLinkProvider).packFile;
   final index =
       await read(pack, 'icons/$id.json') ?? await read(pack, 'icons/$id.jsonc');
   if (index == null) return null;

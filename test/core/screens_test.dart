@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_registry.dart';
 import 'package:openlauncher/core/overlays/overlays.dart';
@@ -16,6 +16,7 @@ import 'package:openlauncher/core/wallpaper/wallpaper.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 void main() {
@@ -35,7 +36,7 @@ void main() {
           FakeLauncherPlatform(const [], const []),
         ),
         configStoreProvider.overrideWithValue(MemoryConfigStore(config)),
-        mediaPathProvider.overrideWith(
+        fileAddressProvider.overrideWith(
           (ref) async =>
               (use, id) => '/${use.folder}/$id',
         ),
@@ -45,7 +46,7 @@ void main() {
     c.listen(currentScreenProvider, (_, _) {});
     c.listen(wallpapersProvider, (_, _) {});
     await c.read(layoutViewProvider.future);
-    await c.read(mediaPathProvider.future);
+    await c.read(fileAddressProvider.future);
     return c;
   }
 
@@ -129,7 +130,7 @@ void main() {
     setUp(() => dir = Directory.systemTemp.createTempSync('config'));
     tearDown(() => dir.deleteSync(recursive: true));
 
-    FileConfigStore store() => FileConfigStore(dir: () async => dir);
+    FileConfigStore store() => FileConfigStore(() async => dir);
     Object? read(String path) =>
         jsonDecode(File('${dir.path}/$path').readAsStringSync());
 

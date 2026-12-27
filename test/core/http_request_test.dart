@@ -8,12 +8,10 @@ import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
-import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/core/sources/sources.dart';
-import 'package:openlauncher/core/values/values.dart';
 
+import '../support/host.dart';
 import '../support/things.dart';
 
 void main() {
@@ -71,6 +69,14 @@ void main() {
     status = 200;
     container = ProviderContainer(
       overrides: [
+        ...localHost(
+          secrets: MemorySecretStore({
+            'hub': {'token': 's3cret'},
+          }),
+          packs: SourcePacks([
+            hub.copyWith(sources: {'states': states}),
+          ]),
+        ),
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(
             LauncherConfig(
@@ -79,16 +85,6 @@ void main() {
               }),
             ),
           ),
-        ),
-        packsProvider.overrideWith(
-          (ref) async => Packs([
-            hub.copyWith(sources: {'states': states}),
-          ]),
-        ),
-        secretStoreProvider.overrideWithValue(
-          MemorySecretStore({
-            'hub': {'token': 's3cret'},
-          }),
         ),
         httpClientProvider.overrideWithValue(
           MockClient((request) async {

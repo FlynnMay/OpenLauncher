@@ -5,6 +5,7 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 Edit addScreen(String id, {String name = ''}) => Edit([
@@ -26,9 +27,6 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         ...launcherOverrides,
-        commandHistoryStoreProvider.overrideWithValue(
-          MemoryCommandHistoryStore(),
-        ),
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(LauncherConfig(layout: Layout.blank())),
         ),
@@ -46,7 +44,7 @@ void main() {
 
   test('a edit changes the saved layout and counts a revision', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     expect(await commands.run(addScreen('tv')), 1);
     expect(await commands.run(addScreen('tv')), 2);
     expect(await screensOf(c), ['home', 'tv', 'tv-2']);
@@ -54,7 +52,7 @@ void main() {
 
   test('a session undoes and redoes only what it did', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     await commands.run(addScreen('mine'), session: 'one');
     await commands.run(addScreen('yours'), session: 'two');
 
@@ -72,7 +70,7 @@ void main() {
 
   test('a refused edit changes nothing and is not undoable', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     await expectLater(
       commands.run(removeScreen('home'), session: 'one'),
       throwsA(isA<EditRefused>()),
@@ -86,7 +84,7 @@ void main() {
 
   test('settings are set and undone with the layout in one history', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     Future<LauncherConfig> config() => c.read(configProvider.future);
 
     await commands.run(setConfig({'wallpaperEvery': 5}), session: 'one');
@@ -119,7 +117,7 @@ void main() {
 
   test('a reset to the starting layout is undone', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     await commands.run(addScreen('mine'), session: 'one');
     expect(await screensOf(c), ['home', 'mine']);
     expect((await c.read(configProvider.future)).ownLayout, isTrue);
@@ -143,7 +141,7 @@ void main() {
 
   test('a setting that does not exist or is too long is refused', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     await expectLater(
       commands.run(setConfig({'layout': 1})),
       throwsA(isA<EditRefused>()),
@@ -162,7 +160,7 @@ void main() {
 
   test('every edit done is logged, with who did it and how', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     final heard = <EditLogEntry>[];
     commands.entries.listen(heard.add);
 
@@ -177,15 +175,12 @@ void main() {
     );
     expect(heard.every((e) => e.session == 'phone'), isTrue);
     expect(heard[1].edit['edits'], isNotEmpty);
-    expect(
-      [for (final e in (await commands.entriesAfter(1))!) e.revision],
-      [2, 3],
-    );
+    expect([for (final e in (commands.entriesAfter(1))!) e.revision], [2, 3]);
   });
 
   test('a edit from a view someone else has changed is refused', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     await commands.run(addScreen('mine'), session: 'phone');
     final seen = commands.revision;
     await commands.run(addScreen('theirs'), session: 'laptop');
@@ -209,7 +204,7 @@ void main() {
 
   test('a stale view is refused only where someone else changed it', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     Edit name(String app, String value) => Edit([
       SliceEdit(const DocumentAddress(), [
         SetEntry('overrides', app, {'name': value}),
@@ -230,13 +225,12 @@ void main() {
   });
 
   test('what a session could undo is still there after a restart', () async {
-    final kept = MemoryCommandHistoryStore();
+    final kept = MemoryHistoryStore();
     final saved = MemoryConfigStore(LauncherConfig(layout: Layout.blank()));
     ProviderContainer started() {
       final c = ProviderContainer(
         overrides: [
-          ...launcherOverrides,
-          commandHistoryStoreProvider.overrideWithValue(kept),
+          ...launcherOverridesWith(history: kept),
           configStoreProvider.overrideWithValue(saved),
         ],
       );
@@ -246,7 +240,7 @@ void main() {
 
     final before = started();
     await before.read(configProvider.future);
-    final commands = before.read(commandsProvider);
+    final commands = before.host.edits;
     await commands.run(addScreen('tv'), session: 'phone');
     await commands.run(addScreen('den'), session: 'phone');
     await commands.undo(session: 'phone');
@@ -254,7 +248,7 @@ void main() {
 
     final after = started();
     await after.read(configProvider.future);
-    final restarted = after.read(commandsProvider);
+    final restarted = after.host.edits;
     expect(restarted.revision, 0);
     await restarted.redo(session: 'phone');
     expect(await screensOf(after), ['home', 'tv', 'den']);
@@ -266,9 +260,8 @@ void main() {
   test('a history that cannot be read is an empty one', () async {
     final c = ProviderContainer(
       overrides: [
-        ...launcherOverrides,
-        commandHistoryStoreProvider.overrideWithValue(
-          MemoryCommandHistoryStore()..save({'phone': 'nonsense'}),
+        ...launcherOverridesWith(
+          history: MemoryHistoryStore()..save({'phone': 'nonsense'}),
         ),
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(LauncherConfig(layout: Layout.blank())),
@@ -278,24 +271,24 @@ void main() {
     addTearDown(c.dispose);
     await c.read(configProvider.future);
     await expectLater(
-      c.read(commandsProvider).undo(session: 'phone'),
+      c.host.edits.undo(session: 'phone'),
       throwsA(isA<EditRefused>()),
     );
   });
 
   test('a refused edit is not logged', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     await expectLater(
       commands.run(removeScreen('home')),
       throwsA(isA<EditRefused>()),
     );
-    expect(await commands.entriesAfter(0), isEmpty);
+    expect(commands.entriesAfter(0), isEmpty);
   });
 
   test('edits sent together each see the one before', () async {
     final c = await launcher();
-    final commands = c.read(commandsProvider);
+    final commands = c.host.edits;
     await Future.wait([
       for (var i = 0; i < 5; i++) commands.run(addScreen('tv')),
     ]);
@@ -306,7 +299,7 @@ void main() {
     'an undone removal brings the screen back with what was on it',
     () async {
       final c = await launcher();
-      final commands = c.read(commandsProvider);
+      final commands = c.host.edits;
       await commands.run(addScreen('tv', name: 'TV room'));
       await commands.run(removeScreen('tv'), session: 'one');
       await commands.undo(session: 'one');

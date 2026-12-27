@@ -12,6 +12,7 @@ import 'package:openlauncher/features/home/home_screen.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 String _render(String source, Map<String, Object?> values) =>

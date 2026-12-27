@@ -7,21 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
-import 'package:openlauncher/core/packs/pack_secrets.dart';
-import 'package:openlauncher/core/packs/pack_store.dart';
+import 'package:openlauncher/core/report/device_report.dart';
 import 'package:openlauncher/core/updates/updates.dart';
-import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/wallpaper/wallpaper.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
-import 'package:openlauncher/server/auth.dart';
-import 'package:openlauncher/server/auth_store.dart';
-import 'package:openlauncher/server/config_api.dart';
-import 'package:openlauncher/server/config_server.dart';
-import 'package:openlauncher/server/media_store.dart';
 import 'package:shelf/shelf.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 import '../support/things.dart';
 import '../support/updates.dart';
@@ -65,7 +58,7 @@ void main() {
   late MemorySecretStore secrets;
   late Directory tmp;
   late ProviderContainer container;
-  late ConfigApi api;
+  late HostApi api;
   late String token;
   final fetched = <Uri>[];
 
@@ -75,9 +68,8 @@ void main() {
     tmp = await Directory.systemTemp.createTemp('openlauncher_test');
     container = ProviderContainer(
       overrides: [
+        ...localHost(secrets: secrets, packsOnDisk: true),
         configStoreProvider.overrideWithValue(store),
-        authStoreProvider.overrideWithValue(MemoryAuthStore()),
-        secretStoreProvider.overrideWithValue(secrets),
         launcherPlatformProvider.overrideWithValue(
           FakeLauncherPlatform(
             [
@@ -87,7 +79,7 @@ void main() {
             [TvInput(id: 'tv/HW1', label: 'HDMI 1', type: TvInputType.hdmi)],
           ),
         ),
-        mediaDirProvider.overrideWith(
+        fileFolderProvider.overrideWith(
           (ref, use) => Directory('${tmp.path}/${use.folder}'),
         ),
         packsDirProvider.overrideWith((ref) => Directory('${tmp.path}/packs')),
@@ -130,7 +122,8 @@ void main() {
         }),
       ],
     );
-    api = container.listen(configApiProvider, (_, _) {}).read();
+    container.listen(deviceReportingProvider, (_, _) {});
+    api = container.host.api;
     final auth = container.read(authProvider);
     auth.pairing.open();
     token = (await auth.pair(auth.pairing.value!, 'test')).token;
@@ -166,13 +159,13 @@ void main() {
           .variableValues(pack);
 
   Future<String> upload(Object bytes, {String use = 'picture'}) async {
-    final response = await call('POST', '/api/media?as=$use', body: bytes);
+    final response = await call('POST', '/api/files?as=$use', body: bytes);
     expect(response.statusCode, 200);
     return jsonDecode(await response.readAsString())['id'];
   }
 
   Future<List<Map<String, dynamic>>> media() async {
-    final response = await call('GET', '/api/media');
+    final response = await call('GET', '/api/files');
     return (jsonDecode(await response.readAsString())['files'] as List).cast();
   }
 
@@ -373,28 +366,25 @@ void main() {
 
     final before = await screens();
     final added = await said(
-      await call('POST', '/api/commands', body: _addScreen('x')),
+      await call('POST', '/api/edits', body: _addScreen('x')),
       200,
     );
     expect(added['revision'], 1);
     expect(await screens(), [...before, 'x']);
 
-    await said(await call('POST', '/api/commands/undo', body: {}), 200);
+    await said(await call('POST', '/api/edits/undo', body: {}), 200);
     expect(await screens(), before);
-    await said(await call('POST', '/api/commands/redo', body: {}), 200);
+    await said(await call('POST', '/api/edits/redo', body: {}), 200);
     expect(await screens(), [...before, 'x']);
 
     expect(
       (await said(
-        await call('POST', '/api/commands', body: _removeScreen('nope')),
+        await call('POST', '/api/edits', body: _removeScreen('nope')),
         409,
       ))['error'],
       isNotEmpty,
     );
-    await said(
-      await call('POST', '/api/commands', body: {'type': 'dance'}),
-      400,
-    );
+    await said(await call('POST', '/api/edits', body: {'type': 'dance'}), 400);
   });
 
   test('the page removes a card by an edit, and undoes it exactly', () async {
@@ -405,7 +395,7 @@ void main() {
 
     final removed = await call(
       'POST',
-      '/api/commands',
+      '/api/edits',
       body: {
         'edits': [
           {
@@ -424,21 +414,15 @@ void main() {
       reason: 'the card is gone',
     );
 
-    expect(
-      (await call('POST', '/api/commands/undo', body: {})).statusCode,
-      200,
-    );
+    expect((await call('POST', '/api/edits/undo', body: {})).statusCode, 200);
     expect(await layout(), before);
 
-    expect(
-      (await call('POST', '/api/commands/redo', body: {})).statusCode,
-      200,
-    );
+    expect((await call('POST', '/api/edits/redo', body: {})).statusCode, 200);
     expect(Layout.fromJson(await layout()).node(card.id), isNull);
 
     final nothing = await call(
       'POST',
-      '/api/commands',
+      '/api/edits',
       body: {
         'edits': [
           {
@@ -681,7 +665,7 @@ void main() {
       ]),
     );
     expect((await media()).single['used'], isTrue);
-    final response = await call('GET', '/api/media/$id');
+    final response = await call('GET', '/api/files/$id');
     expect(response.headers['content-type'], 'image/png');
 
     await call('PUT', '/api/layout', body: layout([]));
@@ -1232,7 +1216,7 @@ void main() {
     });
     expect((await media()).single['used'], isTrue);
 
-    expect((await call('DELETE', '/api/media?id=$id')).statusCode, 409);
+    expect((await call('DELETE', '/api/files?id=$id')).statusCode, 409);
 
     final second = await upload(_png);
     await call(
@@ -1247,10 +1231,10 @@ void main() {
       {id: false, second: true},
     );
 
-    response = await call('DELETE', '/api/media');
+    response = await call('DELETE', '/api/files');
     expect(jsonDecode(await response.readAsString()), {'deleted': 1});
     expect((await media()).single['id'], second);
-    expect((await call('DELETE', '/api/media?id=$id')).statusCode, 404);
+    expect((await call('DELETE', '/api/files?id=$id')).statusCode, 404);
 
     await call(
       'PUT',
@@ -1353,7 +1337,7 @@ void main() {
           Wallpaper(saved.path, WallpaperType.video),
         );
 
-        response = await call('GET', '/api/media/$id');
+        response = await call('GET', '/api/files/$id');
         expect(response.statusCode, 200);
         expect(response.headers['content-type'], 'video/mp4');
         expect(response.headers['content-length'], '${mp4.length}');
@@ -1361,7 +1345,7 @@ void main() {
         await call('PUT', '/api/config', body: {'wallpapers': []});
         expect(store.config.wallpaper, isNull);
         expect(saved.existsSync(), isTrue);
-        expect((await call('DELETE', '/api/media?id=$id')).statusCode, 200);
+        expect((await call('DELETE', '/api/files?id=$id')).statusCode, 200);
         expect(saved.existsSync(), isFalse);
       },
     );
@@ -1404,7 +1388,7 @@ void main() {
       Future<Response> range(String value) => api.handle(
         Request(
           'GET',
-          Uri.parse('http://localhost/api/media/$id'),
+          Uri.parse('http://localhost/api/files/$id'),
           headers: {
             'host': 'localhost',
             'range': value,
@@ -1431,16 +1415,16 @@ void main() {
     test('rejects files that are not pictures or videos', () async {
       var response = await call(
         'POST',
-        '/api/media?as=wallpaper',
+        '/api/files?as=wallpaper',
         body: utf8.encode('just some text'),
       );
       expect(response.statusCode, 415);
-      response = await call('POST', '/api/media?as=picture', body: mp4);
+      response = await call('POST', '/api/files?as=picture', body: mp4);
       expect(response.statusCode, 415);
-      expect((await call('POST', '/api/media', body: _png)).statusCode, 400);
+      expect((await call('POST', '/api/files', body: _png)).statusCode, 400);
       expect(await media(), isEmpty);
       expect(Directory('${tmp.path}/wallpaper').listSync(), isEmpty);
-      expect((await call('GET', '/api/media/nothing.png')).statusCode, 404);
+      expect((await call('GET', '/api/files/nothing.png')).statusCode, 404);
     });
 
     test('recognises WebM and Matroska', () {
@@ -1481,7 +1465,7 @@ void main() {
       400,
     );
     expect(
-      await status('POST', '/api/media?as=picture', body: utf8.encode('hello')),
+      await status('POST', '/api/files?as=picture', body: utf8.encode('hello')),
       415,
     );
   });
@@ -1681,7 +1665,7 @@ void main() {
     };
     final bad = await call(
       'POST',
-      '/api/commands',
+      '/api/edits',
       body: setting({
         'hub': {'host': 'not a url'},
       }),
@@ -1689,7 +1673,7 @@ void main() {
     expect(bad.statusCode, 400);
     final ghost = await call(
       'POST',
-      '/api/commands',
+      '/api/edits',
       body: setting({
         'nobody': {'host': 'http://x.test'},
       }),
@@ -1697,7 +1681,7 @@ void main() {
     expect(ghost.statusCode, 400);
     final good = await call(
       'POST',
-      '/api/commands',
+      '/api/edits',
       body: setting({
         'hub': {'host': 'http://ha.local:8123'},
       }),
@@ -1772,8 +1756,7 @@ void main() {
       },
     );
     await pumpEventQueue();
-    expect(events, hasLength(2));
-    expect(events.last['config']['toasts']['seconds'], 9);
+    expect(events.map((e) => e['config']['toasts']['seconds']), [6, 9]);
   });
 
   test('event stream tells of each edit as a named event', () async {
@@ -1784,7 +1767,7 @@ void main() {
     await nodes();
     await pumpEventQueue();
 
-    await call('POST', '/api/commands', body: _addScreen('seen'));
+    await call('POST', '/api/edits', body: _addScreen('seen'));
     await pumpEventQueue();
 
     final blocks = text.toString().split('\n\n');
@@ -1806,7 +1789,7 @@ void main() {
   });
 
   test('a new event stream starts with how far the edits have got', () async {
-    await call('POST', '/api/commands', body: _addScreen('q'));
+    await call('POST', '/api/edits', body: _addScreen('q'));
     final response = await call('GET', '/api/events');
     final text = StringBuffer();
     final sub = response.read().transform(utf8.decoder).listen(text.write);
@@ -1821,7 +1804,7 @@ void main() {
 
   test('a view only the same device has changed since is not stale', () async {
     Future<Response> add(String id, {int? basedOn}) =>
-        call('POST', '/api/commands', body: _addScreen(id, basedOn: basedOn));
+        call('POST', '/api/edits', body: _addScreen(id, basedOn: basedOn));
     expect((await add('one')).statusCode, 200);
     expect((await add('two', basedOn: 0)).statusCode, 200);
     expect((await add('three', basedOn: 2)).statusCode, 200);
@@ -1831,22 +1814,22 @@ void main() {
     Future<Map<String, dynamic>> after(int revision) async => jsonDecode(
       await (await call(
         'GET',
-        '/api/commands/log?after=$revision',
+        '/api/edits/log?after=$revision',
       )).readAsString(),
     );
     for (final id in ['a', 'b']) {
-      await call('POST', '/api/commands', body: _addScreen(id));
+      await call('POST', '/api/edits', body: _addScreen(id));
     }
-    await call('POST', '/api/commands/undo', body: {});
+    await call('POST', '/api/edits/undo', body: {});
 
     final entries = (await after(1))['entries'] as List;
     expect([for (final e in entries) e['revision']], [2, 3]);
     expect([for (final e in entries) e['cause']], ['run', 'undo']);
-    expect((await call('GET', '/api/commands/log')).statusCode, 400);
+    expect((await call('GET', '/api/edits/log')).statusCode, 400);
   });
 
   test('the real server answers over HTTP', () async {
-    final server = (await container.read(configServerProvider.future))!;
+    final server = (await container.read(hostServerProvider.future))!;
     final client = HttpClient();
     addTearDown(client.close);
     final request = await client.get('127.0.0.1', server.port, '/api/state');
@@ -1858,7 +1841,7 @@ void main() {
   });
 
   test('a forwarded host does not pass the host check', () async {
-    final server = (await container.read(configServerProvider.future))!;
+    final server = (await container.read(hostServerProvider.future))!;
     final client = HttpClient();
     addTearDown(client.close);
     final request = await client.get('127.0.0.1', server.port, '/api/state');

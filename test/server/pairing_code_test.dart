@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher/server/auth.dart';
+
+import '../support/host.dart';
 
 void main() {
   var now = DateTime(2026, 10, 14);

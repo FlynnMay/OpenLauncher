@@ -6,6 +6,7 @@ import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 
+import '../support/host.dart';
 import '../support/things.dart';
 
 void main() {
@@ -21,6 +22,7 @@ void main() {
   ProviderContainer containerWith(Map<String, Object?> settings) {
     final container = ProviderContainer(
       overrides: [
+        ...localHost(),
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(
             LauncherConfig(overrides: packOverrides({'hub': settings})),

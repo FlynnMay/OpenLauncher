@@ -1,23 +1,23 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/packs/packs.dart';
+
+import '../support/host.dart';
 
 void main() {
   ProviderContainer containerOf(Map<String, String> files) {
     final container = ProviderContainer(
       overrides: [
-        installedPacksProvider.overrideWith(
-          (ref) async => [
-            Pack(id: 'hub', name: 'Hub', files: files.keys.toList()),
-          ],
+        ...localHost(
+          packs: SourcePacks(
+            const [Pack(id: 'hub', name: 'Hub')],
+            files: {
+              for (final MapEntry(:key, :value) in files.entries)
+                'hub/$key': value,
+            },
+          ),
         ),
-        packReaderProvider.overrideWith(
-          (ref) =>
-              (pack, path) async =>
-                  files[path] == null ? null : utf8.encode(files[path]!),
-        ),
+        configStoreProvider.overrideWithValue(MemoryConfigStore()),
       ],
     );
     addTearDown(container.dispose);

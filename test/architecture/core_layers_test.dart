@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 const coreLayers = [
   'endpoints',
+  'host',
   'access',
-  'media',
   'components',
   'values',
   'overlays',
@@ -23,6 +23,7 @@ const coreLayers = [
   'services',
   'operations',
   'actions',
+  'report',
 ];
 
 const knownUpwardImports = <String>{};
@@ -33,7 +34,7 @@ final _coreImport = RegExp(
   multiLine: true,
 );
 final _outsideCoreImport = RegExp(
-  r"^(?:import|export) 'package:openlauncher/(features|editor|server)/",
+  r"^(?:import|export) 'package:openlauncher/(features|editor|host)/",
   multiLine: true,
 );
 

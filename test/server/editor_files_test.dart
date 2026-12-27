@@ -4,8 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher/server/editor_files.dart';
 import 'package:shelf/shelf.dart';
+
+import '../support/host.dart';
 
 class _Built extends CachingAssetBundle {
   _Built(Map<String, String> files)
@@ -33,7 +34,7 @@ void main() {
   Future<Response> get(String path, {Map<String, String>? headers}) =>
       EditorFiles.serve(
         Request('GET', Uri.parse('http://tv/$path'), headers: headers),
-        built,
+        assetsIn('assets/editor/', built),
       );
 
   Future<String> unzipped(Response response) async => utf8.decode(

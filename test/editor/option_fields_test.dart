@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
+
+import '../support/host.dart';
 
 void main() {
   testWidgets('a form is made from what a module says can be set', (
@@ -15,7 +16,10 @@ void main() {
     late StateSetter redraw;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [configStoreProvider.overrideWithValue(MemoryConfigStore())],
+        overrides: [
+          ...localHost(),
+          configStoreProvider.overrideWithValue(MemoryConfigStore()),
+        ],
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
@@ -153,7 +157,10 @@ void main() {
     var steps = <Map<String, Object?>>[];
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [configStoreProvider.overrideWithValue(MemoryConfigStore())],
+        overrides: [
+          ...localHost(),
+          configStoreProvider.overrideWithValue(MemoryConfigStore()),
+        ],
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(

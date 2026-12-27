@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/commands/commands.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/host/host_link.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_registry.dart';
@@ -15,7 +16,6 @@ import 'package:openlauncher/editor/editing/history.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher/editor/editing/selection.dart';
 import 'package:openlauncher/editor/tv/tv_api.dart';
-import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
 import 'package:openlauncher_domain/edits/tree_edits.dart';
 
@@ -37,7 +37,7 @@ Future<void> editDocument(
   final messenger = ScaffoldMessenger.of(context);
   try {
     final document = await ref.read(documentProvider.future);
-    await ref.read(commandsProvider).change(document, how);
+    await ref.read(hostLinkProvider).change(document, how);
   } on EditRefused catch (refused) {
     messenger.showSnackBar(SnackBar(content: Text(refused.message)));
   } on Object catch (error) {

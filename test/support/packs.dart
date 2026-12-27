@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/screens/screens.dart';
@@ -18,6 +17,8 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
 import 'package:openlauncher_domain/packs/pack_file.dart';
+
+import 'host.dart';
 
 final materialSet = IconSet.fromJson(
   'material',
@@ -196,19 +197,22 @@ final List<Override> launcherOverrides = launcherOverridesKeeping(
   MemoryLastScreenStore(),
 );
 
-List<Override> launcherOverridesKeeping(LastScreenStore lastScreen) => [
-  lastScreenStoreProvider.overrideWithValue(lastScreen),
-  installedPacksProvider.overrideWith(
-    (ref) async => [materialPack, systemPack],
+List<Override> launcherOverridesKeeping(LastScreenStore lastScreen) =>
+    launcherOverridesWith(lastScreen: lastScreen);
+
+List<Override> launcherOverridesWith({
+  LastScreenStore? lastScreen,
+  HistoryStore? history,
+  SecretStore? secrets,
+}) => [
+  lastScreenStoreProvider.overrideWithValue(
+    lastScreen ?? MemoryLastScreenStore(),
   ),
-  packReaderProvider.overrideWithValue((pack, path) async {
-    final file = File('packs/${pack.id}/$path');
-    return file.existsSync() ? file.readAsBytesSync() : null;
-  }),
-  packPictureProvider.overrideWithValue((picture) async {
-    final file = File(picture.replaceFirst('pack:', 'packs/'));
-    return file.existsSync() ? file.absolute.path : null;
-  }),
+  ...localHost(
+    packs: SourcePacks([materialPack, systemPack]),
+    history: history,
+    secrets: secrets,
+  ),
   iconSetProvider.overrideWith(
     (ref, id) async => id == 'material' ? materialSet : null,
   ),
@@ -259,7 +263,7 @@ Uint8List folderZip(String id) => zipOf({
 
 Future<void> closePacks(ProviderContainer container) async {
   try {
-    await container.read(packStoreProvider).list();
+    await container.host.packs.all();
   } finally {
     container.dispose();
   }

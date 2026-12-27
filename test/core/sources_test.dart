@@ -5,10 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
-import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
-import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
@@ -16,6 +14,7 @@ import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/features/home/picture.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
+import '../support/host.dart';
 import '../support/packs.dart';
 
 const _lamp =
@@ -186,7 +185,8 @@ void main() {
 
     test('starts the home screen, the quick actions on it', () async {
       final c = container();
-      final (:id, layout: start) = await c.read(startingLayoutProvider.future);
+      final pack = (await c.read(packsProvider.future)).starting!;
+      final (id, start) = (pack.start, pack.starting!);
       expect(id, 'system:home');
       expect(start.inbox, 'main');
       final menu = start.start.root.children.last;
@@ -336,6 +336,7 @@ void main() {
     test("the launcher's own answer at their addresses", () async {
       final c = ProviderContainer(
         overrides: [
+          ...localHost(packsOnDisk: true),
           configStoreProvider.overrideWithValue(MemoryConfigStore()),
           nowProvider.overrideWithValue(() => DateTime(2026, 10, 11, 15, 4)),
         ],
@@ -428,6 +429,7 @@ void main() {
     ProviderContainer container(Map<String, Uint8List> bundled) {
       final container = ProviderContainer(
         overrides: [
+          ...localHost(packsOnDisk: true),
           configStoreProvider.overrideWithValue(MemoryConfigStore()),
           launcherPlatformProvider.overrideWithValue(platform),
           packsDirProvider.overrideWith(

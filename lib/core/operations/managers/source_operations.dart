@@ -1,11 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
-import 'package:openlauncher/core/services/services.dart';
+import 'package:openlauncher/core/sources/source_rows.dart';
 
 class SourceOperationsManager extends OperationsManager {
-  SourceOperationsManager(this._sources);
+  SourceOperationsManager(this._ref);
 
-  final SourceService _sources;
+  final Ref _ref;
 
   @override
   String get area => 'launcher://sources';
@@ -17,7 +18,10 @@ class SourceOperationsManager extends OperationsManager {
       label: 'Fetch a source again',
       args: {'source': const []},
       requiredArgs: const {'source'},
-      run: (run) => _sources.fetchAgain(run.nodeId, run.required('source')),
+      run: (run) async {
+        await fetchSourceAgain(_ref, run.nodeId, run.required('source'));
+        return null;
+      },
     ),
   ];
 }
