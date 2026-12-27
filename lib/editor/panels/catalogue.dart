@@ -51,11 +51,9 @@ class _CatalogueState extends ConsumerState<Catalogue> {
       -1 => null,
       final at => id.substring(0, at),
     };
-    final categories = ref.watch(categoriesProvider);
-    final packNames = {
-      for (final pack in ref.watch(packsProvider).value ?? const <Pack>[])
-        pack.id: pack.name,
-    };
+    final packs = ref.watch(packsProvider).value ?? const Packs();
+    final categories = packs.categories;
+    final packNames = {for (final pack in packs.all) pack.id: pack.name};
     _Offer? prefabOffer(Prefab prefab) =>
         open != null && holdsPrefab(prefab.id, open.id, prefabs)
         ? null

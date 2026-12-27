@@ -448,9 +448,15 @@ void main() {
       ProviderScope(
         overrides: [
           nodesProvider.overrideWith((ref) async => const []),
-          premadeFieldsProvider.overrideWithValue({
-            'system:location': location,
-          }),
+          packsProvider.overrideWith(
+            (ref) async => Packs([
+              Pack(
+                id: 'system',
+                name: 'System',
+                fields: {'location': location},
+              ),
+            ]),
+          ),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -469,6 +475,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('Location'), findsOneWidget);
     expect(find.text('Empty uses the System setting.'), findsOneWidget);
   });

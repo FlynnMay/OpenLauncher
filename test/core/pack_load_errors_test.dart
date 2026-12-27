@@ -8,7 +8,7 @@ void main() {
   ProviderContainer containerOf(Map<String, String> files) {
     final container = ProviderContainer(
       overrides: [
-        packsProvider.overrideWith(
+        installedPacksProvider.overrideWith(
           (ref) async => [
             Pack(id: 'hub', name: 'Hub', files: files.keys.toList()),
           ],
@@ -28,10 +28,9 @@ void main() {
     'a pack that cannot be read is reported with its file and line',
     () async {
       final container = containerOf({'lights/node.jsonc': '{ "id": '});
-      final errors = await container.read(packLoadErrorsProvider.future);
-      expect(errors.keys, ['hub']);
-      expect(errors['hub'], contains('lights/node.jsonc:1'));
-      expect(await container.read(packContentsProvider.future), isEmpty);
+      final hub = (await container.read(packsProvider.future)).find('hub')!;
+      expect(hub.error, contains('lights/node.jsonc:1'));
+      expect(hub.nodes, isEmpty);
     },
   );
 
@@ -39,8 +38,9 @@ void main() {
     final container = containerOf({
       'lights/node.jsonc': '{ "id": "lamp", "name": "Lamp" }',
     });
-    expect(await container.read(packLoadErrorsProvider.future), isEmpty);
-    expect(await container.read(packContentsProvider.future), hasLength(1));
+    final hub = (await container.read(packsProvider.future)).find('hub')!;
+    expect(hub.error, isNull);
+    expect(hub.nodes, hasLength(1));
   });
 
   test('a pack is outside its support when written for a newer release', () {

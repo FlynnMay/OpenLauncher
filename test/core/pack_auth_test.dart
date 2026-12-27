@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/packs/packs.dart';
+import 'package:openlauncher_domain/packs/pack_auth.dart';
 
 void main() {
   final profile = PackAuthProfile.fromJson('ha', {

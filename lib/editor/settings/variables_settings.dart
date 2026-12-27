@@ -54,7 +54,7 @@ class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
   @override
   Widget build(BuildContext context) {
     final nodes = ref.watch(nodesProvider).value ?? const <Node>[];
-    final premade = ref.watch(premadeFieldsProvider);
+    final premade = ref.watch(packsProvider).value?.fields ?? const {};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -177,7 +177,7 @@ class InstanceVariables extends ConsumerWidget {
       for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
         node.id: node.name,
     };
-    final premade = ref.watch(premadeFieldsProvider);
+    final premade = ref.watch(packsProvider).value?.fields ?? const {};
     final api = ref.read(tvApiProvider);
     Variables without(String name) => {...own}..remove(name);
     final fields = optionFields(

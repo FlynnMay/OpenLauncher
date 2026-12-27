@@ -8,6 +8,7 @@ import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
+import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
@@ -191,7 +192,7 @@ void main() {
       final menu = start.start.root.children.last;
       expect((menu.id, menu.prefab), ('quick-actions', 'system:quick-actions'));
 
-      await c.read(packContentsProvider.future);
+      await c.read(packsProvider.future);
       final menuNode = withOverlayInstances(
         start,
         c.read(prefabsProvider),
@@ -598,8 +599,8 @@ void main() {
           }),
         ),
       );
-      final contents = (await c.read(packContentsProvider.future))
-          .singleWhere((one) => one.pack.id == 'ha');
+      final contents = (await c.read(packsProvider.future)).all
+          .singleWhere((one) => one.id == 'ha');
       final place = contents.sources['x']!.variables['place']!;
       expect((place.field, place.required), ('ha:place', true));
       expect(contents.generators['x']!.node['name'], '{{place}}');
@@ -634,11 +635,8 @@ void main() {
           }),
         ),
       );
-      final contents = await c.read(packContentsProvider.future);
-      final node = contents
-          .singleWhere((one) => one.pack.id == 'ha')
-          .nodes
-          .single;
+      final contents = (await c.read(packsProvider.future)).all;
+      final node = contents.singleWhere((one) => one.id == 'ha').nodes.single;
       expect(node.id, 'ha:x');
       expect(node.deviceName, 'Lamp');
       expect(
@@ -772,7 +770,7 @@ void main() {
         contains('"base" installed first'),
       );
       await store.install(Stream.value(_pack('ha', card, requires: ['sys'])));
-      await c.read(packContentsProvider.future);
+      await c.read(packsProvider.future);
       expect(c.read(prefabsProvider)['ha:card']?.root.prefab, 'sys:tile');
 
       await store.install(Stream.value(_pack('base', const {})));

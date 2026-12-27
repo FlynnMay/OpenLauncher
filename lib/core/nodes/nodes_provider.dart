@@ -18,7 +18,7 @@ final nodesProvider = FutureProvider<List<Node>>((ref) async {
   return arrangeNodes(
     _firstWithEachId(await generated),
     saved,
-    order: Pack.categoriesOf(await packs).keys,
+    order: (await packs).categories.keys,
     fileAt: saved.pictureFiles.isEmpty ? null : await _fileAt(ref),
   );
 });

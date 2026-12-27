@@ -8,6 +8,7 @@ import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
+import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/core/sources/sources.dart';
@@ -79,11 +80,10 @@ void main() {
             ),
           ),
         ),
-        packsProvider.overrideWith((ref) async => [hub]),
-        packContentsProvider.overrideWith(
-          (ref) async => [
-            PackContents(hub, sources: {'states': states}),
-          ],
+        packsProvider.overrideWith(
+          (ref) async => Packs([
+            hub.copyWith(sources: {'states': states}),
+          ]),
         ),
         secretStoreProvider.overrideWithValue(
           MemorySecretStore({

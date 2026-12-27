@@ -204,31 +204,32 @@ class _PackManagerState extends ConsumerState<PackManager>
             AsyncValue(:final error?) when !packs.hasValue => Center(
               child: Text('$error'.replaceFirst(RegExp(r'^Exception: '), '')),
             ),
-            AsyncValue(:final value?) when _shown(value).isNotEmpty => ListView(
-              children: [
-                for (final pack in _shown(value))
-                  _PackRow(
-                    pack: pack,
-                    uses: pack.usesIn(saved),
-                    onRemove: busy ? null : () => _remove(pack),
-                  ),
-                for (final left in _leftBehind(_shown(value)))
-                  ListTile(
-                    leading: const Icon(Icons.history_toggle_off_outlined),
-                    title: Text('Settings left by "$left"'),
-                    subtitle: const Text(
-                      'That pack is not installed. They return if it is.',
+            AsyncValue(:final value?) when _shown(value.all).isNotEmpty =>
+              ListView(
+                children: [
+                  for (final pack in _shown(value.all))
+                    _PackRow(
+                      pack: pack,
+                      uses: pack.usesIn(saved),
+                      onRemove: busy ? null : () => _remove(pack),
                     ),
-                    trailing: IconButton(
-                      tooltip: 'Delete these settings',
-                      onPressed: busy
-                          ? null
-                          : () => whileBusy(() => _forgetSettingsOf(left)),
-                      icon: const Icon(Icons.delete_outline),
+                  for (final left in _leftBehind(_shown(value.all)))
+                    ListTile(
+                      leading: const Icon(Icons.history_toggle_off_outlined),
+                      title: Text('Settings left by "$left"'),
+                      subtitle: const Text(
+                        'That pack is not installed. They return if it is.',
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Delete these settings',
+                        onPressed: busy
+                            ? null
+                            : () => whileBusy(() => _forgetSettingsOf(left)),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
             _ when !packs.hasValue => const Center(
               child: CircularProgressIndicator(),
             ),
@@ -265,7 +266,7 @@ class _PackRow extends ConsumerWidget {
       pack.valuesWith(ref.watch(configProvider).value?.overrides[pack.id]),
       ref.watch(tvStateProvider).value?.secrets[pack.id] ?? {},
     );
-    final error = ref.watch(packLoadErrorsProvider).value?[pack.id];
+    final error = pack.error;
     final outdated = !pack.supportedBy(appVersion);
     final problem = switch ((error, outdated)) {
       (final error?, _) => 'Could not be read: $error',

@@ -65,11 +65,9 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
       for (final node in nodes)
         if (node.actions.isNotEmpty) node,
     ];
-    final named = ref.watch(categoriesProvider);
-    final packs = {
-      for (final pack in ref.watch(packsProvider).value ?? const <Pack>[])
-        pack.id: pack.name,
-    };
+    final installed = ref.watch(packsProvider).value ?? const Packs();
+    final named = installed.categories;
+    final packs = {for (final pack in installed.all) pack.id: pack.name};
     final sizes = <String, int>{};
     for (final node in acting) {
       sizes[node.category] = (sizes[node.category] ?? 0) + 1;

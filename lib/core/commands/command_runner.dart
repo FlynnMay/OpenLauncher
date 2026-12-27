@@ -116,8 +116,7 @@ class CommandRunner implements Commands {
       throw EditRefused(reason);
     }
     if (changed.containsKey(Document.overridesKey)) {
-      checkPackOverrides(
-        await _ref.read(packsProvider.future),
+      (await _ref.read(packsProvider.future)).checkOverrides(
         overridesFromJson(changed[Document.overridesKey]),
         saved: overridesFromJson(before.settings[Document.overridesKey]),
       );

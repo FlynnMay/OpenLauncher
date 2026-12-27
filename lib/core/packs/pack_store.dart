@@ -6,12 +6,12 @@ import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openlauncher/core/packs/icon_set.dart';
-import 'package:openlauncher/core/packs/pack.dart';
-import 'package:openlauncher/core/packs/pack_contents.dart';
-import 'package:openlauncher/core/packs/pack_layout.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
+import 'package:openlauncher_domain/nodes/node_values.dart';
+import 'package:openlauncher_domain/packs/icon_set.dart';
+import 'package:openlauncher_domain/packs/pack.dart';
+import 'package:openlauncher_domain/packs/pack_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -27,13 +27,6 @@ final packStoreProvider = Provider<PackStore>((ref) {
   ref.onDispose(store.dispose);
   return store;
 });
-
-const _picture = 'pack:';
-
-bool isPackPicture(Object? value) =>
-    value is String &&
-    value.startsWith(_picture) &&
-    value.contains('/images/', _picture.length);
 
 final packPictureProvider = Provider<Future<String?> Function(String picture)>(
   (ref) => ref.watch(packStoreProvider).pictureAt,
@@ -66,8 +59,7 @@ class PackStore with ChangeNotifier {
     r'|images/[a-z0-9][a-z0-9_-]*\.(svg|png|webp))$',
   );
 
-  static bool _keeps(String path) =>
-      _fixed.hasMatch(path) || PackContents.reads(path);
+  static bool _keeps(String path) => _fixed.hasMatch(path) || Pack.reads(path);
 
   final Ref _ref;
 
@@ -218,10 +210,10 @@ class PackStore with ChangeNotifier {
   }
 
   Future<String?> pictureAt(String picture) async {
-    if (!isPackPicture(picture)) return null;
+    if (!NodePicture.isInPack(picture)) return null;
     final at = picture.indexOf('/');
     return pathOf(
-      picture.substring(_picture.length, at),
+      picture.substring(NodePicture.inPack.length, at),
       picture.substring(at + 1),
     );
   }
@@ -362,9 +354,9 @@ class PackStore with ChangeNotifier {
       }
     }
     try {
-      PackContents.parse(pack, {
+      pack.read({
         for (final MapEntry(key: path, value: content) in files.entries)
-          if (PackContents.reads(path))
+          if (Pack.reads(path))
             path: utf8.decode(content, allowMalformed: true),
       });
     } on FormatException catch (error) {

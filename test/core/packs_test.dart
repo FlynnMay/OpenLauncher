@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
+import 'package:openlauncher/core/packs/pack_secrets.dart';
+import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
@@ -147,11 +149,11 @@ void main() {
     test('installs a pack from a zip, and reads its files', () async {
       final packs = container({'core': packZip('core')});
       final store = packs.read(packStoreProvider);
-      expect((await packs.read(packsProvider.future)).length, 1);
+      expect((await packs.read(packsProvider.future)).all.length, 1);
 
       final pack = await store.install(Stream.value(packZip('mdi')));
       expect(pack.id, 'mdi');
-      final listed = await packs.read(packsProvider.future);
+      final listed = (await packs.read(packsProvider.future)).all;
       expect(listed.map((pack) => pack.id), ['core', 'mdi']);
       expect(listed.last.builtIn, isFalse);
 
@@ -347,7 +349,7 @@ void main() {
 
         await service.delete('mdi');
         expect(
-          (await packs.read(packsProvider.future)).map((pack) => pack.id),
+          (await packs.read(packsProvider.future)).all.map((pack) => pack.id),
           ['core'],
         );
         expect(Directory('${tmp.path}/packs/mdi').existsSync(), isFalse);

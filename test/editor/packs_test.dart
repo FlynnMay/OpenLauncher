@@ -54,7 +54,9 @@ void main() {
       ProviderScope(
         overrides: [
           configStoreProvider.overrideWithValue(MemoryConfigStore()),
-          packsProvider.overrideWith((ref) async => const [materialPack, _mdi]),
+          installedPacksProvider.overrideWith(
+            (ref) async => const [materialPack, _mdi],
+          ),
           iconSetProvider.overrideWith(
             (ref, id) async => switch (id) {
               'material' => materialSet,

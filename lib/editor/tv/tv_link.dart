@@ -28,11 +28,8 @@ final List<Override> tvOverrides = [
   nodesProvider.overrideWith(
     (ref) async => (await ref.watch(tvStateProvider.future)).nodes,
   ),
-  packsProvider.overrideWith(
+  installedPacksProvider.overrideWith(
     (ref) async => (await ref.watch(tvStateProvider.future)).packs,
-  ),
-  packLoadErrorsProvider.overrideWith(
-    (ref) async => (await ref.watch(tvStateProvider.future)).packErrors,
   ),
   packReaderProvider.overrideWith((ref) => ref.watch(tvApiProvider).packFile),
   actionRunnerProvider.overrideWith(

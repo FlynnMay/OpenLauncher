@@ -54,6 +54,16 @@ class Template {
       part is Expression ? valueText(part.value(lookup)) : part,
   ].join();
 
+  static String renameRoots(
+    String source,
+    String Function(String root) rename,
+  ) => source.replaceAllMapped(
+    _slot,
+    (slot) => '{{${Expression.parse(slot[1]!).withRootsRenamed(rename)}}}',
+  );
+
+  static String withoutSlots(String source) => source.replaceAll(_slot, '');
+
   Object? fill(Set<String> roots, Object? Function(String root) lookup) {
     bool known(Expression expr) => roots.containsAll(expr.roots);
     if (_parts case [final Expression only] when known(only)) {

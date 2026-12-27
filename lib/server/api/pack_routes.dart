@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:openlauncher/core/packs/packs.dart';
+import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/server/api/api_responses.dart';
 import 'package:shelf/shelf.dart';

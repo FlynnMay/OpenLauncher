@@ -10,13 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
-import 'package:openlauncher/core/packs/pack_layout.dart';
+import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
+import 'package:openlauncher_domain/packs/pack_file.dart';
 
 final materialSet = IconSet.fromJson(
   'material',
@@ -59,8 +60,8 @@ final systemPack =
 
 List<Prefab> get systemPrefabs => _systemContents.prefabs;
 
-final _systemContents = PackContents.parse(systemPack, {
-  for (final path in systemPack.files.where(PackContents.reads))
+final _systemContents = systemPack.read({
+  for (final path in systemPack.files.where(Pack.reads))
     path: File('packs/system/$path').readAsStringSync(),
 });
 
@@ -187,8 +188,8 @@ Triggers folderTriggers() => systemPrefab(folderId).root.on;
 LauncherConfig get startingConfig =>
     LauncherConfig(layout: homeLayout(), ownLayout: false);
 
-final systemContents = packContentsProvider.overrideWith(
-  (ref) async => [_systemContents],
+final systemContents = packsProvider.overrideWith(
+  (ref) async => Packs([_systemContents]),
 );
 
 final List<Override> launcherOverrides = launcherOverridesKeeping(
@@ -197,7 +198,9 @@ final List<Override> launcherOverrides = launcherOverridesKeeping(
 
 List<Override> launcherOverridesKeeping(LastScreenStore lastScreen) => [
   lastScreenStoreProvider.overrideWithValue(lastScreen),
-  packsProvider.overrideWith((ref) async => [materialPack, systemPack]),
+  installedPacksProvider.overrideWith(
+    (ref) async => [materialPack, systemPack],
+  ),
   packReaderProvider.overrideWithValue((pack, path) async {
     final file = File('packs/${pack.id}/$path');
     return file.existsSync() ? file.readAsBytesSync() : null;

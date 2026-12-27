@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
+import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 import 'package:openlauncher_domain/fields/field.dart';
@@ -41,7 +42,7 @@ void main() {
             LauncherConfig(overrides: packOverrides({'hub': settings})),
           ),
         ),
-        packsProvider.overrideWith((ref) async => [hub]),
+        installedPacksProvider.overrideWith((ref) async => [hub]),
         secretStoreProvider.overrideWithValue(
           MemorySecretStore({'hub': secrets}),
         ),

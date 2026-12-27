@@ -8,7 +8,7 @@ import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
-import 'package:openlauncher_domain/packs/pack_node.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
 
 class PackVariablesForm extends ConsumerWidget {
   const PackVariablesForm(this.pack, {super.key});
@@ -25,7 +25,9 @@ class PackVariablesForm extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(configProvider).value;
     if (config == null) return const SizedBox.shrink();
-    final own = overriddenValues(config.overrides[pack.id]);
+    final own = const Node(id: '')
+        .overridden(config.overrides[pack.id])
+        .variableValues;
     final secrets = ref.watch(tvStateProvider).value?.secrets[pack.id] ?? {};
     final api = ref.read(tvApiProvider);
     void save(Map<String, Object?> values) =>

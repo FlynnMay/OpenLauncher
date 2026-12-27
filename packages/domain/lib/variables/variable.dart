@@ -102,6 +102,31 @@ class Variable {
 
   final bool required;
 
+  FieldSpec? fieldSpec({
+    FieldLibrary library = const FieldLibrary(),
+    String pack = '',
+  }) {
+    if (!exposed || isConditional) return null;
+    final name = switch (type) {
+      VarType.any || VarType.text => FieldType.text.name,
+      VarType.number => FieldType.number.name,
+      VarType.bool => FieldType.toggle.name,
+      VarType.field => field,
+      VarType.colour || VarType.entity || VarType.nodes => null,
+    };
+    if (name == null) return null;
+    return FieldSpec.fromJson(
+      {
+        'type': name,
+        if (type == VarType.number) 'decimal': true,
+        if (required) 'required': true,
+        'default': ?value,
+      },
+      library: library,
+      pack: pack,
+    );
+  }
+
   Variable over(Variable? under) {
     if (under == null) return this;
     if (type != VarType.any || access != NodeAccess.protected) {

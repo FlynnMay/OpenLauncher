@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 import 'package:openlauncher/core/components/components.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
-import 'package:openlauncher/core/packs/pack_contents.dart';
+import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/asked_source_id.dart';
 import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/sources.dart';
@@ -78,11 +78,8 @@ class NodeRoutes implements ApiRoutes {
   }
 
   Future<SourceAt?> _askedSource(AskedSourceId asked) async {
-    final contents = await _ref.read(packContentsProvider.future);
-    final source = contents
-        .where((one) => one.pack.id == asked.pack)
-        .firstOrNull
-        ?.sources[asked.source];
+    final packs = await _ref.read(packsProvider.future);
+    final source = packs.find(asked.pack)?.sources[asked.source];
     final settings = _ref.read(packValuesProvider)[asked.pack] ?? const {};
     final request = source?.askedWith(asked.args, settings)?.request;
     return request == null ? null : (id: asked.text, source: request);

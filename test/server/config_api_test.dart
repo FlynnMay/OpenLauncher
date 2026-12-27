@@ -9,7 +9,8 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
-import 'package:openlauncher/core/packs/packs.dart';
+import 'package:openlauncher/core/packs/pack_secrets.dart';
+import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/wallpaper/wallpaper.dart';
@@ -19,7 +20,6 @@ import 'package:openlauncher/server/auth_store.dart';
 import 'package:openlauncher/server/config_api.dart';
 import 'package:openlauncher/server/config_server.dart';
 import 'package:openlauncher/server/media_store.dart';
-import 'package:openlauncher_domain/packs/pack_node.dart';
 import 'package:shelf/shelf.dart';
 
 import '../support/packs.dart';
@@ -161,9 +161,11 @@ void main() {
     return jsonDecode(await response.readAsString());
   }
 
-  Future<Map<String, Object?>> valuesOf(String pack) async => overriddenValues(
-    overridesFromJson((await state())['config']['overrides'])[pack],
-  );
+  Future<Map<String, Object?>> valuesOf(String pack) async => const Node(id: '')
+      .overridden(
+        overridesFromJson((await state())['config']['overrides'])[pack],
+      )
+      .variableValues;
 
   Future<String> upload(Object bytes, {String use = 'picture'}) async {
     final response = await call('POST', '/api/media?as=$use', body: bytes);

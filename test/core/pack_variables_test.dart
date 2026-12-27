@@ -81,7 +81,7 @@ void main() {
       },
     })!;
     expect(
-      () => PackContents.parse(pack, const {}),
+      () => pack.read(const {}),
       throwsA(
         isA<FormatException>().having(
           (error) => error.message,
@@ -96,21 +96,20 @@ void main() {
     final pack = packWith({
       'home': {'type': 'other:address'},
     });
-    expect(() => PackContents.parse(pack, const {}), throwsFormatException);
+    expect(() => pack.read(const {}), throwsFormatException);
   });
 
   group('checking overrides', () {
-    final packs = [
+    final packs = Packs([
       packWith({
         'unit': {'type': 'text'},
         'token': {'type': 'token'},
       }),
-    ];
+    ]);
     void check(
       Map<String, Object?> values, {
       Map<String, Object?> saved = const {},
-    }) => checkPackOverrides(
-      packs,
+    }) => packs.checkOverrides(
       packOverrides({'p': values}),
       saved: packOverrides({'p': saved}),
     );
@@ -129,8 +128,7 @@ void main() {
       expect(() => check({'token': 'abc'}), throwsFormatException);
       expect(() => check({'unit': 1}), throwsFormatException);
       expect(
-        () => checkPackOverrides(
-          packs,
+        () => packs.checkOverrides(
           packOverrides({
             'nobody': {'unit': 'a'},
           }),
@@ -140,8 +138,7 @@ void main() {
     });
 
     test('an override of a node of a pack is not a pack\'s', () {
-      checkPackOverrides(
-        packs,
+      packs.checkOverrides(
         packOverrides({
           'p:lamp': {'icon': 'mdi:lamp'},
         }),

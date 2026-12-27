@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/fields/field.dart';
+import 'package:openlauncher_domain/json/shallow_equality.dart';
 
 @immutable
 class PackAuthProfile {
@@ -102,7 +103,7 @@ class PackAuthProfile {
       other is PackAuthProfile &&
       other.name == name &&
       other.host == host &&
-      mapEquals(other.headers, headers);
+      mapsEqual(other.headers, headers);
 
   @override
   int get hashCode => Object.hash(name, host);

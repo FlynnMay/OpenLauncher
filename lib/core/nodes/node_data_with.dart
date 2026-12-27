@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/nodes/node_data.dart';
-import 'package:openlauncher/core/packs/pack_contents.dart';
+import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/asked_source_id.dart';
 import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
@@ -15,15 +15,15 @@ final nodeDataWithProvider = Provider.autoDispose.family<Object?, NodeWith>((
   ref,
   call,
 ) {
-  final packs = ref.watch(packContentsProvider).value ?? const [];
+  final packs = ref.watch(packsProvider).value?.all ?? const [];
   final settings = ref.watch(packValuesProvider);
   final maker = _generatorMaking(packs, call.id);
   if (maker == null) return null;
-  final (:contents, :generator) = maker;
-  final pack = contents.pack.id;
+  final (pack: owner, :generator) = maker;
+  final pack = owner.id;
   final args = (jsonDecode(call.args) as Map).cast<String, Object?>();
   final plain = settings[pack] ?? const <String, Object?>{};
-  final source = contents.sources[generator.from];
+  final source = owner.sources[generator.from];
   final asked = source?.askedWith(args, plain);
   if (source == null || asked == null) return null;
   final rows = ref.watch(
@@ -40,15 +40,15 @@ final nodeDataWithProvider = Provider.autoDispose.family<Object?, NodeWith>((
   return _dataOfMadeNode(generator, rows.value, plain, asked.params, call.id);
 });
 
-({PackContents contents, Generator generator})? _generatorMaking(
-  List<PackContents> packs,
+({Pack pack, Generator generator})? _generatorMaking(
+  List<Pack> packs,
   String id,
 ) {
-  for (final contents in packs) {
-    final generator = contents.generators.values
+  for (final pack in packs) {
+    final generator = pack.generators.values
         .where((one) => one.makes(id))
         .firstOrNull;
-    if (generator != null) return (contents: contents, generator: generator);
+    if (generator != null) return (pack: pack, generator: generator);
   }
   return null;
 }

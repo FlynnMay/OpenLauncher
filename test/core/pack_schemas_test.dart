@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:json_schema/json_schema.dart';
-import 'package:openlauncher/core/packs/pack_layout.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
+import 'package:openlauncher_domain/packs/pack_file.dart';
 import 'package:openlauncher_domain/schema/pack_schemas.dart';
 import 'package:openlauncher_domain/schema/schema_parts.dart' show commonFile;
 

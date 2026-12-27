@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openlauncher/core/packs/pack.dart';
-import 'package:openlauncher/core/packs/pack_contents.dart';
-import 'package:openlauncher/core/packs/pack_layout.dart';
+import 'package:openlauncher_domain/packs/pack.dart';
+import 'package:openlauncher_domain/packs/pack_file.dart';
 
 void main() {
   group('a pack file', () {
@@ -50,8 +49,7 @@ void main() {
     Map<String, String> files(Map<String, String> more) => more;
 
     test('names a source and a generator for their folder', () {
-      final contents = PackContents.parse(
-        pack,
+      final contents = pack.read(
         files({
           'lamp/source.json': '{"url": "os://lamps"}',
           'lamp/generator.json':
@@ -68,8 +66,7 @@ void main() {
     });
 
     test('gives a card variable typed as a premade field its pack', () {
-      final contents = PackContents.parse(
-        const Pack(id: 'p', name: 'P', requires: ['other']),
+      final contents = const Pack(id: 'p', name: 'P', requires: ['other']).read(
         files({
           'lamp/prefab.json':
               '{"id": "lamp", "root": {"id": "root", "modules": {"variables": '
@@ -89,23 +86,19 @@ void main() {
           '{"id": "lamp", "root": {"id": "root", "modules": {"variables": '
           '{"accent": {"value": "", "type": "$type"}}}}}';
       final field = {'lamp/field/colour.json': '{"type": "text"}'};
-      final contents = PackContents.parse(
-        pack,
+      final contents = pack.read(
         files({...field, 'lamp/prefab.json': prefab('p:colour')}),
       );
       expect(contents.prefabs.single.vars['accent']!.field, 'p:colour');
       expect(
-        () => PackContents.parse(
-          pack,
-          files({...field, 'lamp/prefab.json': prefab('colour')}),
-        ),
+        () =>
+            pack.read(files({...field, 'lamp/prefab.json': prefab('colour')})),
         throwsA(isA<FormatException>()),
       );
     });
 
     test('writes the node part of an address in full and leaves the rest', () {
-      final contents = PackContents.parse(
-        pack,
+      final contents = pack.read(
         files({
           'lamp/node.json': '{"id": "lamp"}',
           'lamp/prefab.json':
@@ -122,8 +115,7 @@ void main() {
     });
 
     test('a variable a tree declares is not the node of that name', () {
-      final contents = PackContents.parse(
-        pack,
+      final contents = pack.read(
         files({
           'lamp/node.json': '{"id": "lamp"}',
           'lamp/prefab.json':
@@ -139,15 +131,11 @@ void main() {
 
     test('refuses an id that is not a plain name, and a reserved variable', () {
       expect(
-        () => PackContents.parse(
-          pack,
-          files({'lamp/node.json': '{"id": "light.kitchen"}'}),
-        ),
+        () => pack.read(files({'lamp/node.json': '{"id": "light.kitchen"}'})),
         throwsA(isA<FormatException>()),
       );
       expect(
-        () => PackContents.parse(
-          pack,
+        () => pack.read(
           files({
             'lamp/prefab.json':
                 '{"id": "card", "root": {"id": "root", "modules": '
@@ -159,8 +147,7 @@ void main() {
     });
 
     test('shares chunks from the feature folder, then the pack', () {
-      final contents = PackContents.parse(
-        pack,
+      final contents = pack.read(
         files({
           'defs.json': '{"\$defs": {"whole": {"name": "Pack"}, "local": {"name": "Pack"}}}',
           'lamp/defs.json': '{"\$defs": {"local": {"name": "Feature"}}}',
@@ -175,8 +162,7 @@ void main() {
 
     test('refuses a second source of the same name', () {
       expect(
-        () => PackContents.parse(
-          pack,
+        () => pack.read(
           files({
             'lamp/source.json':
                 '{"a": {"url": "os://a"}, "lamp": {"url": "os://b"}}',
@@ -195,10 +181,7 @@ void main() {
 
     test('refuses the old layout, saying so', () {
       expect(
-        () => PackContents.parse(
-          pack,
-          files({'entities/lamp.json': '{"id": "lamp"}'}),
-        ),
+        () => pack.read(files({'entities/lamp.json': '{"id": "lamp"}'})),
         throwsA(
           isA<FormatException>().having(
             (e) => e.message,

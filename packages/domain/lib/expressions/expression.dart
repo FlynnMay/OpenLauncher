@@ -44,6 +44,29 @@ class Expression {
     return value;
   }
 
+  String withRootsRenamed(String Function(String root) rename) {
+    if (_tree == null) return source;
+    final cut = _pipeAt(source);
+    final head = cut == -1 ? source : source.substring(0, cut);
+    final renamed = StringBuffer();
+    var end = 0;
+    for (final token in _Parser._tokenize(head)) {
+      final name = token.type == 'word'
+          ? _nodeName.stringMatch(token.text)
+          : null;
+      if (name == null || _constants.contains(token.text)) continue;
+      renamed
+        ..write(source.substring(end, token.at))
+        ..write(rename(name));
+      end = token.at + name.length;
+    }
+    renamed.write(source.substring(end));
+    return '$renamed';
+  }
+
+  static const _constants = {'true', 'false', 'null'};
+  static final _nodeName = RegExp(r'^[A-Za-z][\w-]*(?=[.\[/#]|$)');
+
   static int _pipeAt(String text) {
     String? quote;
     for (var i = 0; i < text.length; i++) {
@@ -164,24 +187,24 @@ class _Parser {
         if (end == -1) throw const FormatException('Unclosed quote');
         if (end + 1 < source.length && './#['.contains(source[end + 1])) {
           final wordEnd = _wordEnd(source, i);
-          tokens.add((type: 'word', text: source.substring(i, wordEnd)));
+          tokens.add((type: 'word', text: source.substring(i, wordEnd), at: i));
           i = wordEnd;
         } else {
-          tokens.add((type: 'text', text: source.substring(i + 1, end)));
+          tokens.add((type: 'text', text: source.substring(i + 1, end), at: i));
           i = end + 1;
         }
       } else if (_digitPattern.hasMatch(char)) {
         final number = _numberPattern.matchAsPrefix(source, i)![0]!;
-        tokens.add((type: 'number', text: number));
+        tokens.add((type: 'number', text: number, at: i));
         i += number.length;
       } else if (_wordStart(char)) {
         final end = _wordEnd(source, i);
-        tokens.add((type: 'word', text: source.substring(i, end)));
+        tokens.add((type: 'word', text: source.substring(i, end), at: i));
         i = end;
       } else {
         final symbol = _symbols.where((s) => source.startsWith(s, i));
         if (symbol.isEmpty) throw FormatException("Unexpected '$char'");
-        tokens.add((type: 'symbol', text: symbol.first));
+        tokens.add((type: 'symbol', text: symbol.first, at: i));
         i += symbol.first.length;
       }
     }
@@ -347,7 +370,7 @@ class _Parser {
   }
 }
 
-typedef _Token = ({String type, String text});
+typedef _Token = ({String type, String text, int at});
 
 const _arity = {
   'get': (2, 2),

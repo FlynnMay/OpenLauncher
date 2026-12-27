@@ -25,6 +25,13 @@ abstract final class NodePicture {
     return plain ? id : null;
   }
 
+  static bool isInPack(Object? value) =>
+      value is String &&
+      value.startsWith(inPack) &&
+      value.contains('/images/', inPack.length);
+
+  static const inPack = 'pack:';
+
   static String borrowed(String id, String key) =>
       '{{${addressForId(id) ?? id}.$key}}';
 

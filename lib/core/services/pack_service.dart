@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:openlauncher/core/packs/pack_secrets.dart';
+import 'package:openlauncher/core/packs/pack_store.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/source_request.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
@@ -19,7 +21,7 @@ class PackService {
   }
 
   Future<void> setSecret(String? packId, String? path, Object? value) async {
-    final leaf = fieldOf(await _ref.read(packsProvider.future), packId, path);
+    final leaf = await _fieldAt(packId, path);
     if (leaf == null || !leaf.secret) {
       throw const FormatException('"pack" and "key" must name a secret');
     }
@@ -43,7 +45,7 @@ class PackService {
     String? path,
     String? query,
   ) async {
-    final leaf = fieldOf(await _ref.read(packsProvider.future), packId, path);
+    final leaf = await _fieldAt(packId, path);
     return _search(leaf?.spec, packId, '$packId:$path', query);
   }
 
@@ -51,12 +53,12 @@ class PackService {
     final packId = fieldId?.split(':').first;
     final name = fieldId?.split(':').last;
     final packs = await _ref.read(packsProvider.future);
-    final spec = packs
-        .where((pack) => pack.id == packId)
-        .firstOrNull
-        ?.fields[name];
+    final spec = packs.find(packId)?.fields[name];
     return _search(spec, packId, '$fieldId', query);
   }
+
+  Future<FieldLeaf?> _fieldAt(String? packId, String? path) async =>
+      (await _ref.read(packsProvider.future)).find(packId)?.fieldAt(path);
 
   Future<List<FieldHit>> _search(
     FieldSpec? spec,

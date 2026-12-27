@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
@@ -57,7 +58,7 @@ Future<Pack?> _packOf(
 ) async {
   if (source.pack == null) return null;
   final packs = await read(packsProvider.future);
-  return packs.where((pack) => pack.id == source.pack).firstOrNull;
+  return packs.find(source.pack);
 }
 
 void _requireSettings(
@@ -65,10 +66,7 @@ void _requireSettings(
   Map<String, Object?> settings,
   Map<String, String> secrets,
 ) {
-  final missing = pack.missing(settings, {
-    for (final MapEntry(:key, :value) in secrets.entries)
-      if (value.isNotEmpty) key,
-  });
+  final missing = pack.missing(settings, secrets.keys);
   if (missing.isNotEmpty) {
     throw SourceNotReady('${pack.name} needs "${missing.first}"');
   }
@@ -86,9 +84,10 @@ Map<String, String> _signature(
 ) {
   final name = source.auth;
   if (name == null) return const {};
-  final headers = pack?.auth[name]?.headersFor(
+  final headers = pack?.headersFor(
+    name,
     address,
-    settings: settings,
+    values: settings,
     secrets: secrets,
   );
   if (headers == null) {
@@ -105,11 +104,8 @@ String? _bodyOf(Source source, Map<String, Object?> settings) =>
     };
 
 Future<void> fetchSourceAgain(Ref ref, String packId, String name) async {
-  final contents = await ref.read(packContentsProvider.future);
-  final source = contents
-      .where((one) => one.pack.id == packId)
-      .firstOrNull
-      ?.sources[name];
+  final packs = await ref.read(packsProvider.future);
+  final source = packs.find(packId)?.sources[name];
   if (source == null || source.answeredHere) return;
   final fetch = await requestOf(ref, (
     id: '$packId:$name',

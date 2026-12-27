@@ -34,7 +34,6 @@ class TvState {
     required this.visuals,
     this.packs = const [],
     this.secrets = const {},
-    this.packErrors = const {},
     this.widgetProviders = const {},
     this.access = const {},
     this.nowPlaying,
@@ -47,8 +46,6 @@ class TvState {
   final List<VisualOffer> visuals;
 
   final List<Pack> packs;
-
-  final Map<String, String> packErrors;
 
   final Map<String, Set<String>> secrets;
 
@@ -193,11 +190,6 @@ class TvApi {
         if (json['packs'] case final List<Object?> packs)
           for (final pack in packs) ?Pack.fromJson(pack),
       ],
-      packErrors: {
-        if (json['packErrors'] case final Map<Object?, Object?> errors)
-          for (final MapEntry(:key, :value) in errors.entries)
-            if (key is String && value is String) key: value,
-      },
       secrets: {
         if (json['secrets'] case final Map<Object?, Object?> secrets)
           for (final MapEntry(:key, :value) in secrets.entries)

@@ -26,14 +26,13 @@ void main() {
             LauncherConfig(overrides: packOverrides({'hub': settings})),
           ),
         ),
-        packContentsProvider.overrideWith(
-          (ref) async => [
-            PackContents(
-              const Pack(id: 'hub', name: 'Hub'),
+        packsProvider.overrideWith(
+          (ref) async => Packs([
+            const Pack(id: 'hub', name: 'Hub').copyWith(
               sources: const {'states': Source('https://hub.test/states')},
               generators: {'lights': generator},
             ),
-          ],
+          ]),
         ),
         sourceRowsProvider.overrideWith((ref, at) async => ref.watch(rows)),
       ],

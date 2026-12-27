@@ -21,11 +21,8 @@ final startingLayoutProvider = FutureProvider<({String? id, Layout layout})>((
   ref,
 ) async {
   try {
-    for (final pack in await ref.watch(packContentsProvider.future)) {
-      if (pack.starting case final layout?) {
-        return (id: pack.start, layout: layout);
-      }
-    }
+    final pack = (await ref.watch(packsProvider.future)).starting;
+    if (pack != null) return (id: pack.start, layout: pack.starting!);
   } on Object catch (error) {
     debugPrint('Packs unreadable, starting from a blank layout: $error');
   }

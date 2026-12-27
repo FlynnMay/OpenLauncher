@@ -4,6 +4,7 @@ import 'package:openlauncher/core/components/components.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
+import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/core/updates/updates.dart';
@@ -21,6 +22,7 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
   final config = await ref.watch(configProvider.future);
   final prefabs = ref.watch(prefabsProvider);
   final providers = await ref.watch(widgetProvidersProvider.future);
+  final packs = await ref.watch(packsProvider.future);
   final playing = ref.watch(nowPlayingProvider).value;
   return {
     'nodes': [
@@ -49,10 +51,7 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
         {'id': provider.id, 'label': provider.label, 'app': provider.appLabel},
     ],
     'config': MediaStore.withIds(config.open),
-    'packs': [
-      for (final pack in await ref.watch(packsProvider.future)) pack.toJson(),
-    ],
-    'packErrors': await ref.watch(packLoadErrorsProvider.future),
+    'packs': [for (final pack in packs.all) pack.toJson()],
     'secrets': {
       for (final MapEntry(:key, :value) in (await ref.watch(
         packSecretsProvider.future,

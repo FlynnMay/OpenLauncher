@@ -35,6 +35,12 @@ extension NodeVariables on Node {
     vars.isEmpty ? null : variablesToJson(vars),
   );
 
+  Map<String, Object?> get variableValues => {
+    for (final MapEntry(:key, value: variable) in vars.entries)
+      if (!variable.isConditional && variable.value != null)
+        key: variable.value,
+  };
+
   Iterable<String> get handed => handedWith(const {});
 
   Iterable<String> handedWith(Map<String, Object?> runtime) => [

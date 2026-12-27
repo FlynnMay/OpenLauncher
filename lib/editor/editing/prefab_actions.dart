@@ -20,13 +20,7 @@ const prefabIcon = Icons.view_in_ar_outlined;
 
 final packNameProvider = Provider.family<String, String>((ref, id) {
   final pack = id.substring(0, max(0, id.indexOf(':')));
-  return ref
-          .watch(packsProvider)
-          .value
-          ?.where((one) => one.id == pack)
-          .firstOrNull
-          ?.name ??
-      pack;
+  return ref.watch(packsProvider).value?.find(pack)?.name ?? pack;
 });
 
 final shippedByProvider = Provider.family<String?, String>(

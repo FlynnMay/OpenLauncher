@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/packs/pack_type.dart';
 
 export 'package:openlauncher_domain/packs/pack_type.dart';
