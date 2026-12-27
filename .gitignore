@@ -28,7 +28,7 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/
+build/
 /coverage/
 
 # Symbolication related
@@ -38,17 +38,17 @@ app.*.symbols
 app.*.map.json
 
 # Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+/apps/tv/android/app/debug
+/apps/tv/android/app/profile
+/apps/tv/android/app/release
 
 # Widget Preview related
 .widget_preview/
 
 # The built web editor (tool/build_editor.sh)
-/assets/editor/*
-!/assets/editor/.gitkeep
+/apps/tv/assets/editor/*
+!/apps/tv/assets/editor/.gitkeep
 
 # The built-in packs, zipped (tool/build_packs.dart)
-/assets/packs/*
-!/assets/packs/.gitkeep
+/apps/tv/assets/packs/*
+!/apps/tv/assets/packs/.gitkeep

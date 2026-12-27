@@ -1,0 +1,29 @@
+name: openlauncher_testing
+description: What the tests of several packages share.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
+
+dependencies:
+  archive: ^4.5.1
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.4.3
+  flutter_test:
+    sdk: flutter
+  openlauncher_adapters_fake:
+    path: ../adapters/fake
+  openlauncher_capabilities:
+    path: ../capabilities
+  openlauncher_domain:
+    path: ../domain
+  openlauncher_engine:
+    path: ../engine
+  openlauncher_host:
+    path: ../host
+  openlauncher_links:
+    path: ../links
+  openlauncher_protocol:
+    path: ../protocol

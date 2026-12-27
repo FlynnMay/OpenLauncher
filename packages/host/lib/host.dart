@@ -16,6 +16,7 @@ import 'package:openlauncher_domain/sources/source.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 import 'package:openlauncher_host/auth.dart';
 import 'package:openlauncher_host/auth_store.dart';
+import 'package:openlauncher_host/client_pictures.dart';
 import 'package:openlauncher_host/clients.dart';
 import 'package:openlauncher_host/config_store.dart';
 import 'package:openlauncher_host/edit_runner.dart';
@@ -40,6 +41,7 @@ class Host {
     required SecretStore secrets,
     required HistoryStore history,
     required FileFolders files,
+    Folder? pictures,
     required this.auth,
     this.editorFiles = noBundle,
     WebFetcher? fetcher,
@@ -51,6 +53,11 @@ class Host {
       () async => (await config()).overrides,
     );
     this.files = FileStore(files, config);
+    this.pictures = ClientPictures(
+      pictures ?? () => files(FileUse.picture),
+      packs,
+      this.files,
+    );
     edits = EditRunner(this, history);
     packs.onChanged = () {
       this.packs.readAgain();
@@ -63,6 +70,7 @@ class Host {
     Bundle packs = noBundle,
     Bundle editorFiles = noBundle,
     http.Client? client,
+    Set<String> hosts = const {},
   }) => Host(
     store: FileConfigStore(folder),
     packs: PackStore(
@@ -72,7 +80,8 @@ class Host {
     secrets: FileSecretStore(folder),
     history: FileHistoryStore(folder),
     files: (use) async => _inside(await folder(), use.folder),
-    auth: Authenticator(FileAuthStore(folder)),
+    pictures: () async => _inside(await folder(), 'client-pictures'),
+    auth: Authenticator(FileAuthStore(folder), hosts: hosts),
     editorFiles: editorFiles,
     fetcher: WebFetcher(client: client),
   );
@@ -88,12 +97,8 @@ class Host {
   HostApi get api => _api ??= HostApi(this);
   final _states = StreamController<HostState>.broadcast(sync: true);
 
-  Client _client = const NoClient();
-  Client get client => _client;
-  set client(Client client) {
-    _client = client;
-    unawaited(clientChanged());
-  }
+  final clients = Clients();
+  late final ClientPictures pictures;
 
   Stream<HostState> get states => _states.stream;
 
@@ -142,7 +147,7 @@ class Host {
       for (final prefab in config.prefabs) prefab.id: prefab,
     };
     return Document(
-      layout: layoutWith(config.layout, await client.nodes(), prefabs),
+      layout: layoutWith(config.layout, await clients.nodes(), prefabs),
       settings: config.open,
       layoutIsTheUsers: config.ownLayout,
       startingLayout: await startingLayout(),
@@ -162,7 +167,7 @@ class Host {
       return request == null ? null : (id: id, source: request);
     }
     final config = await this.config();
-    final nodes = [...await client.nodes(), ...config.nodes];
+    final nodes = [...await clients.nodes(), ...config.nodes];
     return [
       nodes.byId(id)?.source?.at(id),
       for (final node in [...nodes, ...config.layout.all])
@@ -183,7 +188,7 @@ class Host {
 
   Future<Json> page() async {
     final document = await this.document();
-    final report = await client.report();
+    final report = await clients.report();
     final state = await this.state();
     return {
       ...state.toJson(layout: document.layout, fileId: FileStore.idOf),
@@ -207,7 +212,7 @@ class Host {
       packs.store.read(pack, path);
 
   Future<void> close() async {
-    _client = const NoClient();
+    clients.clear();
     _api?.close();
     edits.close();
     fetcher.close();

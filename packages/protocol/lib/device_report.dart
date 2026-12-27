@@ -44,6 +44,23 @@ class DeviceReport {
     'nowPlaying': nowPlaying,
   };
 
+  static const _upload = 'upload:';
+
+  static String upload(String name) => '$_upload$name';
+
+  static String? uploadName(String picture) =>
+      picture.startsWith(_upload) ? picture.substring(_upload.length) : null;
+
+  Set<String> get pictures => {
+    for (final node in nodes)
+      if (node.data[NodePicture.icon] case final String picture) picture,
+    ?cover,
+  };
+
+  Set<String> get uploads => {
+    for (final picture in pictures) ?uploadName(picture),
+  };
+
   String? get cover => nowPlaying?['art'] as String?;
 
   DeviceReport withPictures({

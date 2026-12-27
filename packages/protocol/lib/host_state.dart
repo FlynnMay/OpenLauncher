@@ -39,6 +39,15 @@ class HostState {
     );
   }
 
+  static const keys = [
+    'layout',
+    'ownLayout',
+    'config',
+    'packs',
+    'secrets',
+    'secretsVersion',
+  ];
+
   final LauncherConfig config;
   final List<Pack> packs;
   final Map<String, Set<String>> secrets;

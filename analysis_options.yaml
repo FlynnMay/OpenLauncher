@@ -2,9 +2,9 @@ include: package:flutter_lints/flutter.yaml
 
 analyzer:
   exclude:
-    - build/**
-    - android/**
-    - web/**
+    - '**/build/**'
+    - apps/tv/android/**
+    - apps/editor/web/**
 
 linter:
   rules:

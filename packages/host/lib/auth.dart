@@ -79,10 +79,15 @@ class PairingCode {
 }
 
 class Authenticator {
-  Authenticator(this._store, {DateTime Function()? clock})
-    : pairing = PairingCode(clock: clock);
+  Authenticator(
+    this._store, {
+    DateTime Function()? clock,
+    Set<String> hosts = const {},
+  }) : _extraHosts = hosts,
+       pairing = PairingCode(clock: clock);
 
   final AuthStore _store;
+  final Set<String> _extraHosts;
   final PairingCode pairing;
   final _random = Random.secure();
   final _revoked = StreamController<String>.broadcast();
@@ -335,7 +340,7 @@ class Authenticator {
   }
 
   Future<Set<String>> _ownHosts() async {
-    final hosts = {'localhost', '127.0.0.1', '::1'};
+    final hosts = {'localhost', '127.0.0.1', '::1', ..._extraHosts};
     try {
       for (final interface in await NetworkInterface.list()) {
         for (final address in interface.addresses) {

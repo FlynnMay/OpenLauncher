@@ -5,7 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 
 const _from = 'packs';
-const _to = 'assets/packs';
+const _to = 'apps/tv/assets/packs';
 
 void main() {
   final out = Directory(_to)..createSync(recursive: true);

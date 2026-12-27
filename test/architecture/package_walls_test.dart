@@ -1,68 +1,93 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
 const packageWalls = [
-  PackageWall(
-    'packages/domain',
-    'openlauncher_domain',
-    uses: {},
-    flutterFree: true,
-  ),
+  PackageWall('packages/domain', 'openlauncher_domain', flutterFree: true),
   PackageWall(
     'packages/protocol',
     'openlauncher_protocol',
-    uses: {'openlauncher_domain'},
+    uses: {'domain'},
     flutterFree: true,
   ),
   PackageWall(
     'packages/host',
     'openlauncher_host',
-    uses: {'openlauncher_domain', 'openlauncher_protocol'},
+    uses: {'domain', 'protocol'},
     flutterFree: true,
   ),
   PackageWall(
     'packages/capabilities',
     'openlauncher_capabilities',
-    uses: {'openlauncher_domain'},
+    flutterFree: true,
   ),
   PackageWall(
     'packages/engine',
     'openlauncher_engine',
-    uses: {
-      'openlauncher_domain',
-      'openlauncher_protocol',
-      'openlauncher_capabilities',
-    },
+    uses: {'domain', 'protocol', 'capabilities'},
   ),
   PackageWall(
     'packages/links',
     'openlauncher_links',
-    uses: {
-      'openlauncher_domain',
-      'openlauncher_protocol',
-      'openlauncher_host',
-      'openlauncher_engine',
-    },
+    uses: {'domain', 'protocol', 'capabilities', 'host', 'engine'},
   ),
   PackageWall(
     'packages/adapters/android',
     'openlauncher_adapters_android',
-    uses: {'openlauncher_domain', 'openlauncher_capabilities'},
+    uses: {'capabilities'},
   ),
   PackageWall(
     'packages/adapters/fake',
     'openlauncher_adapters_fake',
-    uses: {'openlauncher_domain', 'openlauncher_capabilities'},
+    uses: {'capabilities'},
+  ),
+  PackageWall(
+    'packages/testing',
+    'openlauncher_testing',
+    uses: {
+      'domain',
+      'protocol',
+      'capabilities',
+      'host',
+      'engine',
+      'links',
+      'adapters_fake',
+    },
+  ),
+  PackageWall(
+    'apps/tv',
+    'openlauncher_tv',
+    uses: {
+      'domain',
+      'protocol',
+      'capabilities',
+      'host',
+      'engine',
+      'links',
+      'adapters_android',
+    },
+  ),
+  PackageWall(
+    'apps/editor',
+    'openlauncher_editor',
+    uses: {'domain', 'protocol', 'capabilities', 'engine', 'links'},
+  ),
+  PackageWall(
+    'apps/host',
+    'openlauncher_host_app',
+    uses: {'domain', 'protocol', 'host'},
+    flutterFree: true,
   ),
 ];
+
+const privatePackFiles = ['pack_loader', 'pack_file', 'pack_auth'];
 
 class PackageWall {
   const PackageWall(
     this.path,
     this.name, {
-    required this.uses,
+    this.uses = const {},
     this.flutterFree = false,
   });
 
@@ -75,6 +100,11 @@ class PackageWall {
 
   Set<String> get dependencies => {
     ...?(pubspec['dependencies'] as YamlMap?)?.keys.cast<String>(),
+  };
+
+  Set<String> get allowed => {
+    name,
+    for (final one in uses) 'openlauncher_$one',
   };
 
   Set<String> get imports =>
@@ -93,6 +123,22 @@ void main() {
     expect(workspace.cast<String>().toSet(), wallPaths);
   });
 
+  test('only the domain and the host see inside a pack', () {
+    final inside = [
+      for (final wall in packageWalls)
+        if (!const {
+          'packages/domain',
+          'packages/host',
+          'packages/testing',
+        }.contains(wall.path))
+          for (final file in _dartFilesIn('${wall.path}/lib'))
+            for (final name in privatePackFiles)
+              if (file.readAsStringSync().contains('/packs/$name.dart'))
+                file.path,
+    ];
+    expect(inside, isEmpty);
+  });
+
   for (final wall in packageWalls) {
     group(wall.path, () => _checkWall(wall));
   }
@@ -109,12 +155,11 @@ void _checkWall(PackageWall wall) {
   });
 
   test('depends only on the packages below it', () {
-    expect(_ours(wall.dependencies).difference(wall.uses), isEmpty);
+    expect(_ours(wall.dependencies).difference(wall.allowed), isEmpty);
   });
 
   test('imports only itself and the packages below it', () {
-    final allowed = {...wall.uses, wall.name};
-    expect(_ours(wall.imports).difference(allowed), isEmpty);
+    expect(_ours(wall.imports).difference(wall.allowed), isEmpty);
   });
 
   if (!wall.flutterFree) return;
@@ -128,8 +173,9 @@ YamlMap _readYaml(String path) =>
     loadYaml(File(path).readAsStringSync()) as YamlMap;
 
 Set<String> _packageFolders() => {
-  for (final entry in Directory('packages').listSync(recursive: true))
-    if (_isPubspec(entry)) entry.parent.path,
+  for (final root in ['packages', 'apps'])
+    for (final entry in Directory(root).listSync(recursive: true))
+      if (_isPubspec(entry)) entry.parent.path,
 };
 
 bool _isPubspec(FileSystemEntity entry) =>

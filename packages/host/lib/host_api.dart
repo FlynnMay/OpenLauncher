@@ -5,6 +5,7 @@ import 'package:openlauncher_host/editor_files.dart';
 import 'package:openlauncher_host/file_store.dart';
 import 'package:openlauncher_host/host.dart';
 import 'package:openlauncher_host/packs/pack_store.dart';
+import 'package:openlauncher_host/routes/client_routes.dart';
 import 'package:openlauncher_host/routes/config_routes.dart';
 import 'package:openlauncher_host/routes/edit_routes.dart';
 import 'package:openlauncher_host/routes/file_routes.dart';
@@ -57,6 +58,7 @@ class HostApi {
     );
     for (final routes in <ApiRoutes>[
       StateRoutes(_host, _publisher),
+      ClientRoutes(_host, _publisher),
       ConfigRoutes(_host),
       EditRoutes(_host),
       NodeRoutes(_host),

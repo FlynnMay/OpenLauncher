@@ -4,4 +4,4 @@ cd "$(dirname "$0")/.."
 
 dart run tool/build_packs.dart
 tool/build_editor.sh release
-flutter build apk --release --target-platform android-arm,android-arm64
+cd apps/tv && flutter build apk --release --target-platform android-arm,android-arm64

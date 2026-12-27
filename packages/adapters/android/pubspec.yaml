@@ -9,3 +9,8 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  openlauncher_capabilities:
+    path: ../../capabilities
+
+dev_dependencies:
+  pigeon: ^29.0.8

@@ -4,10 +4,10 @@ cd "$(dirname "$0")/.."
 
 mode=${1:-release}
 out=build/editor
-dest=assets/editor
+dest=apps/tv/assets/editor
 
-flutter build web "--$mode" -t lib/editor/main.dart -o "$out" \
-  --base-href / --no-web-resources-cdn --no-wasm-dry-run
+(cd apps/editor && flutter build web "--$mode" -o "../../$out" \
+  --base-href / --no-web-resources-cdn --no-wasm-dry-run)
 
 find "$dest" -type f ! -name .gitkeep -delete
 

@@ -38,7 +38,7 @@ class NodeRoutes implements ApiRoutes {
 
   Future<Response> _nowPlayingCover(Request request) async {
     final id = request.url.queryParameters['id'];
-    final path = (await _host.client.report()).cover;
+    final path = (await _host.clients.report()).cover;
     return serveImmutableFile(
       request,
       path == null || p.basename(path) != id ? null : path,
@@ -93,7 +93,7 @@ class NodeRoutes implements ApiRoutes {
       );
     }
     try {
-      return jsonResponse({'message': await _host.client.run(step)});
+      return jsonResponse({'message': await _host.clients.run(step)});
     } on ImproperStep {
       rethrow;
     } on Exception catch (error) {
@@ -102,5 +102,5 @@ class NodeRoutes implements ApiRoutes {
   }
 
   Future<Node?> _existingNode(Request request) async =>
-      (await _host.client.nodes()).byId(request.url.queryParameters['id']);
+      (await _host.clients.nodes()).byId(request.url.queryParameters['id']);
 }

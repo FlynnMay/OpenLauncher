@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:openlauncher_domain/actions/step.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:shelf/shelf.dart';
 
@@ -10,6 +11,7 @@ class StatePublisher {
   final int Function() _currentRevision;
 
   final _events = StreamController<String>.broadcast();
+  final _steps = StreamController<({String session, String event})>.broadcast();
   String? _latestStateEvent;
   String? _latestEncodedState;
 
@@ -24,11 +26,21 @@ class StatePublisher {
   void publishEdit(EditLogEntry entry) =>
       _events.add('event: edit\ndata: ${jsonEncode(entry.toJson())}\n\n');
 
-  void close() => _events.close();
+  void publishStep(String session, int id, Step step) => _steps.add((
+    session: session,
+    event:
+        'event: step\ndata: ${jsonEncode({'id': id, 'step': step.toJson()})}\n\n',
+  ));
 
-  Response serverSentEventsResponse() {
+  void close() {
+    _events.close();
+    _steps.close();
+  }
+
+  Response serverSentEventsResponse(String session) {
     late final StreamController<List<int>> out;
     StreamSubscription<String>? events;
+    StreamSubscription<void>? steps;
     Timer? keepAlive;
     void send(String text) => out.add(utf8.encode(text));
     out = StreamController(
@@ -38,6 +50,9 @@ class StatePublisher {
         );
         if (_latestStateEvent case final state?) send(state);
         events = _events.stream.listen(send);
+        steps = _steps.stream
+            .where((step) => step.session == session)
+            .listen((step) => send(step.event));
         keepAlive = Timer.periodic(
           const Duration(seconds: 20),
           (_) => send(': keep-alive\n\n'),
@@ -45,6 +60,7 @@ class StatePublisher {
       },
       onCancel: () {
         keepAlive?.cancel();
+        steps?.cancel();
         return events?.cancel();
       },
     );

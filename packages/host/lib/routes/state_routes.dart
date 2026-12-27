@@ -16,7 +16,8 @@ class StateRoutes implements ApiRoutes {
       ..get('/api/state', _readPage)
       ..get(
         '/api/events',
-        (Request _) => _publisher.serverSentEventsResponse(),
+        (Request request) =>
+            _publisher.serverSentEventsResponse(editingSessionOf(request)),
       );
   }
 

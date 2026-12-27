@@ -26,6 +26,14 @@ jobs:
 
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
       - run: dart test
         working-directory: packages/domain
+      - run: dart test test
+      - run: flutter test
+        working-directory: packages/engine
+      - run: flutter test
+        working-directory: packages/links
+      - run: flutter test
+        working-directory: apps/editor
+      - run: flutter test
+        working-directory: apps/tv
