@@ -75,7 +75,7 @@ class LauncherConfig {
   LauncherConfig({
     Layout? layout,
     bool? ownLayout,
-    this.overrides = const {},
+    this.overrides = const Overrides(),
     this.wallpapers = const [],
     this.wallpaperEvery = 0,
     this.toasts = const ToastOptions(),
@@ -131,7 +131,7 @@ class LauncherConfig {
   static String? settingsValidationError(Map<String, Object?> settings) {
     final unknown = settings.keys.where((key) => !openKeys.contains(key));
     if (unknown.isNotEmpty) return 'Not a setting: ${unknown.join(', ')}';
-    if (overridesFromJson(settings['overrides']).values.any(
+    if (Overrides.fromJson(settings['overrides']).values.any(
       (set) => switch (set['name']) {
         final String name => name.trim().length > maxNameLength,
         _ => false,
@@ -212,7 +212,7 @@ class LauncherConfig {
     final client = jsonObject(jsonObject(json['clients'])[tvClient]);
     return LauncherConfig(
       layout: _savedLayout(client),
-      overrides: overridesFromJson(library['overrides']),
+      overrides: Overrides.fromJson(library['overrides']),
       wallpapers: switch (json['wallpapers']) {
         final List<Object?> paths =>
           paths.whereType<String>().take(maxWallpapers).toList(),

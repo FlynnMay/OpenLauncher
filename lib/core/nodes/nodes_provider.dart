@@ -3,7 +3,6 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/nodes/node_generators.dart';
 import 'package:openlauncher/core/packs/packs.dart';
-import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/nodes/node_values.dart';
@@ -63,17 +62,16 @@ List<Node> arrangeNodes(
 
 Map<String, Object?>? _withSafePicture(String id, Overrides overrides) {
   final set = overrides[id];
-  final variables = jsonObject(jsonObject(set?['modules'])['variables']);
-  final picture = jsonObject(variables[NodePicture.icon])['value'];
+  final picture = overrides.variableValues(id)[NodePicture.icon];
   final safe =
       picture == null ||
       NodePicture.fileId(picture) != null ||
       NodePicture.borrowedFrom(picture, NodePicture.icon) != null;
   return safe
       ? set
-      : withOverride(overrides, id, {
+      : overrides.withValues(id, {
           NodePicture.icon: null,
-        }, variablesModule.name)[id];
+        }, module: variablesModule.name)[id];
 }
 
 Node _withBorrowedPicture(Node node, Node own, Map<String, Node> overridden) {

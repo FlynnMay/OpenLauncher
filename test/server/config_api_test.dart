@@ -161,11 +161,9 @@ void main() {
     return jsonDecode(await response.readAsString());
   }
 
-  Future<Map<String, Object?>> valuesOf(String pack) async => const Node(id: '')
-      .overridden(
-        overridesFromJson((await state())['config']['overrides'])[pack],
-      )
-      .variableValues;
+  Future<Map<String, Object?>> valuesOf(String pack) async =>
+      Overrides.fromJson((await state())['config']['overrides'])
+          .variableValues(pack);
 
   Future<String> upload(Object bytes, {String use = 'picture'}) async {
     final response = await call('POST', '/api/media?as=$use', body: bytes);

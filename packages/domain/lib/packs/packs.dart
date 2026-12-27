@@ -1,7 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
-import 'package:openlauncher_domain/modules/logic/variables_module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/packs/pack.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
@@ -50,10 +49,13 @@ class Packs {
         '${pack.id}:$key': value,
   };
 
-  void checkOverrides(Overrides overrides, {Overrides saved = const {}}) {
+  void checkOverrides(
+    Overrides overrides, {
+    Overrides saved = const Overrides(),
+  }) {
     for (final id in overrides.keys.where(Pack.validId)) {
-      final before = _valuesIn(saved[id]);
-      final changed = _valuesIn(overrides[id])
+      final before = saved.variableValues(id);
+      final changed = overrides.variableValues(id)
         ..removeWhere(
           (key, value) =>
               before.containsKey(key) && jsonEquals(before[key], value),
@@ -66,9 +68,6 @@ class Packs {
       }
     }
   }
-
-  static Map<String, Object?> _valuesIn(Map<String, Object?>? override) =>
-      const Node(id: '').overridden(override).variableValues;
 
   static Future<Pack> _read(
     Pack pack,

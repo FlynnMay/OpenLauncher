@@ -28,17 +28,20 @@ Prefab cardPrefab() => Prefab(
     ],
   ),
   variants: const {
-    'row': PrefabVariant('Row', {
-      'name': {
-        'modules': {
-          'text': {'size': 14},
+    'row': PrefabVariant(
+      'Row',
+      Overrides({
+        'name': {
+          'modules': {
+            'text': {'size': 14},
+          },
         },
-      },
-    }),
+      }),
+    ),
   },
 );
 
-Node card(String id, [Overrides overrides = const {}]) => Node.of(
+Node card(String id, [Overrides overrides = const Overrides()]) => Node.of(
   'app:$id',
   id: id,
   prefab: 'card',
@@ -58,13 +61,16 @@ Document document() {
             id: 'main',
             children: [
               card('a'),
-              card('b', {
-                'image': {
-                  'modules': {
-                    'picture': {'fit': 'contain'},
+              card(
+                'b',
+                Overrides({
+                  'image': {
+                    'modules': {
+                      'picture': {'fit': 'contain'},
+                    },
                   },
-                },
-              }),
+                }),
+              ),
               Node.layout(id: 'shelf', children: [card('c')]),
             ],
           ),

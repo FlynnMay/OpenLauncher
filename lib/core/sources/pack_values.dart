@@ -11,11 +11,11 @@ final packValuesProvider =
       final saved = ref.watch(
         configProvider.select(
           (config) => jsonEncode(
-            _overridesOf(packs, config.value?.overrides ?? const {}),
+            config.value?.overrides.of(packs.map((pack) => pack.id)),
           ),
         ),
       );
-      final overrides = overridesFromJson(jsonDecode(saved));
+      final overrides = Overrides.fromJson(jsonDecode(saved));
       return {
         for (final pack in packs) pack.id: pack.valuesWith(overrides[pack.id]),
       };
@@ -27,7 +27,3 @@ Future<Map<String, Object?>> valuesOfPack(Ref ref, String? packId) async {
   await ref.read(packsProvider.future);
   return ref.read(packValuesProvider)[packId] ?? const {};
 }
-
-Overrides _overridesOf(List<Pack> packs, Overrides overrides) => {
-  for (final pack in packs) pack.id: ?overrides[pack.id],
-};

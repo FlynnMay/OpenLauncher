@@ -107,7 +107,8 @@ class SelectedProperties extends ConsumerWidget {
             onOverride: (part, module, values) => editNodes(context, ref, [
               '${single.id}/$part',
             ], (child) => values.forEach(child.module(module).set)),
-            onResetOverrides: () => each((node) => node.setOverrides(const {})),
+            onResetOverrides: () =>
+                each((node) => node.setOverrides(const Overrides())),
             onOpen: () => openPrefab(ref, single.prefab!, from: single),
             onUnpack: () => each((node) => node.unpack()),
           ),

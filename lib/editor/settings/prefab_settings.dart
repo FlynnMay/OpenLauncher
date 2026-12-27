@@ -57,7 +57,7 @@ class InstanceSettings extends StatelessWidget {
     };
     final base = {
       for (final part in resolved(
-        item.copyWith(overrides: const {}),
+        item.copyWith(overrides: const Overrides()),
         prefabs,
       ).all.skip(1))
         if (part.id.startsWith(own)) part.id.substring(own.length): part,

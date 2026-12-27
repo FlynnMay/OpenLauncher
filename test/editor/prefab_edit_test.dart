@@ -104,7 +104,7 @@ void main() {
         final as = prefab.rootAs(variant);
         final between = overridesBetween(prefab.root, as)!;
         expect(
-          jsonEncode(withOverrides(prefab.root, between).toJson()),
+          jsonEncode(between.appliedTo(prefab.root).toJson()),
           jsonEncode(as.toJson()),
           reason: '${prefab.id} $variant',
         );
@@ -134,7 +134,7 @@ void main() {
               Node(
                 id: 'a',
                 prefab: cardPrefabId,
-                overrides: {
+                overrides: Overrides({
                   'name': {
                     'modules': {
                       'visibility': {'visible': false},
@@ -145,18 +145,18 @@ void main() {
                       'picture': {'pad': 2},
                     },
                   },
-                },
+                }),
               ),
               Node(
                 id: 'b',
                 prefab: folderPrefabId,
-                overrides: {
+                overrides: Overrides({
                   'name': {
                     'modules': {
                       'visibility': {'visible': false},
                     },
                   },
-                },
+                }),
               ),
             ],
           ),
@@ -169,7 +169,7 @@ void main() {
     expect(main.children.first.overrides.keys, ['title', 'picture']);
     expect(main.children.last.overrides.keys, ['name']);
     expect(
-      overridesFromJson(main.prefabRules[cardPrefabId]!['overrides']).keys,
+      Overrides.fromJson(main.prefabRules[cardPrefabId]!['overrides']).keys,
       ['title'],
     );
     expect(main.prefabRules[cardPrefabId]!['variant'], 'row');
@@ -215,13 +215,16 @@ void main() {
       name: 'Tile',
       variants: const {
         'plain': PrefabVariant('Plain'),
-        'loud': PrefabVariant('Loud', {
-          'label': {
-            'modules': {
-              'style': {'fontSize': 30},
+        'loud': PrefabVariant(
+          'Loud',
+          Overrides({
+            'label': {
+              'modules': {
+                'style': {'fontSize': 30},
+              },
             },
-          },
-        }),
+          }),
+        ),
       },
       root: Node.layout(
         id: 'root',
@@ -263,13 +266,13 @@ void main() {
                 modules: {
                   'variables': {'tint': '#00ff00ff'},
                 },
-                overrides: {
+                overrides: Overrides({
                   'label': {
                     'modules': {
                       'text': {'text': 'Mine'},
                     },
                   },
-                },
+                }),
               ),
               drawn('a-label', textModule.name),
             ],

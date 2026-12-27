@@ -4,85 +4,14 @@ import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/layout/layout_mode.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
+import 'package:openlauncher_domain/nodes/overrides.dart';
 import 'package:openlauncher_domain/nodes/transform.dart';
 import 'package:openlauncher_domain/style/style.dart';
 import 'package:openlauncher_domain/tree/tree_ids.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
+export 'package:openlauncher_domain/nodes/overrides.dart';
 export 'package:openlauncher_domain/nodes/transform.dart';
-
-typedef Overrides = Map<String, Map<String, Object?>>;
-
-Overrides overridesFromJson(Object? json) => {
-  if (json case final Map<Object?, Object?> all)
-    for (final MapEntry(:key, :value) in all.entries)
-      if (key is String && value is Map<Object?, Object?>) key: value.cast(),
-};
-
-Overrides withOverride(
-  Overrides overrides,
-  String id,
-  Map<String, Object?> values, [
-  String? module,
-]) {
-  final was = overrides[id] ?? const <String, Object?>{};
-  final Map<String, Object?> next;
-  if (module == null) {
-    next = {...was, ...values}..removeWhere((_, value) => value == null);
-  } else {
-    final modules = jsonObject(was['modules']);
-    final set = {...jsonObject(modules[module]), ...values}
-      ..removeWhere((_, value) => value == null);
-    next = {
-      ...was,
-      'modules': {
-        for (final MapEntry(:key, :value) in modules.entries)
-          if (key != module) key: value,
-        if (set.isNotEmpty) module: set,
-      },
-    };
-  }
-  next.removeWhere((_, value) => value is Map && value.isEmpty);
-  return {
-    for (final MapEntry(:key, :value) in overrides.entries)
-      if (key != id) key: value,
-    if (next.isNotEmpty) id: next,
-  };
-}
-
-Overrides overridesOver(Overrides under, Overrides over) {
-  var result = under;
-  for (final MapEntry(key: id, value: set) in over.entries) {
-    result = _withSetOver(result, id, set);
-  }
-  return result;
-}
-
-Overrides _withSetOver(
-  Overrides overrides,
-  String id,
-  Map<String, Object?> set,
-) {
-  var result = overrides;
-  for (final MapEntry(:key, :value) in set.entries) {
-    result = key == 'modules'
-        ? _withModulesOver(result, id, jsonObject(value))
-        : withOverride(result, id, {key: value});
-  }
-  return result;
-}
-
-Overrides _withModulesOver(
-  Overrides overrides,
-  String id,
-  Map<String, Object?> modules,
-) {
-  var result = overrides;
-  for (final MapEntry(key: module, :value) in modules.entries) {
-    result = withOverride(result, id, jsonObject(value), module);
-  }
-  return result;
-}
 
 final _bare = Expando<ModuleValues>();
 
@@ -104,7 +33,7 @@ class Node {
     this.transform = NodeTransform.fill,
     this.modules = const {},
     this.children = const [],
-    this.overrides = const {},
+    this.overrides = const Overrides(),
     this.access = NodeAccess.protected,
     this.moduleAccess = const {},
     this.category = '',
@@ -160,7 +89,7 @@ class Node {
     double? x,
     double? y,
     String? variant,
-    Overrides overrides = const {},
+    Overrides overrides = const Overrides(),
     Style style = const {},
     Triggers on = const {},
   }) => Node(
@@ -366,7 +295,7 @@ class Node {
       transform: NodeTransform.fromJson(json['transform']),
       modules: _withoutHeldVariables(modules, holders),
       children: [...jsonList(json, 'children', Node.fromJson), ...holders],
-      overrides: overridesFromJson(json['overrides']),
+      overrides: Overrides.fromJson(json['overrides']),
       access: NodeAccess.named(json['access'], NodeAccess.protected),
       moduleAccess: _moduleAccessFromJson(json['moduleAccess']),
       category: jsonOptional<String>(json, 'category') ?? '',

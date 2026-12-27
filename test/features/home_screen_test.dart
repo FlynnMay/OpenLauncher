@@ -295,13 +295,13 @@ void main() {
                         w: 2,
                         x: 2,
                         y: 1,
-                        overrides: const {
+                        overrides: const Overrides({
                           'date': {
                             'modules': {
                               'visibility': {'visible': false},
                             },
                           },
-                        },
+                        }),
                       ),
                     ],
                   ),
@@ -413,13 +413,13 @@ void main() {
                     cardOf(
                       'system:app/pkg.a',
                       id: 'a',
-                      overrides: const {
+                      overrides: const Overrides({
                         'name': {
                           'modules': {
                             'visibility': {'visible': false},
                           },
                         },
-                      },
+                      }),
                     ),
                   ],
                 ),

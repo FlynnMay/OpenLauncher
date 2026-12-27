@@ -779,9 +779,9 @@ void main() {
     test('survives a JSON round trip', () {
       final config = LauncherConfig(
         layout: homeLayout(['system:app/a']).without({'system:app/b'}),
-        overrides: {
+        overrides: Overrides({
           'system:app/a': {'name': 'A1'},
-        },
+        }),
         wallpapers: ['/w.mp4', '/x.png'],
         wallpaperEvery: 30,
         toasts: const ToastOptions(

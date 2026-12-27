@@ -202,12 +202,10 @@ abstract class _OverrideTarget extends _Target {
   };
 
   List<SliceEdit> _set(String module, String field, Object? value) {
-    final was =
-        (jsonObject(overrides[key]?['modules'])[module]
-            as Map<Object?, Object?>?)?[field];
+    final was = overrides.module(key, module)[field];
     final given = base.modules[module]?[field];
     final kept = value == null || jsonEquals(value, given) ? null : value;
-    setOverrides(withOverride(overrides, key, {field: kept}, module));
+    setOverrides(overrides.withValues(key, {field: kept}, module: module));
     return [
       SliceEdit(address, [SetField(module, field, was)]),
     ];

@@ -119,13 +119,8 @@ Overrides? overridesBetween(Node base, Node edited) {
     return true;
   }
 
-  return walk(base, edited, root: true) ? result : null;
+  return walk(base, edited, root: true) ? Overrides(result) : null;
 }
-
-Overrides _rekeyed(Overrides overrides, Map<String, String?> ids) => {
-  for (final MapEntry(:key, :value) in overrides.entries)
-    if (!ids.containsKey(key)) key: value else ?ids[key]: value,
-};
 
 ({Layout layout, List<Prefab> prefabs}) withPartIds(
   Layout layout,
@@ -136,11 +131,11 @@ Overrides _rekeyed(Overrides overrides, Map<String, String?> ids) => {
   Node fix(Node component) {
     var fixed = component;
     if (component.prefab == prefabId && component.overrides.isNotEmpty) {
-      fixed = fixed.copyWith(overrides: _rekeyed(component.overrides, ids));
+      fixed = fixed.copyWith(overrides: component.overrides.renamed(ids));
     }
     final rule = component.prefabRules[prefabId];
     if (rule?['overrides'] != null) {
-      final overrides = _rekeyed(overridesFromJson(rule!['overrides']), ids);
+      final overrides = Overrides.fromJson(rule!['overrides']).renamed(ids);
       fixed = fixed.withPrefabRules({
         ...component.prefabRules,
         prefabId: {...rule}
@@ -163,7 +158,7 @@ Overrides _rekeyed(Overrides overrides, Map<String, String?> ids) => {
                   for (final MapEntry(:key, :value) in prefab.variants.entries)
                     key: PrefabVariant(
                       value.label,
-                      _rekeyed(value.overrides, ids),
+                      value.overrides.renamed(ids),
                     ),
                 },
         ),

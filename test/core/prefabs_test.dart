@@ -99,12 +99,9 @@ void main() {
     final item = plain
         .withVariant('row')
         .copyWith(
-          overrides: withOverride(
-            withOverride(const {}, 'name', {'fontSize': 20}, 'style'),
-            'picture',
-            {'visible': false},
-            'visibility',
-          ),
+          overrides: const Overrides()
+              .withValues('name', {'fontSize': 20}, module: 'style')
+              .withValues('picture', {'visible': false}, module: 'visibility'),
         )
         .triggered({Trigger.hold: const []});
     final drawn = resolved(item, prefabs);
@@ -141,9 +138,9 @@ void main() {
     expect(part(plain, 'name', changed).style['fontSize'], 30);
 
     final back = item.copyWith(
-      overrides: withOverride(item.overrides, 'name', {
+      overrides: item.overrides.withValues('name', {
         'fontSize': null,
-      }, 'style'),
+      }, module: 'style'),
     );
     expect(part(back, 'name', changed).style['fontSize'], 30);
     expect(back.overrides.keys, ['picture']);
@@ -153,14 +150,14 @@ void main() {
     final item = plain
         .withVariant('row')
         .copyWith(
-          overrides: const {
+          overrides: const Overrides({
             'name': {
               'modules': {
                 'style': {'fontSize': 20},
                 'visibility': {'visible': false},
               },
             },
-          },
+          }),
         );
     final ruled = item.underRule(const {
       'variant': 'stacked',
@@ -203,13 +200,13 @@ void main() {
       root: const Node(
         id: 'root',
         prefab: cardPrefabId,
-        overrides: {
+        overrides: Overrides({
           'name': {
             'modules': {
               'style': {'fontSize': 40},
             },
           },
-        },
+        }),
       ),
     );
     final loud = cardOf('system:app/a', id: 'l', prefab: 'loud-card');

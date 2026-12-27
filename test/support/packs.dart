@@ -102,7 +102,7 @@ Node cardOf(
   double? x,
   double? y,
   String? variant,
-  Overrides overrides = const {},
+  Overrides overrides = const Overrides(),
   Style style = const {},
   Triggers on = const {},
 }) => Node.of(
@@ -168,12 +168,12 @@ Node section(
   List<Node> children = const [],
 }) => holding(systemPrefab(sectionId).blank(id), children).copyWith(
   name: name,
-  overrides: {
+  overrides: Overrides({
     if (layout.isNotEmpty)
       'content': {
         'modules': {'layout': layout},
       },
-  },
+  }),
 );
 
 Node sidebarOf(String id, String edge, {List<Node> children = const []}) =>

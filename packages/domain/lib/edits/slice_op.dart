@@ -36,7 +36,7 @@ sealed class SliceOp {
       },
     ),
     SetVariant.name => SetVariant(jsonOptional<String>(json, 'variant')),
-    SetOverrides.name => SetOverrides(overridesFromJson(json['overrides'])),
+    SetOverrides.name => SetOverrides(Overrides.fromJson(json['overrides'])),
     SetName.name => SetName(jsonOptional<String>(json, 'value') ?? ''),
     SetTransform.name => SetTransform(
       NodeTransform.fromJson(jsonObject(json['transform'])),

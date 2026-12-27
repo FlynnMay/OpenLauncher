@@ -20,7 +20,7 @@ Node thing({
     .withSource(fetch)
     .withActions(actions);
 
-Overrides packOverrides(Map<String, Map<String, Object?>> values) => {
+Overrides packOverrides(Map<String, Map<String, Object?>> values) => Overrides({
   for (final MapEntry(key: pack, value: given) in values.entries)
     pack: {
       'modules': {
@@ -30,4 +30,4 @@ Overrides packOverrides(Map<String, Map<String, Object?>> values) => {
         },
       },
     },
-};
+});

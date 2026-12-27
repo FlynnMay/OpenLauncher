@@ -135,11 +135,9 @@ class PrefabRulesSettings extends ConsumerWidget {
         ChoiceBox<String>(
           value: shared(
             containers.map(
-              (container) => switch (modulesFromJson(
-                overridesFromJson(
-                  container.prefabRules[prefab.id]?['overrides'],
-                )[part.id]?['modules'],
-              )[visibilityModule.name]?['visible']) {
+              (container) => switch (Overrides.fromJson(
+                container.prefabRules[prefab.id]?['overrides'],
+              ).module(part.id, visibilityModule.name)['visible']) {
                 false => 'hidden',
                 true => 'shown',
                 _ => _each,
@@ -152,18 +150,16 @@ class PrefabRulesSettings extends ConsumerWidget {
             'hidden': 'Hidden',
           },
           onChanged: (shown) => onChanged((container) {
-            final overrides = withOverride(
-              overridesFromJson(container.prefabRules[prefab.id]?['overrides']),
-              part.id,
-              {
-                'visible': switch (shown) {
-                  'shown' => true,
-                  'hidden' => false,
-                  _ => null,
-                },
-              },
-              visibilityModule.name,
-            );
+            final overrides =
+                Overrides.fromJson(
+                  container.prefabRules[prefab.id]?['overrides'],
+                ).withValues(part.id, {
+                  'visible': switch (shown) {
+                    'shown' => true,
+                    'hidden' => false,
+                    _ => null,
+                  },
+                }, module: visibilityModule.name);
             return _ruled(
               container,
               prefab.id,

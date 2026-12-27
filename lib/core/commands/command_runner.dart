@@ -117,8 +117,8 @@ class CommandRunner implements Commands {
     }
     if (changed.containsKey(Document.overridesKey)) {
       (await _ref.read(packsProvider.future)).checkOverrides(
-        overridesFromJson(changed[Document.overridesKey]),
-        saved: overridesFromJson(before.settings[Document.overridesKey]),
+        Overrides.fromJson(changed[Document.overridesKey]),
+        saved: Overrides.fromJson(before.settings[Document.overridesKey]),
       );
     }
     final controller = _ref.read(configProvider.notifier);

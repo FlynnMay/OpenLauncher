@@ -5,7 +5,7 @@ const prefabRulesModule = ModuleType('prefabRules', 'Prefab rules');
 
 extension NodePrefabRules on Node {
   Map<String, Map<String, Object?>> get prefabRules =>
-      overridesFromJson(values(prefabRulesModule.name));
+      Overrides.fromJson(values(prefabRulesModule.name));
 
   Node withPrefabRules(Map<String, Map<String, Object?>> rules) =>
       withModule(prefabRulesModule.name, rules.isEmpty ? null : rules);
@@ -17,9 +17,6 @@ extension NodePrefabRules on Node {
             final String variant => variant,
             _ => variant,
           },
-          overrides: overridesOver(
-            overrides,
-            overridesFromJson(rule['overrides']),
-          ),
+          overrides: Overrides.fromJson(rule['overrides']).over(overrides),
         );
 }

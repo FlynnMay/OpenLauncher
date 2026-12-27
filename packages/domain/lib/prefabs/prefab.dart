@@ -7,7 +7,7 @@ import 'package:openlauncher_domain/variables/variable.dart';
 
 @immutable
 class PrefabVariant {
-  const PrefabVariant(this.label, [this.overrides = const {}]);
+  const PrefabVariant(this.label, [this.overrides = const Overrides()]);
 
   final String label;
   final Overrides overrides;
@@ -16,7 +16,7 @@ class PrefabVariant {
     final Map<Object?, Object?> json => PrefabVariant(switch (json['label']) {
       final String label => label,
       _ => '',
-    }, overridesFromJson(json['overrides'])),
+    }, Overrides.fromJson(json['overrides'])),
     _ => null,
   };
 
@@ -102,10 +102,9 @@ class Prefab {
         name == defaultVariant && variants[name]!.overrides.isEmpty;
   }
 
-  Node rootAs(String? variant) => withOverrides(
-    root,
-    variants[variantNamed(variant)]?.overrides ?? const {},
-  );
+  Node rootAs(String? variant) =>
+      (variants[variantNamed(variant)]?.overrides ?? const Overrides())
+          .appliedTo(root);
 
   String? variantOf(Node instance) => variants.containsKey(instance.variant)
       ? instance.variant
@@ -191,17 +190,6 @@ class Prefab {
   };
 }
 
-Node withOverrides(Node root, Overrides overrides) => overrides.isEmpty
-    ? root
-    : root
-          .overridden(overrides[root.id])
-          .copyWith(
-            children: [
-              for (final child in root.children)
-                withOverrides(child, overrides),
-            ],
-          );
-
 Node resolved(Node instance, Map<String, Prefab> prefabs, [int depth = 0]) {
   if (!instance.isInstance) return instance;
   final prefab = prefabs[instance.prefab];
@@ -216,9 +204,8 @@ Node resolved(Node instance, Map<String, Prefab> prefabs, [int depth = 0]) {
       modules: {for (final name in owned) name: ?instance.modules[name]},
     );
   }
-  final set = overridesOver(
-    prefab.variants[prefab.variantOf(instance)]?.overrides ?? const {},
-    instance.overrides,
+  final set = instance.overrides.over(
+    prefab.variants[prefab.variantOf(instance)]?.overrides ?? const Overrides(),
   );
   final slots = {
     for (final holder in instance.children)

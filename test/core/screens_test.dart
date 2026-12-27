@@ -146,9 +146,9 @@ void main() {
           root: const Node(id: 'bar'),
         ),
       ],
-      overrides: {
+      overrides: Overrides({
         'system:app/a': {'name': 'Films'},
-      },
+      }),
     );
 
     test('laid out as a pack: each screen, node and prefab has a file, listed '

@@ -70,7 +70,9 @@ void main() {
       final nodes = arrangeNodes(
         [_node('Plex', icon: '/auto.png')],
         LauncherConfig(
-          overrides: {'system:app/Plex': _pictured('host://files/c.png')},
+          overrides: Overrides({
+            'system:app/Plex': _pictured('host://files/c.png'),
+          }),
         ),
         fileAt: (id) => '/files/$id',
       );
@@ -87,12 +89,12 @@ void main() {
           _node('Lost', icon: '/lost.png'),
         ],
         LauncherConfig(
-          overrides: {
+          overrides: Overrides({
             'system:app/Plex': _pictured('host://files/c.png'),
             'system:app/Shim': _borrowing('system:app/Plex'),
             'system:app/Loop': _borrowing('system:app/Shim'),
             'system:app/Lost': _borrowing('system:app/Gone'),
-          },
+          }),
         ),
         fileAt: (id) => '/files/$id',
       );
@@ -109,9 +111,9 @@ void main() {
       final nodes = arrangeNodes(
         [_node('Plex'), _node('alpha')],
         LauncherConfig(
-          overrides: {
+          overrides: Overrides({
             'system:app/alpha': {'name': 'Zebra'},
-          },
+          }),
         ),
       );
       expect(nodes.map((c) => c.name), ['Plex', 'Zebra']);

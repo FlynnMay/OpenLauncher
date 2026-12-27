@@ -74,8 +74,8 @@ class Document {
       _atDocument(SetEntry(key, entry, value));
 
   void override(String id, Map<String, Object?> values, [String? module]) {
-    final all = overridesFromJson(_settings[overridesKey]);
-    setEntry(overridesKey, id, withOverride(all, id, values, module)[id]);
+    final all = Overrides.fromJson(_settings[overridesKey]);
+    setEntry(overridesKey, id, all.withValues(id, values, module: module)[id]);
   }
 
   static const overridesKey = 'overrides';

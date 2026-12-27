@@ -474,14 +474,17 @@ void main() {
         ),
         variants: {
           'down': const PrefabVariant('Down'),
-          'shelf': const PrefabVariant('Shelf', {
-            'root': {
-              'modules': {
-                'overlay': {'dock': 'bottom'},
-                'layout': {'columns': 9},
+          'shelf': const PrefabVariant(
+            'Shelf',
+            Overrides({
+              'root': {
+                'modules': {
+                  'overlay': {'dock': 'bottom'},
+                  'layout': {'columns': 9},
+                },
               },
-            },
-          }),
+            }),
+          ),
         },
       );
       expect(variantFor(drawer, 'right'), 'down');

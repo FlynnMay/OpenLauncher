@@ -339,7 +339,7 @@ Future<void> makeDefaultVariant(
           if (other != key)
             other: PrefabVariant(
               variant.label,
-              overridesBetween(root, prefab.rootAs(other)) ?? const {},
+              overridesBetween(root, prefab.rootAs(other)) ?? const Overrides(),
             ),
       },
     ),
@@ -381,8 +381,10 @@ Future<void> revertOverride(
         name!: PrefabVariant(
           variant.label,
           key == null
-              ? ({...variant.overrides}..remove(part))
-              : withOverride(variant.overrides, part, {key: null}, section),
+              ? variant.overrides.renamed({part: null})
+              : variant.overrides.withValues(part, {
+                  key: null,
+                }, module: section),
         ),
       },
     ),
