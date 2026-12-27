@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/field.schema.json",
   "extends": "choice",
   "label": "Location",
-  "help": "Empty uses the location in the System pack settings.",
+  "help": "Where the weather is for. A card left empty uses the System pack's.",
   "from": {
     "url": "https://geocoding-api.open-meteo.com/v1/search?name={{query}}&count=6&format=json",
     "rows": "results",

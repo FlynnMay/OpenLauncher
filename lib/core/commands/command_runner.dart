@@ -9,6 +9,7 @@ import 'package:openlauncher/core/commands/document_provider.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
 
 /// Runs edits on the document this app holds, one at a time.
 class CommandRunner implements Commands {
@@ -124,11 +125,11 @@ class CommandRunner implements Commands {
     if (LauncherConfig.settingsValidationError(changed) case final reason?) {
       throw EditRefused(reason);
     }
-    if (changed.containsKey('packSettings')) {
-      checkPackSettings(
+    if (changed.containsKey(Document.overridesKey)) {
+      checkPackOverrides(
         await _ref.read(packsProvider.future),
-        changed['packSettings'],
-        saved: before.settings['packSettings'],
+        overridesFromJson(changed[Document.overridesKey]),
+        saved: overridesFromJson(before.settings[Document.overridesKey]),
       );
     }
     final controller = _ref.read(configProvider.notifier);

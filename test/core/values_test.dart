@@ -448,7 +448,7 @@ void main() {
       );
       c = container(
         LauncherConfig(
-          packSettings: {
+          overrides: packOverrides({
             'system': {
               'location': {
                 'name': 'Perth',
@@ -457,7 +457,7 @@ void main() {
               },
               'unit': 'fahrenheit',
             },
-          },
+          }),
         ),
       );
       expect(
@@ -482,7 +482,7 @@ void main() {
     test('a card asks the weather for a location of its own', () async {
       final c = container(
         LauncherConfig(
-          packSettings: {
+          overrides: packOverrides({
             'system': {
               'location': {
                 'name': 'Perth',
@@ -490,7 +490,7 @@ void main() {
                 'longitude': 115.86,
               },
             },
-          },
+          }),
         ),
       );
       Future<Object?> askedWith(Map<String, Object?> args) async {
@@ -523,7 +523,7 @@ void main() {
     test('a card gives its entity the arguments its variables hold', () async {
       final c = container(
         LauncherConfig(
-          packSettings: {
+          overrides: packOverrides({
             'system': {
               'location': {
                 'name': 'Perth',
@@ -531,7 +531,7 @@ void main() {
                 'longitude': 115.86,
               },
             },
-          },
+          }),
         ),
       );
       final broome = {'name': 'Broome', 'latitude': -17.96, 'longitude': 122.2};
@@ -584,7 +584,7 @@ void main() {
       () async {
         final c = container(
           LauncherConfig(
-            packSettings: {
+            overrides: packOverrides({
               'system': {
                 'location': {
                   'name': 'Perth',
@@ -592,14 +592,14 @@ void main() {
                   'longitude': 115.86,
                 },
               },
-            },
+            }),
           ),
         );
         final held = c.listen(nodesProvider, (_, _) {});
         addTearDown(held.close);
         expect(await reads(c, '{{system:weather.location}}'), 'Perth');
         await c.read(configProvider.notifier).patch({
-          'packSettings': {'system': <String, Object?>{}},
+          'overrides': packOverrides({'system': <String, Object?>{}}),
         });
         final nodes = await c
             .read(nodesProvider.future)
@@ -612,9 +612,9 @@ void main() {
       final perth = {'name': 'Perth', 'latitude': -31.95, 'longitude': 115.86};
       final c = container(
         LauncherConfig(
-          packSettings: {
+          overrides: packOverrides({
             'system': {'location': perth},
-          },
+          }),
         ),
       );
       Future<void> ask(Map<String, Object?> args) async {
@@ -658,7 +658,7 @@ void main() {
       addTearDown(card.close);
       await c.read(nodesProvider.future);
       await c.read(configProvider.notifier).patch({
-        'packSettings': {
+        'overrides': packOverrides({
           'system': {
             'location': {
               'name': 'Perth',
@@ -666,7 +666,7 @@ void main() {
               'longitude': 115.86,
             },
           },
-        },
+        }),
       });
       final nodes = await c
           .read(nodesProvider.future)

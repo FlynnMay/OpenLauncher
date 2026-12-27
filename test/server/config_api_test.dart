@@ -19,9 +19,11 @@ import 'package:openlauncher/server/auth_store.dart';
 import 'package:openlauncher/server/config_api.dart';
 import 'package:openlauncher/server/config_server.dart';
 import 'package:openlauncher/server/media_store.dart';
+import 'package:openlauncher_domain/packs/pack_node.dart';
 import 'package:shelf/shelf.dart';
 
 import '../support/packs.dart';
+import '../support/things.dart';
 import '../support/updates.dart';
 
 // The smallest valid PNG header is enough: the server only sniffs the type.
@@ -162,6 +164,11 @@ void main() {
     expect(response.statusCode, 200);
     return jsonDecode(await response.readAsString());
   }
+
+  /// What the state says the user gave the variables of [pack].
+  Future<Map<String, Object?>> valuesOf(String pack) async => overriddenValues(
+    overridesFromJson((await state())['config']['overrides'])[pack],
+  );
 
   /// Uploads [bytes] for [use] and returns the file's id.
   Future<String> upload(Object bytes, {String use = 'picture'}) async {
@@ -878,7 +885,7 @@ void main() {
     expect((await value('system:weather#{oops')).$1, 404);
   });
 
-  test('looks a location up for the System pack setting', () async {
+  test('looks a location up for the System pack', () async {
     final response = await call(
       'GET',
       '/api/field-options?pack=system&key=location&q=Perth',
@@ -923,21 +930,21 @@ void main() {
         body: zipOf({
           'pack.json': jsonEncode({
             'id': 'hub',
-            'settings': {
+            'variables': {
               'host': {'type': 'text', 'required': true},
-              'rooms': {
-                'type': 'choice',
-                'multiple': true,
-                'required': true,
-                'from': {
-                  'url': 'http://rooms.test/{{settings.host}}?q={{query}}',
-                  'rows': 'rooms',
-                  'label': '{{row.name}}',
-                  'group': '{{row.floor}}',
-                  'where': '{{row.name != "Hall"}}',
-                  'on': 'filter',
-                },
-              },
+              'rooms': {'type': 'rooms', 'required': true},
+            },
+          }),
+          'rooms/field.json': jsonEncode({
+            'extends': 'choice',
+            'multiple': true,
+            'from': {
+              'url': 'http://rooms.test/{{settings.host}}?q={{query}}',
+              'rows': 'rooms',
+              'label': '{{row.name}}',
+              'group': '{{row.floor}}',
+              'where': '{{row.name != "Hall"}}',
+              'on': 'filter',
             },
           }),
         }),
@@ -946,9 +953,9 @@ void main() {
         'PUT',
         '/api/config',
         body: {
-          'packSettings': {
+          'overrides': packOverrides({
             'hub': {'host': 'main'},
-          },
+          }),
         },
       );
       final response = await call(
@@ -970,16 +977,13 @@ void main() {
         'PUT',
         '/api/config',
         body: {
-          'packSettings': {
+          'overrides': packOverrides({
             'hub': {'host': 'main', 'rooms': rooms},
-          },
+          }),
         },
       )).statusCode;
       expect(await set(['Lounge', 'Study']), 200);
-      expect((await state())['config']['packSettings']['hub']['rooms'], [
-        'Lounge',
-        'Study',
-      ]);
+      expect((await valuesOf('hub'))['rooms'], ['Lounge', 'Study']);
       expect(await set('Lounge'), 400);
       expect(
         await set([
@@ -1005,15 +1009,20 @@ void main() {
       body: zipOf({
         'pack.json': jsonEncode({
           'id': 'hub',
-          'settings': {
-            'pin': {'type': 'number', 'secret': true, 'min': 1000},
-            'beta': {'type': 'toggle', 'secret': true},
-            'rooms': {
-              'type': 'choice',
-              'secret': true,
-              'multiple': true,
-              'options': ['a', 'b'],
-            },
+          'variables': {
+            'pin': {'type': 'pin'},
+            'beta': {'type': 'beta'},
+            'rooms': {'type': 'rooms'},
+          },
+        }),
+        'secrets/field.json': jsonEncode({
+          'pin': {'extends': 'number', 'secret': true, 'min': 1000},
+          'beta': {'extends': 'toggle', 'secret': true},
+          'rooms': {
+            'extends': 'choice',
+            'secret': true,
+            'multiple': true,
+            'options': ['a', 'b'],
           },
         }),
       }),
@@ -1046,9 +1055,9 @@ void main() {
         'PUT',
         '/api/config',
         body: {
-          'packSettings': {
+          'overrides': packOverrides({
             'hub': {'pin': 1234},
-          },
+          }),
         },
       )).statusCode,
       400,
@@ -1094,35 +1103,49 @@ void main() {
         },
       },
     );
-    await install({
-      'id': 'hub',
-      'requires': ['base'],
-      'settings': {
-        'address': {'type': 'base:address', 'label': 'Home'},
-        'login.user': {'type': 'text'},
-        'login.token': {'type': 'text', 'secret': true},
-        'zip': {'type': 'base:address.postcode'},
+    await install(
+      {
+        'id': 'hub',
+        'requires': ['base'],
+        'variables': {
+          'address': {'type': 'home'},
+          'login': {'type': 'login'},
+          'zip': {'type': 'base:address.postcode'},
+        },
       },
-    });
+      {
+        'home': {'extends': 'base:address', 'label': 'Home'},
+        'login': {
+          'extends': 'group',
+          'fields': {
+            'user': {'type': 'text'},
+            'token': {'type': 'text', 'secret': true},
+          },
+        },
+      },
+    );
 
     // The page is sent every premade field written out.
     final sent = (await state())['packs'].firstWhere((p) => p['id'] == 'hub');
-    expect(sent['settings'].keys, ['address', 'login', 'zip']);
-    expect(sent['settings']['address']['label'], 'Home');
-    expect(sent['settings']['address']['columns'], 4);
-    expect(sent['settings']['address']['fields'].keys, [
+    expect(sent['variableFields'].keys, ['address', 'login', 'zip']);
+    expect(sent['variableFields']['address']['label'], 'Home');
+    expect(sent['variableFields']['address']['columns'], 4);
+    expect(sent['variableFields']['address']['fields'].keys, [
       'street',
       'city',
       'postcode',
     ]);
-    expect(sent['settings']['login']['fields']['token']['secret'], isTrue);
-    expect(sent['settings']['zip']['type'], 'text');
+    expect(
+      sent['variableFields']['login']['fields']['token']['secret'],
+      isTrue,
+    );
+    expect(sent['variableFields']['zip']['type'], 'text');
 
-    Future<int> set(Object? settings) async => (await call(
+    Future<int> set(Map<String, Object?> settings) async => (await call(
       'PUT',
       '/api/config',
       body: {
-        'packSettings': {'hub': settings},
+        'overrides': packOverrides({'hub': settings}),
       },
     )).statusCode;
     expect(
@@ -1133,7 +1156,7 @@ void main() {
       }),
       200,
     );
-    expect((await state())['config']['packSettings']['hub']['address'], {
+    expect((await valuesOf('hub'))['address'], {
       'street': 'Main St',
       'city': 'Lounge',
     });
@@ -1593,27 +1616,27 @@ void main() {
       body: zipOf({
         'pack.json': jsonEncode({
           'id': 'hub',
-          'settings': {
-            'host': {
-              'label': 'Address',
-              'type': 'text',
-              'format': 'url',
-              'required': true,
-            },
-            'room': {
-              'type': 'choice',
-              'options': {'a': 'Lounge', 'b': 'Study'},
-            },
-            'token': {'label': 'Access token', 'type': 'text', 'secret': true},
+          'variables': {
+            'host': {'type': 'host', 'required': true},
+            'room': {'type': 'room'},
+            'token': {'type': 'token'},
             'bad name': {'type': 'text'},
             'odd': {'type': 'nothing'},
           },
+        }),
+        'hub/field.json': jsonEncode({
+          'host': {'extends': 'text', 'label': 'Address', 'format': 'url'},
+          'room': {
+            'extends': 'choice',
+            'options': {'a': 'Lounge', 'b': 'Study'},
+          },
+          'token': {'extends': 'text', 'label': 'Access token', 'secret': true},
         }),
       }),
     );
     expect(response.statusCode, 200);
     final pack = (await state())['packs'].firstWhere((p) => p['id'] == 'hub');
-    expect(pack['settings'], {
+    expect(pack['variableFields'], {
       'host': {
         'label': 'Address',
         'type': 'text',
@@ -1627,19 +1650,21 @@ void main() {
       'token': {'label': 'Access token', 'type': 'text', 'secret': true},
     });
 
-    Future<int> set(Object? settings) async => (await call(
-      'PUT',
-      '/api/config',
-      body: {'packSettings': settings},
-    )).statusCode;
+    Future<int> set(Map<String, Map<String, Object?>> settings) async =>
+        (await call(
+          'PUT',
+          '/api/config',
+          body: {'overrides': packOverrides(settings)},
+        )).statusCode;
     expect(
       await set({
         'hub': {'host': 'http://ha.local:8123', 'room': 'b'},
       }),
       200,
     );
-    expect((await state())['config']['packSettings'], {
-      'hub': {'host': 'http://ha.local:8123', 'room': 'b'},
+    expect(await valuesOf('hub'), {
+      'host': 'http://ha.local:8123',
+      'room': 'b',
     });
     // Not a url, not a choice, not a setting, a secret, not a pack.
     for (final bad in [
@@ -1704,18 +1729,25 @@ void main() {
       body: zipOf({
         'pack.json': jsonEncode({
           'id': 'hub',
-          'settings': {
-            'host': {'type': 'text', 'format': 'url'},
+          'variables': {
+            'host': {'type': 'host'},
           },
+        }),
+        'hub/field.json': jsonEncode({
+          'host': {'extends': 'text', 'format': 'url'},
         }),
       }),
     );
-    Map<String, Object?> setting(Object? value) => {
+    Map<String, Object?> setting(Map<String, Map<String, Object?>> value) => {
       'edits': [
         {
           'address': {'document': true},
           'ops': [
-            {'op': 'setSetting', 'key': 'packSettings', 'value': value},
+            {
+              'op': 'setSetting',
+              'key': 'overrides',
+              'value': packOverrides(value),
+            },
           ],
         },
       ],

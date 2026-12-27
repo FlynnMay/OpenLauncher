@@ -6,6 +6,8 @@ import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 
+import '../support/things.dart';
+
 void main() {
   final rows = StateProvider<List<Object?>>((ref) => const []);
   final generator = Generator.fromJson({
@@ -20,7 +22,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         configStoreProvider.overrideWithValue(
-          MemoryConfigStore(LauncherConfig(packSettings: {'hub': settings})),
+          MemoryConfigStore(
+            LauncherConfig(overrides: packOverrides({'hub': settings})),
+          ),
         ),
         packContentsProvider.overrideWith(
           (ref) async => [

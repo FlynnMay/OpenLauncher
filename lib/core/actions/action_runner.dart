@@ -4,6 +4,7 @@ import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/operations/operations.dart';
 import 'package:openlauncher/core/services/services.dart';
+import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher_domain/actions/step.dart';
 import 'package:openlauncher_domain/expressions/template_fill.dart';
@@ -111,7 +112,7 @@ class ActionRunner {
     _requireOpenTo(step, node, action, caller);
     final scope = {
       'self': node.self,
-      'settings': plainSettingsOf(_ref, HttpService.packOf(node.id)),
+      'settings': await valuesOfPack(_ref, HttpService.packOf(node.id)),
     };
     final address = '${_filled(action.operation, scope)}';
     final operation = _ref.read(operationsRegistryProvider)[address];

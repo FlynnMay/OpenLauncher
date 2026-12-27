@@ -4,7 +4,7 @@ import 'package:openlauncher/core/components/components.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/packs/pack_contents.dart';
 import 'package:openlauncher/core/sources/asked_source_id.dart';
-import 'package:openlauncher/core/sources/pack_settings_of.dart';
+import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 import 'package:openlauncher/server/api/api_responses.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
@@ -94,7 +94,7 @@ class NodeRoutes implements ApiRoutes {
         .where((one) => one.pack.id == asked.pack)
         .firstOrNull
         ?.sources[asked.source];
-    final settings = _ref.read(packSettingsOfProvider)[asked.pack] ?? const {};
+    final settings = _ref.read(packValuesProvider)[asked.pack] ?? const {};
     final request = source?.askedWith(asked.args, settings)?.request;
     return request == null ? null : (id: asked.text, source: request);
   }

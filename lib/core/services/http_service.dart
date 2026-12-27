@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/packs/packs.dart';
+import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
 /// Overridden in tests.
@@ -74,17 +74,12 @@ class HttpService {
     if (profile == null) {
       throw FormatException('${packId ?? 'This'} has no auth "$auth"');
     }
-    await _ref.read(configProvider.future);
-    final settings = plainSettingsOf(_ref, packId);
+    final settings = await valuesOfPack(_ref, packId);
     final secrets =
         (await _ref.read(packSecretsProvider.future))[packId] ?? const {};
     return profile.headersFor(address, settings: settings, secrets: secrets) ??
         (throw FormatException('"$auth" will not sign a request to $address'));
   }
 }
-
-/// The values the user gave the settings of [packId], secrets left out.
-Map<String, Object?> plainSettingsOf(Ref ref, String? packId) =>
-    ref.read(configProvider).value?.packSettings[packId] ?? const {};
 
 final httpServiceProvider = Provider<HttpService>(HttpService.new);

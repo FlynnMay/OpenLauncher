@@ -6,17 +6,25 @@ import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
 import 'package:openlauncher/core/values/values.dart';
 
+import '../support/things.dart';
+
 /// A pack whose source cannot be asked until its host is set, as Home
 /// Assistant's is.
 void main() {
-  final hub = Pack.fromJson({
-    'id': 'hub',
-    'name': 'Hub',
-    'settings': {
-      'host': {'type': 'text', 'format': 'url', 'required': true},
-      'token': {'type': 'text', 'secret': true, 'required': true},
+  final hub = Pack.fromJson(
+    {
+      'id': 'hub',
+      'name': 'Hub',
+      'variables': {
+        'host': {'type': 'host', 'required': true},
+        'token': {'type': 'token', 'required': true},
+      },
     },
-  })!;
+    library: const FieldLibrary({
+      'hub:host': {'extends': 'text', 'label': 'Address', 'format': 'url'},
+      'hub:token': {'extends': 'text', 'label': 'Token', 'secret': true},
+    }),
+  )!;
   final generator = Generator.fromJson({
     'from': 'states',
     'node': {'id': 'hub:light/{{row.id}}', 'name': '{{row.name}}'},
@@ -29,7 +37,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         configStoreProvider.overrideWithValue(
-          MemoryConfigStore(LauncherConfig(packSettings: {'hub': settings})),
+          MemoryConfigStore(
+            LauncherConfig(overrides: packOverrides({'hub': settings})),
+          ),
         ),
         packsProvider.overrideWith((ref) async => [hub]),
         secretStoreProvider.overrideWithValue(
@@ -70,7 +80,7 @@ void main() {
 
   Future<void> set(ProviderContainer c, Map<String, Object?> settings) =>
       c.read(configProvider.notifier).patch({
-        'packSettings': {'hub': settings},
+        'overrides': packOverrides({'hub': settings}),
       });
 
   test(

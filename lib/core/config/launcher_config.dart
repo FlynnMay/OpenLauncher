@@ -82,7 +82,6 @@ class LauncherConfig {
     this.nodes = const [],
     this.prefabs = const [],
     this.updates = const UpdateOptions(),
-    this.packSettings = const {},
   }) : layout = layout ?? Layout.blank(),
        ownLayout = ownLayout ?? layout != null;
 
@@ -92,7 +91,9 @@ class LauncherConfig {
   final bool ownLayout;
 
   /// Changes to pack nodes by node id, as an instance changes its prefab: a
-  /// name, a picture. The user's own nodes are changed themselves.
+  /// name, a picture, and by pack id the values given to a pack's variables.
+  /// Never a secret: those are kept apart. The user's own nodes are changed
+  /// themselves.
   final Overrides overrides;
 
   final List<String> wallpapers;
@@ -110,18 +111,13 @@ class LauncherConfig {
   final List<Prefab> prefabs;
   final UpdateOptions updates;
 
-  /// Pack id -> setting key -> value, for the settings its `pack.json` asks
-  /// for. Never a secret: those are kept apart.
-  final Map<String, Map<String, Object?>> packSettings;
-
   /// The uploaded pictures it uses: in overrides, the user's nodes and the
   /// screens.
   Set<String> get pictureFiles {
     final pictures = [
       for (final set in overrides.values)
         Node(id: '').overridden(set).data[NodePicture.icon],
-      for (final node in [...nodes, ...layout.all])
-        node.data[NodePicture.icon],
+      for (final node in [...nodes, ...layout.all]) node.data[NodePicture.icon],
     ];
     return {for (final picture in pictures) ?NodePicture.fileId(picture)};
   }
@@ -134,7 +130,6 @@ class LauncherConfig {
     'prefabs',
     'overrides',
     'wallpaperEvery',
-    'packSettings',
     ...fileKeys,
   ];
 
@@ -198,7 +193,6 @@ class LauncherConfig {
     List<Node>? nodes,
     List<Prefab>? prefabs,
     UpdateOptions? updates,
-    Map<String, Map<String, Object?>>? packSettings,
   }) => LauncherConfig(
     layout: layout ?? this.layout,
     ownLayout: ownLayout ?? (layout != null || this.ownLayout),
@@ -209,7 +203,6 @@ class LauncherConfig {
     nodes: nodes ?? this.nodes,
     prefabs: prefabs ?? this.prefabs,
     updates: updates ?? this.updates,
-    packSettings: packSettings ?? this.packSettings,
   );
 
   /// Throws [FormatException] for a save from a newer release.
@@ -253,45 +246,8 @@ class LauncherConfig {
         final Map<Object?, Object?> updates => UpdateOptions.fromJson(updates),
         _ => const UpdateOptions(),
       },
-      packSettings: _packSettings(json['packSettings']),
     );
   }
-
-  /// Pack id -> its saved settings; anything that is not a map of plain
-  /// values is left out.
-  static Map<String, Map<String, Object?>> _packSettings(Object? json) {
-    if (json is! Map) return const {};
-    return {
-      for (final MapEntry(:key, :value) in json.entries)
-        if (key is String) key: _settingValues(value),
-    };
-  }
-
-  /// One pack's setting key -> value, keeping only plain ones: see
-  /// [_isPlain].
-  static Map<String, Object?> _settingValues(Object? json) {
-    if (json is! Map) return const {};
-    return {
-      for (final MapEntry(:key, :value) in json.entries)
-        if (key is String && _isPlain(value)) key: value,
-    };
-  }
-
-  /// Text, a number, a tick, or a list or map of these a few levels deep.
-  static bool _isPlain(Object? value, [int depth = 0]) => switch (value) {
-    String() || num() || bool() => true,
-    final List<Object?> list =>
-      depth < _deepest && list.every((one) => _isPlain(one, depth + 1)),
-    final Map<Object?, Object?> map =>
-      depth < _deepest &&
-          map.entries.every(
-            (entry) => entry.key is String && _isPlain(entry.value, depth + 1),
-          ),
-    _ => false,
-  };
-
-  /// How many lists and maps a setting's value may nest.
-  static const _deepest = 4;
 
   /// The [client]'s screens; null while it has none of its own.
   static Layout? _savedLayout(Json client) {
@@ -322,6 +278,5 @@ class LauncherConfig {
     'wallpaperEvery': wallpaperEvery,
     'toasts': toasts.toJson(),
     'updates': updates.toJson(),
-    if (packSettings.isNotEmpty) 'packSettings': packSettings,
   };
 }

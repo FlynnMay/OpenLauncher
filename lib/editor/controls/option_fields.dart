@@ -29,6 +29,7 @@ List<Widget> optionFields({
   Set<String> mixed = const {},
   Set<String> marked = const {},
   void Function(String key)? onRevert,
+  String revertTip = Overridden.prefabTip,
   Map<String, Object?>? root,
 }) => [
   for (final entry in fieldEntries(
@@ -39,6 +40,7 @@ List<Widget> optionFields({
     mixed: mixed,
     marked: marked,
     onRevert: onRevert,
+    revertTip: revertTip,
     root: root,
   ))
     entry.widget,
@@ -54,6 +56,7 @@ List<({Field option, Widget widget})> fieldEntries({
   Set<String> mixed = const {},
   Set<String> marked = const {},
   void Function(String key)? onRevert,
+  String revertTip = Overridden.prefabTip,
   Map<String, Object?>? root,
 }) {
   final whole = root ?? values;
@@ -207,6 +210,7 @@ List<({Field option, Widget widget})> fieldEntries({
           option: option,
           widget: marked.contains(option.key)
               ? Overridden(
+                  tip: revertTip,
                   onRevert: onRevert == null
                       ? null
                       : () => onRevert(option.key),
@@ -311,10 +315,20 @@ Widget _severalChoices(
 
 /// A field set over what it inherits: a bar beside it and a revert.
 class Overridden extends StatelessWidget {
-  const Overridden({super.key, required this.child, this.onRevert});
+  const Overridden({
+    super.key,
+    required this.child,
+    this.onRevert,
+    this.tip = prefabTip,
+  });
+
+  static const prefabTip = 'Revert to prefab';
 
   final Widget child;
   final VoidCallback? onRevert;
+
+  /// What the revert button says it goes back to.
+  final String tip;
 
   @override
   Widget build(BuildContext context) {
@@ -330,7 +344,7 @@ class Overridden extends StatelessWidget {
             Expanded(child: child),
             if (onRevert != null)
               IconButton(
-                tooltip: 'Revert to prefab',
+                tooltip: tip,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.undo, size: 18),
                 onPressed: onRevert,

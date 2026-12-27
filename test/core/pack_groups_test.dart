@@ -13,19 +13,25 @@ void main() {
         'postcode': {'type': 'text'},
       },
     },
+    'hub:login': {
+      'extends': 'group',
+      'fields': {
+        'user': {'type': 'text', 'label': 'User', 'required': true},
+        'token': {
+          'type': 'text',
+          'label': 'Token',
+          'secret': true,
+          'required': true,
+        },
+      },
+    },
   });
 
   final hub = Pack.fromJson({
     'id': 'hub',
-    'settings': {
-      'address': {'type': 'base:address', 'label': 'Home'},
-      'login.user': {'type': 'text', 'label': 'User', 'required': true},
-      'login.token': {
-        'type': 'text',
-        'label': 'Token',
-        'secret': true,
-        'required': true,
-      },
+    'variables': {
+      'address': {'type': 'base:address'},
+      'login': {'type': 'login'},
       'zip': {'type': 'base:address.postcode'},
     },
     'auth': {
@@ -36,20 +42,21 @@ void main() {
     },
   }, library: library)!;
 
-  test('settings are groups, premade fields and one part of one', () {
-    expect(hub.settings.map((setting) => setting.key), [
-      'address',
-      'login',
-      'zip',
+  test('variables are groups, premade fields and one part of one', () {
+    expect(hub.variableFields.keys, ['address', 'login', 'zip']);
+    expect(hub.variableFields['address']!.fields.keys, [
+      'street',
+      'city',
+      'postcode',
     ]);
-    expect(hub.settings[0].spec.fields.keys, ['street', 'city', 'postcode']);
-    expect(hub.settings[1].spec.type, FieldType.group);
-    expect(hub.settings[2].spec.type, FieldType.text);
+    expect(hub.variableFields['login']!.type, FieldType.group);
+    expect(hub.variableFields['zip']!.type, FieldType.text);
   });
 
   test('is sent to the editor as it is, with nothing left to look up', () {
     final sent = Pack.fromJson(hub.toJson())!;
-    expect(sent.settings, hub.settings);
+    expect(sent.variableFields, hub.variableFields);
+    expect(sent, hub);
   });
 
   test('every field with a value of its own has a path', () {

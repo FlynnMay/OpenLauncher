@@ -21,3 +21,16 @@ Node thing({
     })
     .withSource(fetch)
     .withActions(actions);
+
+/// Overrides giving packs' variables these values, by pack id.
+Overrides packOverrides(Map<String, Map<String, Object?>> values) => {
+  for (final MapEntry(key: pack, value: given) in values.entries)
+    pack: {
+      'modules': {
+        'variables': {
+          for (final MapEntry(:key, :value) in given.entries)
+            key: {'value': value},
+        },
+      },
+    },
+};

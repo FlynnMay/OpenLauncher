@@ -15,7 +15,6 @@ import 'package:openlauncher_domain/nodes/address.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/nodes/node_values.dart';
 import 'package:openlauncher_domain/packs/generator.dart';
-import 'package:openlauncher_domain/packs/pack_node.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
 import 'package:openlauncher_domain/save/screens.dart';
 import 'package:openlauncher_domain/sources/source.dart';
@@ -37,7 +36,7 @@ class PackContents {
     this.screens = const {},
     this.start,
     this.inbox,
-  }) : node = packNode(pack.id, pack.name, nodes);
+  }) : node = pack.nodeHolding(nodes);
 
   final Pack pack;
 
@@ -85,6 +84,7 @@ class PackContents {
   /// Reads [files], JSON text by path, giving the names in them their full
   /// ids. Throws a [FormatException] saying what is wrong.
   static PackContents parse(Pack pack, Map<String, String> files) {
+    if (pack.outdated case final outdated?) throw FormatException(outdated);
     final old = files.keys.where(PackFile.isOld).firstOrNull;
     if (old != null) {
       throw FormatException(
@@ -162,6 +162,7 @@ class _Reading {
     for (final (type, item) in items) {
       _read(type, item);
     }
+    glue.nameFieldPacks(pack.variables);
     _requireNamedPacksListed();
     _requireNamedSources();
     _requireSourcesOfGenerators();
@@ -213,7 +214,7 @@ class _Reading {
         _readPrefab(item);
       case PackType.screen:
         _readScreen(item);
-      // Premade fields are read with the pack's settings, not here.
+      // Premade fields are read with pack.json, not here.
       case PackType.field:
         break;
     }
@@ -468,6 +469,13 @@ class _Glue {
   String _freeName(String name) => isFreeName(name)
       ? name
       : throw FormatException('"$name" is a word that starts an address');
+
+  /// Notes the packs whose premade fields [variables] are typed as.
+  void nameFieldPacks(Variables variables) {
+    for (final variable in variables.values) {
+      if (variable.field case final field?) _ref(field);
+    }
+  }
 
   /// Whether a variable's `type` names a premade field and not a plain type.
   bool _isPremadeField(String type) {

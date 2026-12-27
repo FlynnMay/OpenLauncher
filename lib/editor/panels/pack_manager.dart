@@ -5,8 +5,9 @@ import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/panels/media_manager.dart';
-import 'package:openlauncher/editor/panels/pack_settings_form.dart';
+import 'package:openlauncher/editor/panels/pack_variables_form.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
+import 'package:openlauncher_domain/edits/edits.dart' show Document;
 
 /// Opens the pack manager.
 class PacksButton extends StatelessWidget {
@@ -96,7 +97,7 @@ class _PackManagerState extends ConsumerState<PackManager>
 
   /// Removes [pack], and with it the settings the user gave it if asked.
   Future<void> _remove(Pack pack) async {
-    final kept = ref.read(configProvider).value?.packSettings[pack.id];
+    final kept = ref.read(configProvider).value?.overrides[pack.id];
     final uses = pack.usesIn(ref.read(configProvider).value?.toJson());
     final answer = await _askAboutRemoving(
       pack,
@@ -153,21 +154,17 @@ class _PackManagerState extends ConsumerState<PackManager>
     ),
   );
 
-  Future<void> _forgetSettingsOf(String packId) async {
-    final saved = ref.read(configProvider).value?.packSettings ?? const {};
-    await setSettings(context, ref, {
-      'packSettings': {
-        for (final MapEntry(:key, :value) in saved.entries)
-          if (key != packId) key: value,
-      },
-    });
-  }
+  Future<void> _forgetSettingsOf(String packId) => editDocument(
+    context,
+    ref,
+    (doc) => doc.setEntry(Document.overridesKey, packId, null),
+  );
 
-  /// Pack ids the config has settings for that are not installed.
+  /// The packs the config has overrides of that are not installed.
   List<String> _leftBehind(List<Pack> installed) => [
     for (final id
-        in ref.watch(configProvider).value?.packSettings.keys ?? <String>[])
-      if (!installed.any((pack) => pack.id == id)) id,
+        in ref.watch(configProvider).value?.overrides.keys ?? <String>[])
+      if (Pack.validId(id) && !installed.any((pack) => pack.id == id)) id,
   ];
 
   /// [all] without the packs just removed; once the TV's state agrees, they
@@ -276,10 +273,8 @@ class _PackRow extends ConsumerWidget {
     final inUse = uses > 0 && !pack.builtIn
         ? 'In use in $uses ${uses == 1 ? 'place' : 'places'}'
         : null;
-    final config = ref.watch(configProvider).value;
-    final needs = PackSettingsForm.missing(
-      pack,
-      config?.packSettings[pack.id] ?? const {},
+    final needs = pack.missing(
+      pack.valuesWith(ref.watch(configProvider).value?.overrides[pack.id]),
       ref.watch(tvStateProvider).value?.secrets[pack.id] ?? {},
     );
     final error = ref.watch(packLoadErrorsProvider).value?[pack.id];
@@ -325,13 +320,13 @@ class _PackRow extends ConsumerWidget {
         icon: const Icon(Icons.delete_outline),
       ),
     );
-    if (pack.settings.isEmpty) return tile;
+    if (pack.variableFields.isEmpty) return tile;
     return ExpansionTile(
       leading: tile.leading,
       title: Text(pack.name),
       subtitle: tile.subtitle,
       trailing: tile.trailing,
-      children: [PackSettingsForm(pack)],
+      children: [PackVariablesForm(pack)],
     );
   }
 }

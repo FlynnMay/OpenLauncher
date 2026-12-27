@@ -179,8 +179,8 @@ class FieldLibrary {
 }
 
 /// One field described as data, as a pack writes it in JSON: a [type] and
-/// what that primitive takes. Pack settings are these; the editor draws
-/// them with [toField].
+/// what that primitive takes. A pack's variables are filled in by these; the
+/// editor draws them with [toField].
 ///
 /// A `group` holds other fields by name, and its value is a map of theirs. A
 /// pack may name a premade field as the `type` instead; it is read into one

@@ -2,8 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:openlauncher/core/packs/pack_auth.dart';
-import 'package:openlauncher/core/packs/pack_setting.dart';
 import 'package:openlauncher_domain/fields/field.dart';
+import 'package:openlauncher_domain/json/json_read.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
+import 'package:openlauncher_domain/packs/pack_node.dart';
+import 'package:openlauncher_domain/packs/variable_field.dart';
+import 'package:openlauncher_domain/variables/variable.dart';
 
 /// Content installed as one unit: a `.zip` holding `pack.json`, fonts in
 /// `fonts/`, icon sets in `icons/`, pictures in `images/`, and a folder for
@@ -20,7 +24,9 @@ class Pack {
     this.app = '',
     this.requires = const [],
     this.categories = const {},
-    this.settings = const [],
+    this.variables = const {},
+    this.variableFields = const {},
+    this.outdated,
     this.fields = const {},
     this.auth = const {},
     this.builtIn = false,
@@ -29,6 +35,7 @@ class Pack {
   });
 
   static final _id = RegExp(r'^[a-z0-9][a-z0-9_-]{0,39}$');
+  static final _variableName = RegExp(r'^[a-zA-Z][a-zA-Z0-9_]{0,39}$');
 
   /// Below zero if version [a] is older than [b], zero if the same, above
   /// if newer; null if either is not dotted numbers (`1`, `0.2.1`).
@@ -74,9 +81,29 @@ class Pack {
   /// What its node categories are called, in the order they are listed.
   final Map<String, String> categories;
 
-  /// What it asks the user for; the values are `packSettings` in the config,
-  /// and a secret's is kept apart.
-  final List<PackSetting> settings;
+  /// The variables of its node. What the user gives them are overrides of
+  /// it, and a secret's value is kept apart.
+  final Variables variables;
+
+  /// The field each variable the user can fill in is filled in by, read
+  /// through to a plain one.
+  final Map<String, FieldSpec> variableFields;
+
+  /// The node the pack is, holding [nodes], the ones it defines.
+  Node nodeHolding(List<Node> nodes) =>
+      packNode(id, name, nodes, variables: variables);
+
+  /// The value of each of its variables with [override] on its node. A
+  /// secret's is never here.
+  Map<String, Object?> valuesWith(Map<String, Object?>? override) => {
+    for (final MapEntry(:key, :value) in variableValuesOf(
+      nodeHolding(const []).overridden(override),
+    ).entries)
+      if (variableFields[key]?.secret != true) key: value,
+  };
+
+  /// What is written in a way no longer read, and how to write it now.
+  final String? outdated;
 
   /// Its premade fields, by name, each read through to a plain field. A
   /// variable of a card may be typed as one, `<pack>:<name>`.
@@ -104,16 +131,17 @@ class Pack {
   /// Ids of its icon sets: the files in `icons/`.
   List<String> get iconSets => named('icons');
 
-  /// Every field of its settings that holds a value, by path
+  /// Every field of its variables that holds a value, by path
   /// (`address.street`).
-  Iterable<FieldLeaf> get leaves =>
-      settings.expand((setting) => setting.leaves);
+  Iterable<FieldLeaf> get leaves => variableFields.entries.expand(
+    (variable) => variable.value.leaves(variable.key),
+  );
 
-  /// The field at [path] among its settings, if there is one.
+  /// The field at [path] among its variables, if there is one.
   FieldLeaf? fieldAt(String path) =>
       leaves.where((leaf) => leaf.path == path).firstOrNull;
 
-  /// Whether any of its settings is kept secret.
+  /// Whether any of its variables is kept secret.
   bool get hasSecrets => leaves.any((leaf) => leaf.secret);
 
   /// The labels of the required fields that have no value in [values] (the
@@ -129,7 +157,7 @@ class Pack {
   ];
 
   /// From `pack.json`, or as the editor is sent it. [library] has the
-  /// premade fields its settings may name.
+  /// premade fields its variables may be typed as.
   static Pack? fromJson(
     Object? json, {
     FieldLibrary library = const FieldLibrary(),
@@ -140,6 +168,7 @@ class Pack {
         final num number => '$number',
         _ => '',
       };
+      final variables = _variablesOf(json['variables'], id);
       return Pack(
         id: id,
         name: text('name').isEmpty ? id : text('name'),
@@ -158,16 +187,16 @@ class Pack {
             for (final MapEntry(:key, :value) in categories.entries)
               if (key is String && value is String) key: value,
         },
-        settings: PackSetting.listFromJson(
-          json['settings'],
-          library: library,
-          pack: id,
-        ),
-        fields: {
-          if (json['fields'] case final Map<Object?, Object?> fields)
-            for (final MapEntry(:key, :value) in fields.entries)
-              if (key is String) key: ?FieldSpec.fromJson(value),
-        },
+        variables: variables,
+        // The editor is sent them read through.
+        variableFields: json.containsKey('variableFields')
+            ? _fieldsOf(json['variableFields'])
+            : fieldsOfVariables(variables, library: library, pack: id),
+        outdated: json.containsKey('settings')
+            ? 'pack.json has "settings", which are "variables" now: each has '
+                  'a "type" and may have a "value"'
+            : null,
+        fields: _fieldsOf(json['fields']),
         auth: PackAuthProfile.mapFromJson(json['auth']),
         builtIn: json['builtIn'] == true,
         bytes: switch (json['bytes']) {
@@ -184,6 +213,28 @@ class Pack {
     return null;
   }
 
+  static Map<String, FieldSpec> _fieldsOf(Object? json) => {
+    if (json is Map)
+      for (final MapEntry(:key, :value) in json.entries)
+        if (key is String) key: ?FieldSpec.fromJson(value),
+  };
+
+  /// The variables in [json], each premade field a type names given in full:
+  /// a bare name is one of [pack]'s own.
+  static Variables _variablesOf(Object? json, String pack) =>
+      variablesFromJson({
+        if (json is Map)
+          for (final MapEntry(:key, :value) in json.entries)
+            if (key is String && _variableName.hasMatch(key))
+              key: switch (value) {
+                {'type': final String type}
+                    when Variable.typeOf(type).$1 == VarType.field &&
+                        !type.contains(':') =>
+                  {...value, 'type': '$pack:$type'},
+                _ => value,
+              },
+      });
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
@@ -194,18 +245,20 @@ class Pack {
     if (app.isNotEmpty) 'app': app,
     'requires': requires,
     'categories': categories,
-    if (settings.isNotEmpty)
-      'settings': {for (final s in settings) s.key: s.toJson()},
-    if (fields.isNotEmpty)
-      'fields': {
-        for (final MapEntry(:key, :value) in fields.entries)
-          key: value.toJson(),
-      },
+    if (variables.isNotEmpty) ...{
+      'variables': variablesToJson(variables),
+      'variableFields': _fieldsJson(variableFields),
+    },
+    if (fields.isNotEmpty) 'fields': _fieldsJson(fields),
     if (auth.isNotEmpty)
       'auth': {for (final p in auth.values) p.name: p.toJson()},
     'builtIn': builtIn,
     'bytes': bytes,
     'files': files,
+  };
+
+  static Map<String, Object?> _fieldsJson(Map<String, FieldSpec> fields) => {
+    for (final MapEntry(:key, :value) in fields.entries) key: value.toJson(),
   };
 
   Pack copyWith({
@@ -223,7 +276,9 @@ class Pack {
     app: app,
     requires: requires,
     categories: categories,
-    settings: settings,
+    variables: variables,
+    variableFields: variableFields,
+    outdated: outdated,
     fields: fields ?? this.fields,
     auth: auth,
     builtIn: builtIn ?? this.builtIn,
@@ -269,7 +324,12 @@ class Pack {
       other.app == app &&
       listEquals(other.requires, requires) &&
       mapEquals(other.categories, categories) &&
-      listEquals(other.settings, settings) &&
+      jsonEquals(
+        variablesToJson(other.variables),
+        variablesToJson(variables),
+      ) &&
+      mapEquals(other.variableFields, variableFields) &&
+      other.outdated == outdated &&
       mapEquals(other.auth, auth) &&
       other.builtIn == builtIn &&
       other.bytes == bytes &&

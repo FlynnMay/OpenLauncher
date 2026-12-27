@@ -135,7 +135,7 @@ const migrations = <Migration>[
       Rule('docksAreOverlays', 'A dock is an overlay', _docksAreOverlays),
       Rule(
         'weatherAsPackData',
-        'The weather place is a pack setting; the old weather prefab goes',
+        'The weather place is the System pack\'s; the old weather prefab goes',
         _weatherAsPackData,
       ),
       Rule(
@@ -147,6 +147,11 @@ const migrations = <Migration>[
         'overridesInTheLibrary',
         'Names and pictures: overrides on pack nodes, set on your own nodes',
         _overridesInTheLibrary,
+      ),
+      Rule(
+        'packSettingsAreVariables',
+        'What you gave a pack is an override of its variables',
+        _packSettingsAreVariables,
       ),
     ],
   ),
@@ -552,6 +557,30 @@ Json _overrideWith(Json was, String? name, Json variables) {
           key: {'value': value},
       },
     },
+  };
+}
+
+/// What the user gave a pack's settings: an override of the variables of the
+/// pack's node. One already there stays.
+void _packSettingsAreVariables(Json save) {
+  final settings = jsonStringKeyed(save.remove('packSettings'));
+  if (settings.isEmpty) return;
+  final library = jsonStringKeyed(save['library']);
+  final overrides = jsonStringKeyed(library['overrides']);
+  for (final MapEntry(key: pack, value: values) in settings.entries) {
+    final was = jsonObject(overrides[pack]);
+    final given = jsonObject(jsonObject(was['modules'])['variables']);
+    final variables = {
+      for (final MapEntry(:key, :value) in jsonStringKeyed(values).entries)
+        if (value != null && !given.containsKey(key)) key: value,
+    };
+    if (variables.isNotEmpty) {
+      overrides[pack] = _overrideWith(was, null, variables);
+    }
+  }
+  save['library'] = {
+    ...library,
+    if (overrides.isNotEmpty) 'overrides': overrides,
   };
 }
 

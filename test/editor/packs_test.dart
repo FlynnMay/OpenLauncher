@@ -12,6 +12,7 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/main.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
+import '../support/fake_tv.dart';
 import '../support/packs.dart';
 import '../support/things.dart';
 
@@ -297,4 +298,71 @@ void main() {
       );
     },
   );
+
+  testWidgets('a pack variable is saved as an override, and goes back', (
+    tester,
+  ) async {
+    final pack = Pack.fromJson({
+      'id': 'hub',
+      'variables': {
+        'title': {'type': 'text', 'value': 'Hello'},
+        'note': {'type': 'text'},
+      },
+    })!;
+    final tv = FakeTv(
+      TvState(
+        nodes: const [],
+        visuals: const [],
+        config: LauncherConfig(layout: homeLayout()),
+        packs: [pack],
+      ),
+    );
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...tvOverrides,
+          tvApiProvider.overrideWithValue(tv),
+          tvStateProvider.overrideWith((ref) => tv.pushed.stream),
+        ],
+        child: const MaterialApp(home: EditorScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Packs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('hub'));
+    await tester.pumpAndSettle();
+    Future<void> type(String label, String text) async {
+      await tester.enterText(find.widgetWithText(TextField, label), text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    // The pack's own value shows, and nothing is over it.
+    expect(find.text('Hello'), findsOneWidget);
+    expect(find.byTooltip("Revert to the pack's"), findsNothing);
+
+    await type('title', 'Hi');
+    await type('note', 'Mine');
+    expect(
+      tv.config.overrides,
+      packOverrides({
+        'hub': {'title': 'Hi', 'note': 'Mine'},
+      }),
+    );
+
+    // Only one with a value of the pack's to go back to can be reverted.
+    await tester.tap(find.byTooltip("Revert to the pack's"));
+    await tester.pumpAndSettle();
+    expect(
+      tv.config.overrides,
+      packOverrides({
+        'hub': {'note': 'Mine'},
+      }),
+    );
+    expect(find.text('Hello'), findsOneWidget);
+  });
 }

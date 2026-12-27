@@ -171,7 +171,7 @@ without changing the app. It can hold:
 - prefabs and screens,
 - sources, which fetch data from the TV or from a web address, and generators,
   which turn a source into one node per item,
-- settings the user fills in, including secrets such as a token, and the
+- variables the user fills in, including secrets such as a token, and the
   sign in a source uses,
 - fonts, icon sets and pictures.
 
@@ -181,9 +181,9 @@ built in **System** pack, and the Material Symbols icons are in the
 be deleted; edits you make are kept apart and can be reverted.
 
 Packs are managed in the editor under **Packs**: install a `.zip`, fill in a
-pack's settings, see why a pack failed to load, and remove one. The weather
-card picks its own place, and falls back to the System pack's setting when
-left empty.
+pack's variables, see why a pack failed to load, and remove one. The weather
+card picks its own place, and falls back to the System pack's when left
+empty.
 
 Pack files are JSON (comments are allowed) and each names a schema in
 `schemas/` in its `$schema` line, for autocomplete and checking in an editor.

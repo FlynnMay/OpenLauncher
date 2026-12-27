@@ -3,32 +3,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/sources.dart';
+import 'package:openlauncher_domain/fields/field.dart';
+
+import '../support/things.dart';
 
 void main() {
-  final hub = Pack.fromJson({
-    'id': 'hub',
-    'name': 'Hub',
-    'settings': {
-      'host': {
-        'label': 'Address',
-        'type': 'text',
-        'format': 'url',
-        'required': true,
+  final hub = Pack.fromJson(
+    {
+      'id': 'hub',
+      'name': 'Hub',
+      'variables': {
+        'host': {'type': 'host', 'required': true},
+        'token': {'type': 'token', 'required': true},
       },
-      'token': {
-        'label': 'Token',
-        'type': 'text',
-        'secret': true,
-        'required': true,
+      'auth': {
+        'ha': {
+          'host': '{{settings.host}}',
+          'headers': {'Authorization': 'Bearer {{settings.token}}'},
+        },
       },
     },
-    'auth': {
-      'ha': {
-        'host': '{{settings.host}}',
-        'headers': {'Authorization': 'Bearer {{settings.token}}'},
-      },
-    },
-  })!;
+    library: const FieldLibrary({
+      'hub:host': {'extends': 'text', 'label': 'Address', 'format': 'url'},
+      'hub:token': {'extends': 'text', 'label': 'Token', 'secret': true},
+    }),
+  )!;
 
   Future<WebFetch> request(
     Source source, {
@@ -38,7 +37,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         configStoreProvider.overrideWithValue(
-          MemoryConfigStore(LauncherConfig(packSettings: {'hub': settings})),
+          MemoryConfigStore(
+            LauncherConfig(overrides: packOverrides({'hub': settings})),
+          ),
         ),
         packsProvider.overrideWith((ref) async => [hub]),
         secretStoreProvider.overrideWithValue(
@@ -63,7 +64,7 @@ void main() {
     body: body,
   ).inPack('hub');
 
-  test('fills the address from the pack settings and signs it', () async {
+  test('fills the address from the pack\'s values and signs it', () async {
     final fetch = await request(states(auth: 'ha'));
     expect(fetch.address, Uri.parse('http://ha.local:8123/api/states'));
     expect(fetch.headers, {'Authorization': 'Bearer s3cret'});
@@ -87,7 +88,7 @@ void main() {
     expect(fetch.body, '{"host":"http://ha.local:8123"}');
   });
 
-  test('waits while a required setting has no value', () async {
+  test('waits while a required variable has no value', () async {
     await expectLater(
       request(states(), settings: const {}),
       throwsA(isA<SourceNotReady>()),

@@ -197,9 +197,12 @@ Schema _manifest() => objectOf(
       text(),
       description: 'What node categories are called.',
     ),
-    'settings': mapOf(
-      common('fieldSpec'),
-      description: 'What it asks the user.',
+    'variables': mapOf(
+      common('variable'),
+      description:
+          'What it asks the user, by name. The type says how: a premade field '
+          'has its own label and choices. Its files read each as '
+          '{{settings.name}}.',
     ),
     'auth': mapOf(
       objectOf(

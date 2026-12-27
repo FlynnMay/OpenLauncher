@@ -275,10 +275,16 @@ const _v3 = <String, Object?>{
 /// What this release writes.
 const _v4 = <String, Object?>{
   'v': 4,
-  'packSettings': {
-    'system': {'location': 'Sydney'},
-  },
   'library': {
+    'overrides': {
+      'system': {
+        'modules': {
+          'variables': {
+            'location': {'value': 'Sydney'},
+          },
+        },
+      },
+    },
     'nodes': [
       {
         'id': 'x',

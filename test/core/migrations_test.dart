@@ -125,38 +125,86 @@ void main() {
     });
   });
 
-  test('3 to 4: the weather place is a pack setting, the old prefab goes', () {
-    Map<String, Object?> weather(String name, String source) => {
-      'id': 'system:weather',
-      'name': name,
-      'root': {
-        'id': 'root',
-        'modules': {
-          'variables': {
-            'source': {'value': source, 'type': 'entity'},
+  test(
+    '3 to 4: the weather place is the System pack\'s, the old prefab goes',
+    () {
+      Map<String, Object?> weather(String name, String source) => {
+        'id': 'system:weather',
+        'name': name,
+        'root': {
+          'id': 'root',
+          'modules': {
+            'variables': {
+              'source': {'value': source, 'type': 'entity'},
+            },
+          },
+        },
+      };
+      final place = {'name': 'Perth', 'latitude': -31.95, 'longitude': 115.86};
+      final next = migrate({
+        'v': 3,
+        'place': place,
+        'prefabs': [
+          weather('Weather', 'system:weather'),
+          weather('Other', 'system:clock'),
+          {'id': 'mine', 'name': 'Mine'},
+        ],
+        'layout': {'v': 3},
+      });
+      expect(next.containsKey('place'), isFalse);
+      expect(next.containsKey('packSettings'), isFalse);
+      expect((next['library']! as Map)['overrides'], {
+        'system': {
+          'modules': {
+            'variables': {
+              'location': {'value': place},
+            },
+          },
+        },
+      });
+      expect(_library(next, 'prefabs').map((prefab) => prefab['name']), [
+        'Other',
+        'Mine',
+      ]);
+    },
+  );
+
+  test('3 to 4: pack settings are overrides, one already there stays', () {
+    final next = applyRule({
+      'v': 3,
+      'packSettings': {
+        'system': {'unit': 'celsius', 'location': 'Perth'},
+        'hub': <String, Object?>{},
+      },
+      'library': {
+        'overrides': {
+          'system': {
+            'name': 'Mine',
+            'modules': {
+              'variables': {
+                'unit': {'value': 'fahrenheit'},
+              },
+            },
           },
         },
       },
-    };
-    final place = {'name': 'Perth', 'latitude': -31.95, 'longitude': 115.86};
-    final next = migrate({
+    }, ruleNamed('packSettingsAreVariables')!);
+    expect(next, {
       'v': 3,
-      'place': place,
-      'prefabs': [
-        weather('Weather', 'system:weather'),
-        weather('Other', 'system:clock'),
-        {'id': 'mine', 'name': 'Mine'},
-      ],
-      'layout': {'v': 3},
+      'library': {
+        'overrides': {
+          'system': {
+            'name': 'Mine',
+            'modules': {
+              'variables': {
+                'unit': {'value': 'fahrenheit'},
+                'location': {'value': 'Perth'},
+              },
+            },
+          },
+        },
+      },
     });
-    expect(next.containsKey('place'), isFalse);
-    expect(next['packSettings'], {
-      'system': {'location': place},
-    });
-    expect(_library(next, 'prefabs').map((prefab) => prefab['name']), [
-      'Other',
-      'Mine',
-    ]);
   });
 
   test('3 to 4: a feed is a source', () {

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/nodes/node_data.dart';
 import 'package:openlauncher/core/packs/pack_contents.dart';
 import 'package:openlauncher/core/sources/asked_source_id.dart';
-import 'package:openlauncher/core/sources/pack_settings_of.dart';
+import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
 import 'package:openlauncher_domain/packs/generator.dart';
 import 'package:openlauncher_domain/sources/source.dart';
@@ -27,7 +27,7 @@ final nodeDataWithProvider = Provider.autoDispose.family<Object?, NodeWith>((
   call,
 ) {
   final packs = ref.watch(packContentsProvider).value ?? const [];
-  final settings = ref.watch(packSettingsOfProvider);
+  final settings = ref.watch(packValuesProvider);
   final maker = _generatorMaking(packs, call.id);
   if (maker == null) return null;
   final (:contents, :generator) = maker;

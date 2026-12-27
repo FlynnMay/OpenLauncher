@@ -16,19 +16,25 @@ import 'package:openlauncher/core/values/values.dart';
 import '../support/things.dart';
 
 void main() {
-  final hub = Pack.fromJson({
-    'id': 'hub',
-    'settings': {
-      'host': {'type': 'text', 'format': 'url'},
-      'token': {'type': 'text', 'secret': true},
-    },
-    'auth': {
-      'ha': {
-        'host': '{{settings.host}}',
-        'headers': {'Authorization': 'Bearer {{settings.token}}'},
+  final hub = Pack.fromJson(
+    {
+      'id': 'hub',
+      'variables': {
+        'host': {'type': 'host'},
+        'token': {'type': 'token'},
+      },
+      'auth': {
+        'ha': {
+          'host': '{{settings.host}}',
+          'headers': {'Authorization': 'Bearer {{settings.token}}'},
+        },
       },
     },
-  })!;
+    library: const FieldLibrary({
+      'hub:host': {'extends': 'text', 'label': 'Address', 'format': 'url'},
+      'hub:token': {'extends': 'text', 'label': 'Token', 'secret': true},
+    }),
+  )!;
   final toggle = thing(
     id: 'hub:light/desk',
     category: 'light',
@@ -67,9 +73,9 @@ void main() {
         configStoreProvider.overrideWithValue(
           MemoryConfigStore(
             LauncherConfig(
-              packSettings: {
+              overrides: packOverrides({
                 'hub': {'host': 'http://ha.local:8123'},
-              },
+              }),
             ),
           ),
         ),

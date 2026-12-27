@@ -62,11 +62,11 @@
         "type": "string"
       }
     },
-    "settings": {
+    "variables": {
       "type": "object",
-      "description": "What it asks the user.",
+      "description": "What it asks the user, by name. The type says how: a premade field has its own label and choices. Its files read each as {{settings.name}}.",
       "additionalProperties": {
-        "$ref": "common.schema.json#/$defs/fieldSpec"
+        "$ref": "common.schema.json#/$defs/variable"
       }
     },
     "auth": {

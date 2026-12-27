@@ -11,14 +11,15 @@
     "app": "Apps",
     "launcher": "Launcher"
   },
-  "settings": {
+  "variables": {
     "location": {
-      "type": "location",
-      "label": "Weather location"
+      "type": "system:location",
+      "access": "public"
     },
     "unit": {
-      "type": "unit",
-      "label": "Temperature"
+      "type": "system:unit",
+      "value": "celsius",
+      "access": "public"
     }
   }
 }

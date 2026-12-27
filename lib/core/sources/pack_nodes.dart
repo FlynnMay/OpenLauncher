@@ -3,7 +3,7 @@ import 'package:openlauncher/core/packs/pack.dart';
 import 'package:openlauncher/core/packs/pack_contents.dart';
 import 'package:openlauncher/core/packs/pack_secrets.dart';
 import 'package:openlauncher/core/packs/pack_store.dart';
-import 'package:openlauncher/core/sources/pack_settings_of.dart';
+import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
@@ -39,7 +39,7 @@ class PackNodes extends AsyncNotifier<List<Node>> {
     }
     if (!ref.mounted) return const [];
     final picture = ref.watch(packPictureProvider);
-    final settings = ref.watch(packSettingsOfProvider);
+    final settings = ref.watch(packValuesProvider);
     final packGenerators = [
       for (final contents in packs) ..._generatorsOf(contents),
     ];
@@ -110,7 +110,7 @@ class PackNodes extends AsyncNotifier<List<Node>> {
     _PackGenerator packGenerator,
     AskedSource? asked,
   ) {
-    final settings = ref.watch(packSettingsOfProvider)[packGenerator.pack.id];
+    final settings = ref.watch(packValuesProvider)[packGenerator.pack.id];
     final cannotAsk =
         asked == null ||
         !packGenerator.source.answeredHere &&
