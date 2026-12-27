@@ -431,6 +431,12 @@ void main() {
       );
     });
 
+    test('a variable of the launcher node', () async {
+      final c = container(LauncherConfig(wallpaperEvery: 15));
+      expect(await reads(c, '{{launcher.wallpaperEvery}}'), '15');
+      expect(await reads(c, '{{launcher.toasts.position}}'), 'topRight');
+    });
+
     test('the weather, once the System pack has a location', () async {
       var c = container(LauncherConfig());
       expect(await reads(c, '[{{system:weather}}]'), '[]');

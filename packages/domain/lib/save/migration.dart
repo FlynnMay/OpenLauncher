@@ -143,6 +143,11 @@ const migrations = <Migration>[
         'What you gave a pack is an override of its variables',
         _packSettingsAreVariables,
       ),
+      Rule(
+        'launcherSettingsAreVariables',
+        'Wallpapers, notifications and updates: variables of the launcher node',
+        _launcherSettingsAreVariables,
+      ),
     ],
   ),
 ];
@@ -205,7 +210,7 @@ Json migrateLayout(Map<Object?, Object?> layout) {
   final screens = jsonObject(jsonObject(next['clients'])[_tvClient]);
   return {
     'v': saveVersion,
-    ...without(screens, {'name'}),
+    ...without(screens, {'name', 'overrides'}),
   };
 }
 
@@ -544,6 +549,28 @@ void _packSettingsAreVariables(Json save) {
   save['library'] = {
     ...library,
     if (overrides.isNotEmpty) 'overrides': overrides,
+  };
+}
+
+const _launcherNode = 'launcher';
+const _launcherSettings = ['wallpapers', 'wallpaperEvery', 'toasts', 'updates'];
+
+void _launcherSettingsAreVariables(Json save) {
+  final settings = {
+    for (final key in _launcherSettings)
+      if (save.containsKey(key)) key: save.remove(key),
+  }..removeWhere((_, value) => value == null);
+  if (settings.isEmpty) return;
+  final clients = jsonStringKeyed(save['clients']);
+  final client = jsonStringKeyed(clients[_tvClient]);
+  final overrides = jsonStringKeyed(client['overrides']);
+  final was = jsonObject(overrides[_launcherNode]);
+  final given = jsonObject(jsonObject(was['modules'])['variables']);
+  settings.removeWhere((key, _) => given.containsKey(key));
+  overrides[_launcherNode] = _overrideWith(was, null, settings);
+  save['clients'] = {
+    ...clients,
+    _tvClient: {'name': 'TV', ...client, 'overrides': overrides},
   };
 }
 

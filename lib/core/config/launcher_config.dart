@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
 import 'package:openlauncher_domain/save/app_version.dart';
@@ -114,6 +115,23 @@ class LauncherConfig {
     return {for (final picture in pictures) ?NodePicture.fileId(picture)};
   }
 
+  static const launcherNode = 'launcher';
+
+  Map<String, Object?> get launcherVariables => {
+    'wallpapers': wallpapers,
+    'wallpaperEvery': wallpaperEvery,
+    'toasts': toasts.toJson(),
+    'updates': updates.toJson(),
+  };
+
+  static final _defaults = LauncherConfig().launcherVariables;
+
+  Overrides get _launcherOverrides =>
+      const Overrides().withValues(launcherNode, {
+        for (final MapEntry(:key, :value) in launcherVariables.entries)
+          if (!jsonEquals(value, _defaults[key])) key: {'value': value},
+      }, module: variablesModule.name);
+
   static const openKeys = [
     'toasts',
     'updates',
@@ -151,17 +169,25 @@ class LauncherConfig {
     final library = jsonObject(file['library']);
     return {
       for (final key in openKeys)
-        key: _libraryKeys.contains(key) ? library[key] : file[key],
+        key: _libraryKeys.contains(key) ? library[key] : launcherVariables[key],
     };
   }
 
   LauncherConfig patched(Map<String, Object?> settings) {
     final file = toJson();
+    final client = jsonObject(jsonObject(file['clients'])[tvClient]);
     return LauncherConfig.fromJson({
       ...file,
-      for (final key in openKeys)
-        if (settings.containsKey(key) && !_libraryKeys.contains(key))
-          key: settings[key],
+      'clients': {
+        tvClient: {
+          ...client,
+          'overrides': Overrides.fromJson(client['overrides'])
+              .withValues(launcherNode, {
+                for (final key in launcherVariables.keys)
+                  if (settings.containsKey(key)) key: {'value': settings[key]},
+              }, module: variablesModule.name),
+        },
+      },
       'library': {
         ...jsonObject(file['library']),
         for (final key in _libraryKeys)
@@ -201,34 +227,38 @@ class LauncherConfig {
     } on FormatException catch (error) {
       if (isNewer(saved)) rethrow;
       _reportUnreadableLayout(error);
-      return {...saved, 'v': saveVersion}
-        ..remove('layout')
-        ..remove('clients');
+      return migrate(
+        {...saved, 'v': versionOf(saved)}
+          ..remove('layout')
+          ..remove('clients'),
+      );
     }
   }
 
   factory LauncherConfig._current(Json json) {
     final library = jsonObject(json['library']);
     final client = jsonObject(jsonObject(json['clients'])[tvClient]);
+    final launcher = Overrides.fromJson(client['overrides'])
+        .variableValues(launcherNode);
     return LauncherConfig(
       layout: _savedLayout(client),
       overrides: Overrides.fromJson(library['overrides']),
-      wallpapers: switch (json['wallpapers']) {
+      wallpapers: switch (launcher['wallpapers']) {
         final List<Object?> paths =>
           paths.whereType<String>().take(maxWallpapers).toList(),
         _ => const [],
       },
-      wallpaperEvery: switch (json['wallpaperEvery']) {
+      wallpaperEvery: switch (launcher['wallpaperEvery']) {
         final num minutes => minutes.toInt().clamp(0, maxWallpaperEvery),
         _ => 0,
       },
-      toasts: switch (json['toasts']) {
+      toasts: switch (launcher['toasts']) {
         final Map<Object?, Object?> toasts => ToastOptions.fromJson(toasts),
         _ => const ToastOptions(),
       },
       nodes: userNodesFromJson(library['nodes']),
       prefabs: Prefab.listFromJson(library['prefabs']),
-      updates: switch (json['updates']) {
+      updates: switch (launcher['updates']) {
         final Map<Object?, Object?> updates => UpdateOptions.fromJson(updates),
         _ => const UpdateOptions(),
       },
@@ -257,11 +287,11 @@ class LauncherConfig {
       'overrides': overrides,
     },
     'clients': {
-      tvClient: {'name': 'TV', if (ownLayout) ...layout.toJson()..remove('v')},
+      tvClient: {
+        'name': 'TV',
+        if (ownLayout) ...layout.toJson()..remove('v'),
+        if (_launcherOverrides.isNotEmpty) 'overrides': _launcherOverrides,
+      },
     },
-    'wallpapers': wallpapers,
-    'wallpaperEvery': wallpaperEvery,
-    'toasts': toasts.toJson(),
-    'updates': updates.toJson(),
   };
 }

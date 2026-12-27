@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:openlauncher/core/config/config.dart';
 import 'package:openlauncher/core/nodes/nodes_provider.dart';
 import 'package:openlauncher/core/sources/source_rows.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
@@ -9,6 +10,11 @@ final nodeDataProvider = Provider.autoDispose.family<Object?, String>((
   ref,
   id,
 ) {
+  if (id == LauncherConfig.launcherNode) {
+    return ref.watch(
+      configProvider.select((config) => config.value?.launcherVariables),
+    );
+  }
   final node = ref.watch(
     nodesProvider.select((nodes) => nodes.value?.byId(id)),
   );

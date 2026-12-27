@@ -121,6 +121,17 @@ void main() {
         'screens': [
           {'id': 'home'},
         ],
+        'overrides': {
+          'launcher': {
+            'modules': {
+              'variables': {
+                'wallpapers': {
+                  'value': ['/w.png'],
+                },
+              },
+            },
+          },
+        },
       },
     });
     expect((next['library']! as Map)['prefabs'], [
@@ -130,7 +141,7 @@ void main() {
       },
     ]);
     expect(next.containsKey('layout'), isFalse);
-    expect(next['wallpapers'], ['/w.png']);
+    expect(next.containsKey('wallpapers'), isFalse);
   });
 
   group('names and pictures of a 0.2.0 save', () {

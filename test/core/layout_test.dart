@@ -812,7 +812,8 @@ void main() {
 
     test('a broken layout does not lose the rest', () {
       final config = LauncherConfig.fromJson(const {
-        'layout': {'screens': 7},
+        'v': 3,
+        'layout': {'v': 3, 'screens': 7},
         'wallpapers': ['/w.png'],
       });
       expect(config.wallpapers, ['/w.png']);
