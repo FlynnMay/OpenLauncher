@@ -1,0 +1,367 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/nodes.dart';
+import 'package:openlauncher_domain/prefabs/prefab.dart';
+import 'package:openlauncher_domain/tree/tree.dart';
+
+const prefabStageId = 'prefab/stage';
+
+Layout prefabAsLayout(Prefab prefab, [String? variant, double? rowHeight]) =>
+    Layout(
+      inbox: prefab.root.id,
+      screens: [
+        Screen(
+          id: Layout.homeId,
+          root: Node.layout(
+            id: prefabStageId,
+            columns: LayoutModule.globalColumns,
+            layout: {'rowHeight': ?rowHeight},
+            children: [prefab.rootAs(variant)],
+          ),
+        ),
+      ],
+    );
+
+Node _everywhere(Node node, Node Function(Node node) change) => change(
+  node.copyWith(
+    children: [for (final child in node.children) _everywhere(child, change)],
+  ),
+);
+
+Layout _throughout(Layout layout, Node Function(Node node) change) =>
+    layout.copyWith(
+      screens: [
+        for (final screen in layout.screens)
+          screen.withRoot(_everywhere(screen.root, change)),
+      ],
+    );
+
+bool _same(Object? a, Object? b) => jsonEncode(a) == jsonEncode(b);
+
+const _fixedModules = {'variables', 'triggers'};
+
+String _shape(Node node, {required bool root}) {
+  final json = node.toJson()
+    ..remove('modules')
+    ..remove('name')
+    ..remove('children');
+  if (!root) json.remove('transform');
+  return jsonEncode({
+    ...json,
+    for (final module in [..._fixedModules, if (root) sizingModule.name])
+      module: node.modules[module],
+  });
+}
+
+Map<String, Object?> _changed(
+  Map<String, Object?> was,
+  Map<String, Object?> now,
+  Object? Function(String key) unset,
+) => {
+  for (final key in {...was.keys, ...now.keys})
+    if (!_same(was[key], now[key])) key: now[key] ?? unset(key),
+};
+
+const _sizingUnset = {'w': 1, 'h': 1, 'flex': 0, 'aspect': 0};
+
+const _visibilityUnset = {'visible': true, 'keep': false};
+
+Overrides? overridesBetween(Node base, Node edited) {
+  final result = <String, Map<String, Object?>>{};
+  bool walk(Node was, Node now, {required bool root}) {
+    if (_shape(was, root: root) != _shape(now, root: root) ||
+        was.children.length != now.children.length ||
+        !was.modules.keys.every(
+          (name) =>
+              now.added(name) ||
+              moduleNamed(name)?.mandatory == true ||
+              name == sizingModule.name,
+        )) {
+      return false;
+    }
+    final modules = {
+      for (final MapEntry(key: name, value: values) in now.modules.entries)
+        if (!was.added(name) && !_fixedModules.contains(name)) name: values,
+      for (final MapEntry(key: name, value: values) in was.modules.entries)
+        if (!_fixedModules.contains(name) &&
+            !(root && name == sizingModule.name))
+          if (_changed(values, now.modules[name] ?? const {}, (key) {
+                if (key == enabledKey) return true;
+                if (name == styleModule.name) return null;
+                if (name == sizingModule.name) return _sizingUnset[key];
+                if (name == visibilityModule.name) {
+                  return _visibilityUnset[key];
+                }
+                return moduleNamed(name)?.fields
+                        .where((field) => field.key == key)
+                        .firstOrNull
+                        ?.defaultValue ??
+                    '';
+              })
+              case final changed when changed.isNotEmpty)
+            name: changed,
+    };
+    final set = {
+      if (modules.isNotEmpty) 'modules': modules,
+      if (!root && was.transform != now.transform)
+        'transform': now.transform.toJson(),
+      if (was.name != now.name) 'name': now.name,
+    };
+    if (set.isNotEmpty) result[was.id] = set;
+    for (final (index, child) in was.children.indexed) {
+      if (!walk(child, now.children[index], root: false)) return false;
+    }
+    return true;
+  }
+
+  return walk(base, edited, root: true) ? Overrides(result) : null;
+}
+
+({Layout layout, List<Prefab> prefabs}) withPartIds(
+  Layout layout,
+  List<Prefab> prefabs,
+  String prefabId,
+  Map<String, String?> ids,
+) {
+  Node fix(Node node) {
+    var fixed = node;
+    if (node.prefab == prefabId && node.overrides.isNotEmpty) {
+      fixed = fixed.copyWith(overrides: node.overrides.renamed(ids));
+    }
+    final rule = node.prefabRules[prefabId];
+    if (rule?['overrides'] != null) {
+      final overrides = Overrides.fromJson(rule!['overrides']).renamed(ids);
+      fixed = fixed.withPrefabRules({
+        ...node.prefabRules,
+        prefabId: {...rule}
+          ..remove('overrides')
+          ..addAll({if (overrides.isNotEmpty) 'overrides': overrides}),
+      });
+    }
+    return fixed;
+  }
+
+  return (
+    layout: _throughout(layout, fix),
+    prefabs: [
+      for (final prefab in prefabs)
+        prefab.copyWith(
+          root: _everywhere(prefab.root, fix),
+          variants: prefab.id != prefabId
+              ? null
+              : {
+                  for (final MapEntry(:key, :value) in prefab.variants.entries)
+                    key: PrefabVariant(
+                      value.label,
+                      value.overrides.renamed(ids),
+                    ),
+                },
+        ),
+    ],
+  );
+}
+
+({Layout layout, List<Prefab> prefabs}) withPartRenamed(
+  Layout layout,
+  List<Prefab> prefabs,
+  Prefab prefab,
+  String from,
+  String to,
+) => withPartIds(
+  layout,
+  [
+    for (final one in prefabs)
+      if (one.id != prefab.id) one,
+    prefab.copyWith(
+      root: _everywhere(
+        prefab.root,
+        (node) => node.id == from ? node.copyWith(id: to) : node,
+      ),
+    ),
+  ],
+  prefab.id,
+  {from: to},
+);
+
+int instancesOf(String prefabId, Layout layout, Iterable<Prefab> prefabs) => [
+  ...layout.all,
+  for (final prefab in prefabs) ...prefab.root.all,
+].where((node) => node.prefab == prefabId).length;
+
+bool holdsPrefab(String id, String of, Map<String, Prefab> prefabs) {
+  final seen = <String>{};
+  bool holds(String id) =>
+      id == of ||
+      seen.add(id) &&
+          (prefabs[id]?.root.all.any(
+                (node) => node.isInstance && holds(node.prefab!),
+              ) ??
+              false);
+  return holds(id);
+}
+
+Node unpacked(Node instance, Map<String, Prefab> prefabs, Set<String> used) {
+  final whole = resolved(instance, prefabs);
+  Node named(Node child) {
+    final id = freeId(child.id.replaceAll('/', '-'), used);
+    used.add(id);
+    return child.copyWith(
+      id: id,
+      children: [for (final inner in child.children) named(inner)],
+    );
+  }
+
+  return whole.copyWith(
+    children: [for (final child in whole.children) named(child)],
+  );
+}
+
+bool hasBlank(Node node) => node.vars.values.any(
+  (variable) =>
+      !variable.isConditional &&
+      (variable.value == null || variable.value == ''),
+);
+
+Node _unpackedIn(
+  Node node,
+  String prefabId,
+  Map<String, Prefab> prefabs,
+  Set<String> used,
+  void Function(Node plain) each,
+) {
+  if (!node.isContainer) return node;
+  final shown = node.shown;
+  final rules = {...node.prefabRules}..remove(prefabId);
+  return node
+      .withPrefabRules(rules)
+      .copyWith(
+        children: [
+          for (final (index, child) in node.children.indexed)
+            if (child.prefab == prefabId)
+              () {
+                final plain = unpacked(shown[index], prefabs, used);
+                each(plain);
+                return plain;
+              }()
+            else
+              _unpackedIn(child, prefabId, prefabs, used, each),
+        ],
+      );
+}
+
+({Layout layout, List<Prefab> prefabs, int instances, int blank}) withoutPrefab(
+  Layout layout,
+  List<Prefab> own,
+  Map<String, Prefab> prefabs,
+  String prefabId,
+) {
+  var instances = 0, blank = 0;
+  void each(Node plain) {
+    instances++;
+    if (hasBlank(plain)) blank++;
+  }
+
+  final used = layout.itemIds;
+  return (
+    layout: layout.copyWith(
+      screens: [
+        for (final screen in layout.screens)
+          screen.withRoot(
+            _unpackedIn(screen.root, prefabId, prefabs, used, each),
+          ),
+      ],
+    ),
+    prefabs: [
+      for (final prefab in own)
+        if (prefab.id != prefabId)
+          () {
+            final ids = {for (final part in prefab.root.all) part.id};
+            final root = prefab.root.prefab == prefabId
+                ? unpacked(prefab.root, prefabs, ids)
+                : prefab.root;
+            if (prefab.root.prefab == prefabId) each(root);
+            return prefab.copyWith(
+              root: _unpackedIn(root, prefabId, prefabs, ids, each),
+            );
+          }(),
+    ],
+    instances: instances,
+    blank: blank,
+  );
+}
+
+const prefabCellWidth = 150.0;
+
+({Prefab prefab, Node instance}) asPrefab(
+  Node item,
+  String id,
+  String name, {
+  Extent? size,
+}) {
+  const root = 'root';
+  final taken = {for (final part in item.all.skip(1)) part.id};
+  int cells(double length, double cell, double gap) =>
+      max(1, ((length + gap) / (cell + gap)).round());
+  final (w, h) = switch (size) {
+    final size? when !item.added(sizingModule.name) => (
+      cells(size.width, prefabCellWidth, LayoutModule.defaultSpacingX) * 1.0,
+      cells(size.height, prefabCellWidth / 1.45, LayoutModule.defaultSpacingY) *
+          1.0,
+    ),
+    _ => (item.w, item.h),
+  };
+  return (
+    prefab: Prefab(
+      id: id,
+      name: name,
+      root: item
+          .sized(w, h)
+          .copyWith(id: freeId(root, taken), transform: NodeTransform.fill),
+    ),
+    instance: Node(
+      id: item.id,
+      prefab: id,
+      transform: item.transform,
+      modules: {sizingModule.name: ?item.modules[sizingModule.name]},
+    ),
+  );
+}
+
+List<Prefab> withPrefab(List<Prefab> prefabs, Prefab changed) => [
+  for (final prefab in prefabs) prefab.id == changed.id ? changed : prefab,
+  if (!prefabs.any((prefab) => prefab.id == changed.id)) changed,
+];
+
+bool? _upright(String? dock) => switch (dock) {
+  'left' || 'right' => true,
+  'top' || 'bottom' => false,
+  _ => null,
+};
+
+String? variantFor(Prefab prefab, String dock) {
+  int fit(String? variant) {
+    final at = prefab.rootAs(variant).dock;
+    if (at == dock) return 2;
+    return _upright(at) != null && _upright(at) == _upright(dock) ? 1 : 0;
+  }
+
+  var best = prefab.defaultVariant;
+  for (final variant in prefab.variants.keys) {
+    if (fit(variant) > fit(best)) best = variant;
+  }
+  return best;
+}
+
+Node dockedInstance(Prefab prefab, String id, {String? dock}) {
+  final variant = dock == null ? null : variantFor(prefab, dock);
+  return prefab
+      .blank(id)
+      .withVariant(variant)
+      .withValue(
+        overlayModule.name,
+        'dock',
+        dock ?? prefab.rootAs(variant).dock,
+      );
+}

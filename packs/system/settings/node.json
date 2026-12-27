@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/node.schema.json",
+  "id": "settings",
+  "name": "Settings",
+  "category": "launcher",
+  "inbox": true,
+  "modules": {
+    "variables": {
+      "icon": {
+        "value": "pack:system/images/settings.svg",
+        "access": "public"
+      },
+      "shape": { "value": "line", "access": "public" }
+    },
+    "actions": {
+      "open": {
+        "do": "launcher://settings/open",
+        "label": "Open",
+        "icon": "material:play_arrow"
+      }
+    }
+  }
+}

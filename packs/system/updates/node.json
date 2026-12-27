@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/node.schema.json",
+  "id": "updates",
+  "name": "Updates",
+  "category": "updates",
+  "modules": {
+    "source": { "from": "launcher://updates" },
+    "actions": {
+      "check": {
+        "do": "launcher://updates/check",
+        "label": "Check for updates",
+        "icon": "material:refresh"
+      },
+      "install": {
+        "do": "launcher://updates/install",
+        "label": "Install update",
+        "icon": "material:download"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/FlynnMay/OpenLauncher/main/schemas/field.schema.json",
+  "extends": "choice",
+  "label": "Temperature",
+  "help": "What temperatures are shown in. A card left empty uses the System pack's.",
+  "as": "segmented",
+  "options": {
+    "celsius": "Celsius",
+    "fahrenheit": "Fahrenheit"
+  }
+}

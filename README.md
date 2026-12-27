@@ -19,20 +19,29 @@ On the TV:
 
 - Lists installed apps with their TV banners, and the TV's inputs (HDMI
   ports, tuner) as cards beside them.
-- Layouts hold cards and other layouts. You set each one's place and size,
-  how things are arranged inside, and whether it scrolls. A section is a
-  layout with a heading.
+- Everything on screen is a node, and nodes hold other nodes. A node gets its
+  behaviour from modules you switch on: a layout (flow, grid, row, column or
+  free), scrolling, a place and size, styling, focus, triggers, variables and
+  docking. A section is a node with a layout and a heading.
+- Visual nodes: text, pictures, icons and meters, plus a clock, the weather
+  (from Open-Meteo), now playing, and widgets from installed apps.
+- Screens: you can make several and choose which one the launcher starts on,
+  or have it start on the last one you used.
 - Folders and sidebars dock: they open over the home screen.
-- Components: text, pictures, icons, meters and buttons, plus a clock, the
-  weather (from Open-Meteo), now playing, and widgets from installed apps.
-- Prefabs: a component you saved to reuse, with variables that each use can
-  set. The app card, the clock and the others are prefabs you can edit.
+- Prefabs: a node you saved to reuse, with variables that each use can set.
+  The app card, the clock and the others are prefabs you can edit, and you
+  can go back to the original.
+- Templates: text, pictures and many settings can read values, such as
+  `{{source.label}}`, and a node can be shown or hidden by an expression.
 - Actions on a press, a hold or on focus: open an app, switch input, control
-  playback, show or hide a folder or sidebar, set a variable.
+  playback, show or hide a folder or sidebar, set a variable, or call a web
+  address.
 - A menu on holding OK, with Open, App info, Uninstall and Remove, which you
   can change.
 - Styling for anything: fills and gradients, borders, corners, padding, text.
-- Icon packs. The Material Symbols set is built in.
+- Packs: folders of apps, inputs, prefabs, screens, fonts and icons that add
+  to the launcher (see [Packs](#packs)). The Material Symbols icons and the
+  launcher's own apps, inputs and prefabs are packs.
 - Wallpaper as pictures or looping video, one or several in turn.
 - Other apps' notifications, shown in a corner of the screen.
 - Takes over the remote's Home button.
@@ -41,9 +50,14 @@ On the TV:
 From a phone or computer:
 
 - The editor is the launcher itself running in the browser, showing what the
-  TV shows, with editing on top. It also has undo and redo, a tree of
-  everything on screen, and managers for uploaded files and packs.
-- It can be used like the TV: pressing a card opens that app on the TV.
+  TV shows, with editing on top. It also has undo and redo (kept across a
+  restart of the TV), a tree of everything on screen, and managers for
+  uploaded files and packs.
+- Three modes: **Edit** changes the layout, **Test** works like the TV with the
+  keyboard as the remote, and **Remote** is a remote for the TV: pressing a
+  card opens that app on the TV.
+- The editor never changes anything itself. Each change is sent to the host as
+  an edit, which applies it, saves it and tells every client.
 
 ## Requirements
 
@@ -134,23 +148,57 @@ layout.
 
 Open **Settings** on the home screen and choose **Customise from your
 phone**. Scan the QR code, or type the address it shows, on a device
-connected to the same network.
+connected to the same network. The page asks for the **pairing code** the TV
+is showing; enter it once and that browser stays paired.
 
 The page shows your TV screen as it is and follows changes made on either
-side. A switch at the top chooses between **Edit** and **Use**.
+side. A switch at the top chooses between **Edit**, **Test** and **Remote**.
 
 In Edit, drag things from the list onto the screen, drag them to move them,
 and select one to change its settings. With nothing selected, the panel holds
-the launcher's own settings: wallpapers, the screen, values, prefabs, the
-hold-OK menu, notifications and updates.
+the launcher's own settings: wallpapers, screens and the startup screen,
+values, prefabs, packs, the hold-OK menu, notifications and updates.
 
-In Use, the page behaves like the TV: tap, or use the arrow keys and Enter.
+In Test, the page behaves like the TV: click, or use the arrow keys and
+Enter. In Remote, it drives the TV.
+
+## Packs
+
+A pack is a folder, or a `.zip` of one, that adds things to the launcher
+without changing the app. It can hold:
+
+- nodes for apps, inputs and values (the clock, the weather),
+- prefabs and screens,
+- sources, which fetch data from the TV or from a web address, and generators,
+  which turn a source into one node per item,
+- variables the user fills in, including secrets such as a token, and the
+  sign in a source uses,
+- fonts, icon sets and pictures.
+
+The launcher's own apps, inputs, clock, weather and menu prefabs are in the
+built in **System** pack, and the Material Symbols icons are in the
+**Material** pack. They differ from a pack you add only in that they cannot
+be deleted; edits you make are kept apart and can be reverted.
+
+Packs are managed in the editor under **Packs**: install a `.zip`, fill in a
+pack's variables, see why a pack failed to load, and remove one. The weather
+card picks its own place, and falls back to the System pack's when left
+empty.
+
+Pack files are JSON (comments are allowed) and each names a schema in
+`schemas/` in its `$schema` line, for autocomplete and checking in an editor.
 
 ## Security
 
-**The editor has no login.** Anyone on your network can open it, change your
-layout, and open or uninstall apps on the TV through it. Use it
-on a network you trust.
+The editor needs a pairing code. The code exists only while **Customise from
+your phone** is open on the TV, changes each time, and pairing locks for a
+growing time after five wrong tries. A paired browser keeps a cookie (for up
+to 400 days), and the TV's API needs it; paired browsers are listed in the
+editor under **Devices**, where one can be removed. Requests whose `Host` is
+not the TV's own address are refused.
+
+The connection is plain HTTP, so anyone who can watch your network traffic
+could read it or take the cookie. Use it on a network you trust.
 
 The page is only reachable while OpenLauncher is on screen.
 
@@ -177,7 +225,7 @@ Needs Flutter 3.47 or later and the Android SDK.
 ```bash
 flutter pub get
 tool/build_for_release.sh
-adb install -r build/app/outputs/flutter-apk/app-release.apk
+adb install -r apps/tv/build/app/outputs/flutter-apk/app-release.apk
 ```
 
 `tool/build_for_release.sh` zips the built-in packs, builds the editor for
@@ -186,7 +234,7 @@ does the same as a debug build for 32-bit ARM.
 
 ### Signing
 
-A build is signed with the key described in `android/key.properties`, which
+A build is signed with the key described in `apps/tv/android/key.properties`, which
 is not kept in git:
 
 ```properties
@@ -203,8 +251,8 @@ uninstalling first.
 
 ### Releasing
 
-1. Set the version in `pubspec.yaml` and in
-   `lib/core/config/app_version.dart`. A test holds them equal.
+1. Set the version in `apps/tv/pubspec.yaml` and in
+   `packages/domain/lib/save/app_version.dart`. A test holds them equal.
 2. Commit, then tag it and push the tag:
 
    ```bash
@@ -220,49 +268,169 @@ launchers find it from there.
 Versions are plain `X.Y.Z`. Publish releases as normal releases: one marked
 as a pre-release is not seen by the launcher.
 
+## Glossary
+
+The words the code, the packs and the editor use, one meaning each. Issue #48
+moves the code to these words; until it is done, older code may still use the
+words in the last column.
+
+### The tree
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Node | Anything in the launcher's tree; its modules decide what it shows and does. | `card-3`, `system:media` | entity, component |
+| Module | One part of a node that adds a look or a behaviour, with fields the editor shows. | text, picture, layout, overlay, triggers | |
+| Screen | A node at the top of what fills the display, which you can move between. | `home` | |
+| Overlay | A node shown over the screen while its open variable is set, floating or docked to an edge. | sidebar, quick actions | dock |
+| Prefab | A saved node tree that can be placed many times. | `system:app-card` | |
+| Instance | A placed copy of a prefab that stores only what it changes. | `card-3` | |
+| Variant | A named alternative version of a prefab. | `app-card@banner` | |
+| Override | A change you make to something you didn't author, such as an instance or a pack node. | a renamed app, a custom icon | names, icon overrides |
+| Pack | An installable bundle that is itself a node, holding nodes, prefabs, sources, generators, fields and assets. | system, material, homeassistant | |
+| Generator | Makes one child node of its pack for each row a source returns. | apps: `os://apps` rows become app nodes | |
+| Document | The whole file the host keeps, everything you changed: a shared library plus each client's screens. | | save, config, launcher config |
+
+### Values
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Variable | A named value on a node, with an access level; runtime variables are never saved. | `launcher.wallpaperEvery`, `sidebar.open` | node data, setting, runtime vars |
+| Address | The path to a node or a value inside it. | `pack:node/child#module.field` | |
+| Expression | A small formula inside double braces. | `{{row.banner ? 'banner' : 'icon'}}` | |
+| Template | Text that contains expressions. | `Now: {{system:media.title}}` | |
+| Resolver | The one piece of code that turns an address into its current value. | | value provider, scope lookups, node value provider |
+| Source | Where values or rows come from: the web, the device (`os://`) or the launcher (`launcher://`). | `os://apps`, `https://…/api/states` | endpoint, feed |
+| Field | The typed description of a value, which decides the input the editor shows for it. | a colour, a location, a choice | field spec, premade field |
+
+### Doing
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Trigger | An event on a node that runs a list of steps. | press, hold, focus, blur, reveal, hide | |
+| Action | A named list of steps a node offers to others. | open, info, uninstall | |
+| Step | One thing to do: run a node's action, or call an operation. | `{"do": "open", "node": "{{self.app}}"}` | act |
+| Operation | Something the launcher itself can do, at an `os://` or `launcher://` address. | `os://apps/launch` | |
+| Handle | A grip on one place in the document, found by address; each call changes the document at once. | `doc.find('card-3#text').set('size', 18)` | slice |
+| Edit | What a document's handles did: the only way to change it, sent and undone as one step. | | command, edit slice |
+| Slice edit | The part of an edit done at one place in the document. | | |
+| History | The list of edits that undo and redo walk through. | | command log |
+
+### Running it
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Host | The program that keeps the document, packs and secrets, takes every edit and tells each client. | inside the TV app, or on a PC, Pi or Docker | server, config server |
+| Client | Anything that shows or edits the launcher and connects to a host. | Lounge TV, a phone, a VIDAA page, the editor | |
+| Link | How a client reaches its host: local when the host is in the same app, network otherwise. | | TV API, TV link |
+| Protocol | The messages a link carries, such as edits, revisions, device reports and fetches. | | |
+| Pairing | The one time step that lets a client talk to a host and gives it a name. | | |
+| Device report | What a client tells its host about its device, so the editor can preview it. | installed apps, TV inputs, permissions | |
+
+### The code
+
+| Word | Meaning | Example | Replaces |
+|---|---|---|---|
+| Domain | The package of plain Dart rules and data shapes, with no Flutter. | | |
+| Engine | The Flutter package every client runs: nodes, packs and areas, without knowing what device it's on or where its host is. | | |
+| Kernel | The part of the engine every area relies on: host link, node registry, resolver, actions, operations, sources and runtime variables. | | |
+| Area | One launcher feature in its own folder, registered by a single file. | overlays, apps, screens | operations manager |
+| Service | The code in an area that does what its operations declare. | | |
+| Capability | Something a device may offer, written as an interface. | Apps, Inputs, NowPlaying | launcher platform |
+| Adapter | One way to provide capabilities: Android, or fake for tests. | | |
+| App | A thin program that picks areas, adapters and a link, then starts the engine or the host. | tv, editor, host, phone, vidaa | |
+| Module view | The widget code that draws one module. | | drawer |
+| Form | The editor panel for one module, generated from its fields unless it needs custom work. | | module editor, settings |
+
+Words that are not used: entity, component, endpoint, feed, act, command,
+config, setting, pack setting, dock, drawer, media, platform, node data,
+operations manager, kind, server, remote adapter, save. **Layout** means only
+the module that arranges children (cells, line, free); the saved screens are
+part of the document. **Scope** stays inside the resolver.
+
+## A host of its own
+
+The TV keeps its screens, packs and settings itself, and needs nothing else.
+The same host can also run on a PC, a Pi or in Docker, with the TV connected
+to it. A TV can then be reset without losing anything.
+
+```bash
+docker build -t openlauncher-host -f apps/host/Dockerfile .
+docker run -p 8080:8080 -v openlauncher:/data openlauncher-host --name my-pc
+```
+
+Without Docker, build the packs and the editor first, then run it:
+
+```bash
+dart run tool/build_packs.dart
+tool/build_editor.sh release
+dart run apps/host/bin/host.dart ~/openlauncher --assets apps/tv/assets
+```
+
+It prints its address and a pairing code. On the TV, open Settings, then Host,
+and enter both. The editor is at the same address. `--name` is a name the host
+is reached by when that is not one of its own addresses, as in Docker.
+
+Every TV connected to one host shows the same screens for now.
+
 ## Development
 
 ```bash
-flutter analyze
-flutter test
+dart analyze
+dart test test
+(cd packages/domain && dart test)
+(cd packages/engine && flutter test)
+(cd packages/links && flutter test)
+(cd apps/editor && flutter test)
+(cd apps/tv && flutter test)
 ```
 
 ```
-lib/
-  core/        the model, with no UI: components, prefabs, entities, actions,
-               operations, variables, style, layout, config, packs, sources,
-               updates
-  platform/    interface to the device, with a fake for tests
-  features/    what the TV draws: home, components, notifications, settings,
-               wallpaper
-  server/      the web API, uploads, and serving the editor
-  editor/      the editor: the launcher as a web app, plus editing
-packs/         the built-in packs, as folders: material (icons) and system
+apps/
+  tv/          the TV launcher, with a host inside it; android/ has the Kotlin
+  editor/      the web editor
+  host/        the host on its own
+packages/
+  domain/      plain Dart: nodes, modules, fields, variables, templates,
+               styles, packs, edits, and saves with their migrations
+  protocol/    plain Dart: what a host and its clients tell each other
+  host/        plain Dart: keeps the document, packs, secrets and files, takes
+               every edit, fetches from the web, and serves the API
+  capabilities/  what a device may offer, as interfaces
+  engine/      what every client runs: kernel/ (node registry, resolver,
+               actions, operations, sources), areas/ (one folder for each
+               feature) and view/ (what is drawn)
+  links/       how a client reaches its host: in the same app, or by network
+  adapters/    a device behind those interfaces: android, and fake for tests
+  testing/     what the tests of several packages share
+packs/         the built in packs, as folders: material (icons) and system
                (the apps, inputs and prefabs the launcher starts with)
+schemas/       JSON Schemas for pack files, made by tool/build_schemas.dart;
+               a pack file names one in `$schema` for autocomplete and checks
 tool/          build scripts
-pigeons/       definition of the Dart <-> Kotlin bridge
-android/       Kotlin: apps, inputs, Home button service, permissions, updates,
-               notifications and media, app widgets
-test/          unit and widget tests
+test/          the walls between the packages
 ```
 
-The editor is a second entry point, `lib/editor/main.dart`. It runs the same
-home screen as the TV with the device swapped for the TV's web API, so
-anything under `features/` has to work in a browser as well.
+A package may only use the ones below it, and `domain`, `protocol`, `host` and
+`capabilities` never use Flutter. `test/architecture/package_walls_test.dart`
+holds both.
 
-Imports of the project's own files are written `package:openlauncher/...`.
-The areas of `core/` each have a barrel file; code outside the folder imports
-that.
+A feature is an `Area`: its operations, its sources, what runs beside it, what
+it adds to the device report and what it draws over the app, registered by one
+file in `engine/lib/areas/`. The kernel never names an area. An
+app lists the areas it runs. Nothing outside the domain and the host looks
+inside a pack: use `Pack` and `Packs`.
 
-After editing `pigeons/launcher_api.dart`, regenerate the bridge:
+After editing the bridge to Kotlin, make it again:
 
 ```bash
+cd packages/adapters/android
 dart run pigeon --input pigeons/launcher_api.dart
 ```
 
-The saved config carries a format version (`v`) and the release that wrote it
-(`app`). To change the saved format, add a step to
-`lib/core/config/migrations/migrations.dart` and raise `saveVersion`.
+The saved document carries a format version (`v`) and the release that wrote
+it (`app`). To change the saved format, add a rule to the newest step in
+`packages/domain/lib/save/migration.dart`, or a new step with a higher
+`saveVersion` once that step's release is out.
 
 Debug builds are very slow on the 32-bit x86 Android TV emulator. Use a
 release build there.

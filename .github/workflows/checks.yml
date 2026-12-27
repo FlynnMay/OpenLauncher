@@ -1,4 +1,3 @@
-# Runs analyze and tests on every push to main and every pull request.
 name: Checks
 
 on:
@@ -26,9 +25,15 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: dart pub get
-        working-directory: packages/openlauncher_domain
       - run: flutter analyze
-      - run: flutter test
       - run: dart test
-        working-directory: packages/openlauncher_domain
+        working-directory: packages/domain
+      - run: dart test test
+      - run: flutter test
+        working-directory: packages/engine
+      - run: flutter test
+        working-directory: packages/links
+      - run: flutter test
+        working-directory: apps/editor
+      - run: flutter test
+        working-directory: apps/tv

@@ -1,0 +1,34 @@
+name: openlauncher_links
+description: How a client reaches its host, in the same app or over the network.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
+
+dependencies:
+  crypto: ^3.0.7
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.4.3
+  http: ^1.6.0
+  openlauncher_capabilities:
+    path: ../capabilities
+  openlauncher_domain:
+    path: ../domain
+  openlauncher_engine:
+    path: ../engine
+  openlauncher_host:
+    path: ../host
+  openlauncher_protocol:
+    path: ../protocol
+  path: ^1.9.1
+  path_provider: ^2.1.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  openlauncher_adapters_fake:
+    path: ../adapters/fake
+  openlauncher_testing:
+    path: ../testing

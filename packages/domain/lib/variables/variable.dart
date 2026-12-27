@@ -1,0 +1,512 @@
+import 'package:meta/meta.dart';
+import 'package:openlauncher_domain/fields/field.dart';
+import 'package:openlauncher_domain/modules/module.dart';
+import 'package:openlauncher_domain/nodes/node_access.dart';
+
+enum VarTest {
+  equals('is'),
+  not('is not'),
+  above('is more than'),
+  below('is less than'),
+  contains('contains');
+
+  const VarTest(this.label);
+
+  final String label;
+}
+
+@immutable
+class VarCase {
+  const VarCase(this.test, this.value, this.then);
+
+  final VarTest test;
+  final Object? value, then;
+
+  static VarCase? fromJson(Object? json) {
+    if (json is! Map) return null;
+    for (final test in VarTest.values) {
+      if (json.containsKey(test.name)) {
+        return VarCase(test, json[test.name], json['then']);
+      }
+    }
+    return null;
+  }
+
+  Map<String, Object?> toJson() => {test.name: value, 'then': then};
+
+  bool holds(Object? input) {
+    num? number(Object? value) => switch (value) {
+      final num number => number,
+      final String text => num.tryParse(text.trim()),
+      _ => null,
+    };
+    final a = number(input), b = number(value);
+    final x = '${input ?? ''}', y = '${value ?? ''}';
+    return switch (test) {
+      VarTest.equals => a != null && b != null ? a == b : x == y,
+      VarTest.not => a != null && b != null ? a != b : x != y,
+      VarTest.above => a != null && b != null && a > b,
+      VarTest.below => a != null && b != null && a < b,
+      VarTest.contains => x.toLowerCase().contains(y.toLowerCase()),
+    };
+  }
+}
+
+enum VarType {
+  any('Any'),
+  text('Text'),
+  number('Number'),
+  bool('Boolean'),
+  colour('Colour'),
+
+  node('Node'),
+
+  nodes('Nodes'),
+
+  field('Field');
+
+  const VarType(this.label);
+
+  final String label;
+}
+
+@immutable
+class Variable {
+  const Variable(
+    this.value, {
+    this.type = VarType.any,
+    this.access = NodeAccess.protected,
+    this.exposed = true,
+    this.when,
+    this.cases = const [],
+    this.otherwise,
+    this.field,
+    this.args = const {},
+    this.required = false,
+    this.accepts = const [],
+  });
+
+  final Object? value;
+  final VarType type;
+  final NodeAccess access;
+
+  final String? field;
+
+  final Map<String, Object?> args;
+
+  final List<String> accepts;
+
+  bool takes(String category) => accepts.contains(category);
+
+  final bool exposed;
+
+  final bool required;
+
+  FieldSpec? fieldSpec({
+    FieldLibrary library = const FieldLibrary(),
+    String pack = '',
+  }) {
+    if (!exposed || isConditional) return null;
+    final name = switch (type) {
+      VarType.any || VarType.text => FieldType.text.name,
+      VarType.number => FieldType.number.name,
+      VarType.bool => FieldType.toggle.name,
+      VarType.field => field,
+      VarType.colour || VarType.node || VarType.nodes => null,
+    };
+    if (name == null) return null;
+    return FieldSpec.fromJson(
+      {
+        'type': name,
+        if (type == VarType.number) 'decimal': true,
+        if (required) 'required': true,
+        'default': ?value,
+      },
+      library: library,
+      pack: pack,
+    );
+  }
+
+  Variable over(Variable? under) {
+    if (under == null) return this;
+    if (type != VarType.any || access != NodeAccess.protected) {
+      return args.isEmpty && under.args.isNotEmpty && type == under.type
+          ? _with(args: under.args)
+          : this;
+    }
+    return _with(
+      type: under.type,
+      access: under.access,
+      exposed: under.exposed,
+      field: under.field,
+      args: args.isEmpty ? under.args : args,
+      required: under.required,
+      accepts: accepts.isEmpty ? under.accepts : accepts,
+    );
+  }
+
+  Variable _with({
+    VarType? type,
+    NodeAccess? access,
+    bool? exposed,
+    String? field,
+    Map<String, Object?>? args,
+    bool? required,
+    List<String>? accepts,
+  }) => Variable(
+    value,
+    type: type ?? this.type,
+    access: access ?? this.access,
+    exposed: exposed ?? this.exposed,
+    required: required ?? this.required,
+    when: when,
+    cases: cases,
+    otherwise: otherwise,
+    field: field ?? this.field,
+    args: args ?? this.args,
+    accepts: accepts ?? this.accepts,
+  );
+
+  Variable withValue(Object? value) => Variable(
+    value,
+    type: type,
+    access: access,
+    field: field,
+    args: args,
+    required: required,
+    accepts: accepts,
+  );
+
+  final String? when;
+  final List<VarCase> cases;
+  final Object? otherwise;
+
+  bool get isConditional => when != null;
+
+  factory Variable.fromJson(Object? json) {
+    if (json is! Map<Object?, Object?> || !_declares(json)) {
+      return Variable(json);
+    }
+    final (type, field) = typeOf(json['type']);
+    return Variable(
+      json['value'],
+      type: type,
+      field: field,
+      args: switch (json['with']) {
+        final Map<Object?, Object?> args => {
+          for (final MapEntry(:key, :value) in args.entries)
+            if (key is String) key: value,
+        },
+        _ => const {},
+      },
+      access:
+          NodeAccess.values.asNameMap()[json['access']] ?? NodeAccess.protected,
+      exposed: json['exposed'] != false,
+      required: json['required'] == true,
+      accepts: [
+        if (json['accepts'] case final List<Object?> several)
+          for (final one in several)
+            if (one is String && one.isNotEmpty) one,
+      ],
+      when: switch (json['when']) {
+        final String looked => looked,
+        _ => null,
+      },
+      cases: [
+        if (json['cases'] case final List<Object?> cases)
+          for (final entry in cases) ?VarCase.fromJson(entry),
+      ],
+      otherwise: json['else'],
+    );
+  }
+
+  static const _declarationKeys = {
+    'value',
+    'when',
+    'cases',
+    'else',
+    'type',
+    'with',
+    'access',
+    'exposed',
+    'required',
+    'accepts',
+  };
+
+  static bool _declares(Map<Object?, Object?> json) =>
+      json.containsKey('value') ||
+      (json.isNotEmpty && json.keys.every(_declarationKeys.contains));
+
+  static (VarType, String?) typeOf(Object? written) => switch (written) {
+    final String name when VarType.values.asNameMap()[name] != null => (
+      VarType.values.asNameMap()[name]!,
+      null,
+    ),
+    final String id when id.trim().isNotEmpty => (VarType.field, id.trim()),
+    _ => (VarType.any, null),
+  };
+
+  Object? get plainValueJson => switch (value) {
+    final Map<Object?, Object?> map when _declares(map) => {'value': map},
+    _ => value,
+  };
+
+  Object? toJson() =>
+      !isConditional &&
+          access == NodeAccess.protected &&
+          type == VarType.any &&
+          args.isEmpty &&
+          accepts.isEmpty &&
+          exposed &&
+          !required
+      ? plainValueJson
+      : {
+          if (isConditional) ...{
+            'when': when,
+            'cases': [for (final entry in cases) entry.toJson()],
+            'else': otherwise,
+          } else
+            'value': value,
+          if (type == VarType.field && field != null)
+            'type': field
+          else if (type != VarType.any)
+            'type': type.name,
+          if (args.isNotEmpty) 'with': args,
+          if (accepts.isNotEmpty) 'accepts': accepts,
+          if (access != NodeAccess.protected) 'access': access.name,
+          if (!exposed) 'exposed': false,
+          if (required) 'required': true,
+        };
+
+  Object? result(Object? Function(String template) read) {
+    Object? told(Object? raw) =>
+        raw is String && raw.contains('{{') ? read(raw) : raw;
+    if (!isConditional) return told(value);
+    final input = read(when!);
+    for (final entry in cases) {
+      if (VarCase(entry.test, told(entry.value), null).holds(input)) {
+        return told(entry.then);
+      }
+    }
+    return told(otherwise);
+  }
+}
+
+typedef Variables = Map<String, Variable>;
+
+bool _conditional(Map<String, Object?> one) => one['conditional'] == true;
+
+bool isFieldTyped(Map<String, Object?> one) =>
+    Variable.typeOf(one['type']).$1 == VarType.field;
+
+bool _isNode(Map<String, Object?> one) => one['type'] == VarType.node.name;
+
+const _fixed = {VarType.number, VarType.bool, VarType.colour, VarType.node};
+
+bool hasTypedValue(Map<String, Object?> one) =>
+    !_conditional(one) && _fixed.any((type) => type.name == one['type']);
+
+bool Function(Map<String, Object?> one) _valueOf(VarType type) =>
+    (one) =>
+        hasTypedValue(one) &&
+        one['type'] == type.name &&
+        one['expression'] != true;
+
+Field variableOptions({
+  Map<String, String> nodes = const {},
+  Map<String, String> premade = const {},
+  bool exposable = false,
+}) => Field(
+  'vars',
+  'Add variable',
+  FieldType.list,
+  heading: 'name',
+  asks: 'Variable name',
+  blank: const {'name': 'name'},
+  fields: (one) => [
+    Field(
+      'type',
+      'Type',
+      FieldType.choice,
+      defaultValue: VarType.any.name,
+      choices: {
+        for (final type in VarType.values)
+          if (type != VarType.field) type.name: type.label,
+        ...premade,
+      },
+    ),
+    Field(
+      'access',
+      'Access',
+      FieldType.choice,
+      defaultValue: NodeAccess.protected.name,
+      choices: {
+        for (final access in NodeAccess.values) access.name: access.label,
+      },
+    ),
+    if (exposable)
+      const Field('exposed', 'Exposed', FieldType.toggle, defaultValue: true),
+    const Field('conditional', 'Conditional', FieldType.toggle),
+    const Field(
+      'expression',
+      'Expression',
+      FieldType.toggle,
+      when: hasTypedValue,
+    ),
+    Field(
+      'value',
+      'Value',
+      FieldType.template,
+      when: (one) =>
+          !_conditional(one) &&
+          !isFieldTyped(one) &&
+          (!hasTypedValue(one) || one['expression'] == true),
+    ),
+    Field(
+      'value',
+      'Value',
+      FieldType.number,
+      min: -1000000,
+      max: 1000000,
+      decimal: true,
+      when: _valueOf(VarType.number),
+    ),
+    Field('value', 'Value', FieldType.toggle, when: _valueOf(VarType.bool)),
+    Field('value', 'Value', FieldType.colour, when: _valueOf(VarType.colour)),
+    Field(
+      'value',
+      'Value',
+      FieldType.choice,
+      unset: 'None',
+      choices: {
+        if (one['value'] case final String saved when saved.isNotEmpty)
+          saved: saved,
+        ...nodes,
+      },
+      when: _valueOf(VarType.node),
+    ),
+    Field(
+      'with',
+      'Add argument',
+      FieldType.list,
+      heading: 'name',
+      asks: 'Argument name',
+      blank: const {'name': 'name'},
+      fields: (_) => const [Field('value', 'Value', FieldType.template)],
+      when: (one) => !_conditional(one) && _isNode(one),
+    ),
+    const Field('when', 'Based on', FieldType.template, when: _conditional),
+    Field(
+      'cases',
+      'Add case',
+      FieldType.list,
+      when: _conditional,
+      blank: {'test': VarTest.equals.name},
+      fields: (_) => [
+        Field(
+          'test',
+          'If it',
+          FieldType.choice,
+          choices: {for (final test in VarTest.values) test.name: test.label},
+        ),
+        const Field('value', 'Value', FieldType.value),
+        const Field('then', 'Then', FieldType.value),
+      ],
+    ),
+    const Field('else', 'Else', FieldType.value, when: _conditional),
+  ],
+);
+
+List<Map<String, Object?>> variablesToForm(Variables variables) => [
+  for (final MapEntry(key: name, value: variable) in variables.entries)
+    {
+      'name': name,
+      'type': variable.type == VarType.field
+          ? variable.field ?? VarType.any.name
+          : variable.type.name,
+      'access': variable.access.name,
+      if (variable.args.isNotEmpty)
+        'with': [
+          for (final MapEntry(:key, :value) in variable.args.entries)
+            {'name': key, 'value': '$value'},
+        ],
+      if (!variable.exposed) 'exposed': false,
+      if (variable.required) 'required': true,
+      if (variable.accepts.isNotEmpty) 'accepts': variable.accepts,
+      if (variable.isConditional) ...{
+        'conditional': true,
+        'when': variable.when,
+        'cases': [
+          for (final entry in variable.cases)
+            {'test': entry.test.name, 'value': entry.value, 'then': entry.then},
+        ],
+        'else': variable.otherwise,
+      } else if (variable.value case final value?) ...{
+        if (value is String && value.contains('{{')) 'expression': true,
+        'value': switch (variable.type) {
+          VarType.number when value is num => value,
+          VarType.bool when value is bool => value,
+          VarType.field when value is Map => value,
+          _ => '$value',
+        },
+      },
+    },
+];
+
+Variables variablesFromForm(List<Map<String, Object?>> form) {
+  final variables = <String, Variable>{};
+  for (final one in form) {
+    final name = '${one['name'] ?? ''}'.replaceAll(RegExp('[^A-Za-z0-9_]'), '');
+    if (name.isEmpty || name == enabledKey || variables.containsKey(name)) {
+      continue;
+    }
+    final conditional = _conditional(one);
+    final (type, field) = Variable.typeOf(one['type']);
+    variables[name] = Variable(
+      conditional
+          ? null
+          : one['value'] is Map
+          ? one['value']
+          : typedValue('${one['value'] ?? ''}'),
+      type: type,
+      field: field,
+      args: {
+        if (one['with'] case final List<Object?> args when !conditional)
+          for (final arg in args)
+            if (arg is Map && '${arg['name'] ?? ''}'.isNotEmpty)
+              '${arg['name']}': arg['value'] ?? '',
+      },
+      access:
+          NodeAccess.values.asNameMap()[one['access']] ?? NodeAccess.protected,
+      exposed: one['exposed'] != false,
+      required: one['required'] == true,
+      accepts: [
+        if (one['accepts'] case final List<Object?> several)
+          for (final category in several) '$category',
+      ],
+      when: conditional ? '${one['when'] ?? ''}' : null,
+      cases: [
+        if (one['cases'] case final List<Object?> cases when conditional)
+          for (final entry in cases)
+            if (entry is Map)
+              VarCase(
+                VarTest.values.asNameMap()[entry['test']] ?? VarTest.equals,
+                entry['value'],
+                entry['then'],
+              ),
+      ],
+      otherwise: conditional ? one['else'] : null,
+    );
+  }
+  return variables;
+}
+
+Variables variablesFromJson(Object? json) => {
+  if (json is Map)
+    for (final MapEntry(:key, :value) in json.entries)
+      if (key is String && key.isNotEmpty) key: Variable.fromJson(value),
+};
+
+Map<String, Object?> variablesToJson(Variables variables) => {
+  for (final MapEntry(:key, :value) in variables.entries) key: value.toJson(),
+};

@@ -1,0 +1,38 @@
+name: openlauncher_engine
+description: Runs nodes, packs and areas on every client, without knowing the device or where its host is.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
+
+dependencies:
+  crypto: ^3.0.7
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.4.3
+  flutter_svg: ^2.3.0
+  http: ^1.6.0
+  openlauncher_capabilities:
+    path: ../capabilities
+  openlauncher_domain:
+    path: ../domain
+  openlauncher_protocol:
+    path: ../protocol
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  video_player: ^2.14.1
+
+dev_dependencies:
+  fake_async: ^1.3.3
+  flutter_test:
+    sdk: flutter
+  json_schema: ^5.2.2
+  openlauncher_adapters_fake:
+    path: ../adapters/fake
+  openlauncher_host:
+    path: ../host
+  openlauncher_links:
+    path: ../links
+  openlauncher_testing:
+    path: ../testing

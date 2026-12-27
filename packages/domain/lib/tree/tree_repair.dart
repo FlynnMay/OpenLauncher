@@ -1,0 +1,225 @@
+import 'package:openlauncher_domain/fields/field.dart';
+import 'package:openlauncher_domain/json/json_read.dart';
+import 'package:openlauncher_domain/modules/modules.dart';
+import 'package:openlauncher_domain/nodes/node.dart';
+import 'package:openlauncher_domain/tree/tree.dart';
+
+Map<String, Object?> _kept(
+  Map<String, Object?> values,
+  Map<String, Object?> sound,
+) => {
+  for (final MapEntry(:key, :value) in {...values, ...sound}.entries)
+    if (value != null) key: value is double ? tidy(value) : value,
+};
+
+extension LayoutRepair on Layout {
+  Layout normalised() => _Repair(this).repaired();
+
+  Layout withNodes(
+    Iterable<String> nodeIds, {
+    required Node? Function(String nodeId, String id) instance,
+    Map<String, String> names = const {},
+    Set<String>? known,
+  }) {
+    final there = {
+      ...known ?? nodeIds,
+      for (final node in all)
+        if (node.isContainer || node.isInstance) node.id,
+    };
+    final kept = rebuild(
+      (_, items) => [
+        for (final item in items)
+          if (!item.isInstance || item.handed.every(there.contains)) item,
+      ],
+    );
+    final placed = {...removed};
+    final itemIds = <String>{};
+    for (final item in kept.all) {
+      itemIds.add(item.id);
+      placed.addAll(item.handed);
+    }
+    String autoId(String nodeId) {
+      final id = freeId(Node.autoId(nodeId, names[nodeId]), itemIds);
+      itemIds.add(id);
+      return id;
+    }
+
+    final unplaced = [
+      for (final id in nodeIds)
+        if (placed.add(id)) ?instance(id, autoId(id)),
+    ];
+    return kept.rebuild(
+      (container, items) =>
+          container.id == inbox ? [...items, ...unplaced] : items,
+    );
+  }
+}
+
+class _Repair {
+  _Repair(this._layout) {
+    for (final screen in _screens) {
+      _ids.add(screen.id);
+    }
+  }
+
+  final Layout _layout;
+
+  late final List<Screen> _screens = _uniqueScreens();
+
+  late final Set<String> _reserved = {
+    for (final container in _layout.opening) container.id,
+  };
+
+  final Set<String> _ids = {};
+
+  List<Screen> _uniqueScreens() {
+    final screenIds = <String>{};
+    final unique = [
+      for (final screen in _layout.screens)
+        if (screen.id.isNotEmpty && screenIds.add(screen.id)) screen,
+    ];
+    return unique.isEmpty ? [Screen.empty(Layout.homeId)] : unique;
+  }
+
+  Layout repaired() {
+    final result = [
+      for (final screen in _screens)
+        screen.withRoot(_container(screen.root, 1)),
+    ];
+    final start =
+        result
+            .where((screen) => screen.id == _layout.startup.screen)
+            .firstOrNull ??
+        result.first;
+    return Layout(
+      screens: result,
+      removed: _layout.removed.difference(_handedBy(result)),
+      inbox: _holdsContainer(result, _layout.inbox)
+          ? _layout.inbox
+          : start.root.id,
+      startup: Startup(start.id, remember: _layout.startup.remember),
+    );
+  }
+
+  Set<String> _handedBy(List<Screen> screens) => {
+    for (final item in screens.expand((screen) => screen.root.contents))
+      if (item.isInstance) ...item.handed,
+  };
+
+  bool _holdsContainer(List<Screen> screens, String id) => screens.any(
+    (screen) =>
+        screen.root.cellContainers.any((container) => container.id == id),
+  );
+
+  String _freshId(String wanted, String fallback, {bool docked = false}) {
+    final id = docked && _reserved.remove(wanted)
+        ? wanted
+        : freeId(wanted.isEmpty ? fallback : wanted, {..._ids, ..._reserved});
+    _ids.add(id);
+    return id;
+  }
+
+  Node _container(Node container, int depth) {
+    final sound = container.withId(
+      _freshId(container.id, 'layout', docked: container.isOverlay),
+    );
+    final withOverlay = _withOverlayModule(
+      _withLayoutModule(sound, container),
+      container,
+    );
+    return withOverlay.copyWith(
+      children: [
+        for (final child in container.children)
+          ..._fitted(child, withOverlay, depth),
+      ],
+    );
+  }
+
+  Node _withLayoutModule(Node sound, Node container) {
+    final layout = container.values(layoutModule.name);
+    if (layout == null) return sound;
+    final columns = container.columns.clamp(1, LayoutModule.maxColumns);
+    final partial = container.isInstance;
+    return sound.withModule(
+      layoutModule.name,
+      _kept(layout, {
+        if (!partial || layout.containsKey('mode')) 'mode': container.mode.name,
+        if (!partial || layout.containsKey('columns')) 'columns': columns,
+        'spacing': _within(container.spacing, 0, LayoutModule.maxSpacing),
+        'rowHeight': _within(
+          container.rowHeight,
+          LayoutModule.minRowHeight,
+          LayoutModule.maxRowHeight,
+        ),
+        'itemW': _wholeWithin(container.itemW, columns),
+        'itemH': _wholeWithin(container.itemH, SizingModule.maxRows),
+      }),
+    );
+  }
+
+  Node _withOverlayModule(Node sound, Node container) {
+    final values = container.values(overlayModule.name);
+    if (values == null || !container.isDocked) return sound;
+    return sound.withModule(
+      overlayModule.name,
+      _kept(values, {
+        'width': _extent(container.dockWidth, 40),
+        'height': _extent(container.dockHeight, 40),
+        'closed': container.edge == null ? null : _extent(container.closed, 0),
+        for (final field in overlayModule.fields)
+          if (field.type == FieldType.choice &&
+              field.key != 'dock' &&
+              !field.choices.containsKey(values[field.key]))
+            field.key: null,
+      }),
+    );
+  }
+
+  Iterable<Node> _fitted(Node item, Node parent, int depth) sync* {
+    if (item.isContainer && !item.isOverlay && depth >= Node.maxDepth) {
+      for (final child in item.children) {
+        yield* _fitted(child, parent, depth);
+      }
+      return;
+    }
+    if (item.isOverlay) {
+      yield _container(item, 1);
+      return;
+    }
+    final repaired = item.isContainer
+        ? _container(item, depth + 1)
+        : item.withId(_freshId(item.id, 'item'));
+    yield parent.mode.inLine || parent.mode == LayoutMode.free
+        ? repaired
+        : _sizedInCells(repaired, item, parent.reach);
+  }
+
+  Node _sizedInCells(Node repaired, Node item, int columns) {
+    final w = _fit(item.w.isFinite ? item.w : 1, 1, columns);
+    final x = item.x, y = item.y;
+    final placed = x != null && y != null && x.isFinite && y.isFinite;
+    return repaired.sized(
+      w,
+      _fit(item.h.isFinite ? item.h : 1, 1, SizingModule.maxRows),
+      x: placed ? _fit(x, 0, columns - w) : null,
+      y: placed ? _fit(y, 0, 999) : null,
+    );
+  }
+
+  static double _fit(double value, num low, num high) =>
+      value.roundToDouble().clamp(low, high).toDouble();
+
+  static double? _within(double? value, num low, num high) =>
+      value != null && value.isFinite
+      ? value.clamp(low, high).toDouble()
+      : null;
+
+  static double? _wholeWithin(double? value, num most) =>
+      _within(value, 1, most)?.roundToDouble();
+
+  static Object? _extent(double? size, num least) => size == OverlayModule.fill
+      ? 'fill'
+      : size != null && size.isFinite
+      ? size.clamp(least, OverlayModule.maxExtent).toDouble()
+      : null;
+}

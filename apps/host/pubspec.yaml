@@ -1,0 +1,12 @@
+name: openlauncher_host_app
+description: The host on its own, for a PC, a Pi or Docker.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+resolution: workspace
+
+dependencies:
+  openlauncher_host:
+    path: ../../packages/host
+  path: ^1.9.1
