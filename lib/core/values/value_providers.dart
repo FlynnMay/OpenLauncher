@@ -8,10 +8,6 @@ import 'package:http/http.dart' as http;
 import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
 final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final tickProvider = Provider.autoDispose.family<DateTime, bool>((
@@ -53,10 +49,6 @@ final webValueProvider = FutureProvider.autoDispose.family<Object?, WebFetch>((
     rethrow;
   }
 }, retry: (_, _) => null);
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 const _longestFetch = Duration(seconds: 15);
 

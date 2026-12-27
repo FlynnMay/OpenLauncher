@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A row of a [TreeView]: a checkable or pickable [value], a heading over
-/// [children], or both.
 @immutable
 class TreeNode<T> {
   const TreeNode({
@@ -15,17 +13,13 @@ class TreeNode<T> {
 
   final String label;
 
-  /// Null for a pure heading, which is checked when all its children are.
   final T? value;
   final List<TreeNode<T>> children;
 
   final Widget? leading, trailing;
 
-  /// A stable identity, so a heading keeps its open state when nodes are
-  /// rebuilt.
   final Object? id;
 
-  /// This row's value and all below it.
   Iterable<T> get values sync* {
     if (value case final value?) yield value;
     for (final child in children) {
@@ -34,9 +28,6 @@ class TreeNode<T> {
   }
 }
 
-/// A checkbox tree with collapsible headings; a heading toggles everything
-/// under it. [TreeView.pick] is the same without checkboxes: a click picks a
-/// row.
 class TreeView<T> extends StatefulWidget {
   const TreeView({
     super.key,
@@ -70,7 +61,6 @@ class TreeView<T> extends StatefulWidget {
 }
 
 class _TreeViewState<T> extends State<TreeView<T>> {
-  /// Headings toggled from their initial state.
   final _toggled = <Object>{};
 
   static const _indent = 20.0;
@@ -95,12 +85,10 @@ class _TreeViewState<T> extends State<TreeView<T>> {
         widget.checked.contains(node.value);
     yield InkWell(
       onTap: onPicked != null
-          // A pure heading only expands and collapses.
           ? switch (node.value) {
               final value? => () => onPicked(value),
               null => parent ? () => _toggle(node) : null,
             }
-          // From some to all, from all to none.
           : values.isEmpty
           ? null
           : () => widget.onChanged!(values, !all),
@@ -124,7 +112,6 @@ class _TreeViewState<T> extends State<TreeView<T>> {
                   : null,
             ),
             if (onPicked == null)
-              // The row handles the click.
               IgnorePointer(
                 child: Checkbox(
                   tristate: true,

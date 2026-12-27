@@ -1,13 +1,9 @@
 import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// Whether [address] is the web's: an `http://` or `https://` address is a
-/// request to it, made by the TV, which holds the secrets.
 bool isWebAddress(String address) =>
     address.startsWith('http://') || address.startsWith('https://');
 
-/// What running any `http(s)://` address does. The address itself is the
-/// `url` argument.
 Operation webOperation(HttpService http) => Operation(
   address: 'https://',
   label: 'Make a web request',

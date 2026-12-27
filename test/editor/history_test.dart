@@ -61,7 +61,6 @@ void main() {
     EditorHistory history() => container.read(historyProvider.notifier);
     Moments moments() => container.read(historyProvider);
 
-    /// Takes the cards that hold [entity] off the screen, as one edit.
     Future<void> takeOff(String node) async {
       await container
           .read(commandsProvider)
@@ -94,7 +93,6 @@ void main() {
       expect(container.read(selectionProvider), {card});
       expect(moments().past, isEmpty);
       expect(moments().future, hasLength(1));
-      // The TV does each step.
       expect(tv.sent, ['edit', 'undo']);
 
       await history().redo();
@@ -104,7 +102,6 @@ void main() {
       expect(moments().past, hasLength(1));
       expect(moments().future, isEmpty);
 
-      // With nothing left to redo, nothing happens.
       await history().redo();
       expect(tv.sent, hasLength(3));
     });
@@ -131,7 +128,6 @@ void main() {
       });
       expect(moments().past, hasLength(3));
 
-      // Undoing past an upload only stops pointing at its file.
       await history().undo();
       await pumpEventQueue();
       expect(config().overrides.keys, ['system:app/a']);
@@ -237,7 +233,6 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
-    // Settling would wait for the message to go again.
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('That layout is gone.'), findsOneWidget);
@@ -297,7 +292,6 @@ void main() {
     expect(ref.read(selectionProvider), picked);
     expect(button('redo').onPressed, isNotNull);
 
-    // The button does what Ctrl+Shift+Z and Ctrl+Y do.
     await tester.tap(find.byIcon(Icons.redo));
     await tester.pumpAndSettle();
     expect(placed(), isFalse);

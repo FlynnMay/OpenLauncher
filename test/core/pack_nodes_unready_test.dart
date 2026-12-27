@@ -8,8 +8,6 @@ import 'package:openlauncher/core/values/values.dart';
 
 import '../support/things.dart';
 
-/// A pack whose source cannot be asked until its host is set, as Home
-/// Assistant's is.
 void main() {
   final hub = Pack.fromJson(
     {

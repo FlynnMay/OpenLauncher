@@ -27,7 +27,6 @@ void main() {
       expect(off.focusable, isFalse);
       expect(off.values('focus'), isNull);
       expect(off.visual, isNull);
-      // Switched on, it reads without the switch.
       expect(off.style, {'background': '#ff0000ff'});
       expect(Node.fromJson(off.toJson()).modules, off.modules);
     });
@@ -41,7 +40,6 @@ void main() {
       expect(styled.isOff('focus'), isTrue);
       expect(styled.values('focus'), isNull);
       expect(styled.modules['focus'], {enabledKey: false, 'scale': 104});
-      // Its switch is a value like any other.
       final on = styled.withValue('focus', enabledKey, null);
       expect(on.focusScale, 1.04);
       final pressed = withPressable(off, {
@@ -61,7 +59,6 @@ void main() {
       final drawn = resolved(button, prefabs);
       expect(drawn.added('focus'), isTrue);
       expect(drawn.focusable, isFalse);
-      // The prefab's values stay under the switch.
       expect(drawn.modules['focus']?['scale'], 103);
 
       final prefab = prefabs['system:button']!;

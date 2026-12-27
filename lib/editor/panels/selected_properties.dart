@@ -15,8 +15,6 @@ import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher/features/home/picture.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
-/// Settings of the selection. With several selected, only shared settings
-/// show and changes apply to all.
 class SelectedProperties extends ConsumerWidget {
   const SelectedProperties({super.key, required this.found});
 
@@ -31,8 +29,6 @@ class SelectedProperties extends ConsumerWidget {
     void each(void Function(Handle node) how) =>
         editNodes(context, ref, ids, how);
 
-    // In an open prefab: the prefab, the variant shown when its edits are
-    // overrides, and whether the selection is the prefab's root.
     final prefab = ref.watch(editedPrefabProvider);
     final shown = ref.watch(prefabModeProvider)?.variant;
     final variant = prefab == null || prefab.isBase(shown)
@@ -61,7 +57,6 @@ class SelectedProperties extends ConsumerWidget {
                   revertOverride(context, ref, single.id, module, key),
             ),
           ]),
-        // Name and picture apply to auto-placed entities (apps, inputs) only.
         if (single != null &&
             single.isInstance &&
             (nodes.byId(single.handed.firstOrNull)?.inbox ?? false))
@@ -125,7 +120,6 @@ class SelectedProperties extends ConsumerWidget {
           inPrefab: prefab != null,
           exposable: isRoot,
           inOverlay: found.any((one) => one.overlay != null),
-          // What the nodes around it hand down.
           scope: {
             if (single != null)
               for (final container in [
@@ -148,8 +142,6 @@ class SelectedProperties extends ConsumerWidget {
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('Remove'),
                 ),
-                // A container or primitive on the screen can be saved for
-                // reuse.
                 if (single != null &&
                     prefab == null &&
                     !single.isInstance &&
@@ -167,7 +159,6 @@ class SelectedProperties extends ConsumerWidget {
   }
 }
 
-/// An entity's name and picture.
 class _NodeDetails extends ConsumerStatefulWidget {
   const _NodeDetails({required this.nodeId});
 
@@ -186,7 +177,6 @@ class _NodeDetailsState extends ConsumerState<_NodeDetails>
     final node = nodes.byId(widget.nodeId);
     if (node == null) return const SizedBox.shrink();
     final config = ref.watch(configProvider).value;
-    // What the user gave it: their own node, or an override on a pack's.
     final set = config?.overrides[node.id];
     final given =
         config?.nodes.byId(node.id) ?? Node(id: node.id).overridden(set);
@@ -200,7 +190,6 @@ class _NodeDetailsState extends ConsumerState<_NodeDetails>
       CommitField(
         label: 'Name',
         value: node.name,
-        // Empty restores the device's name.
         onChanged: (name) => change(() => setName(context, ref, node.id, name)),
       ),
       if (set?['name'] != null)
@@ -235,7 +224,6 @@ class _NodeDetailsState extends ConsumerState<_NodeDetails>
                     title: 'Use picture from',
                     nodes: [
                       for (final other in nodes)
-                        // Only entities that have pictures.
                         if (other.id != node.id && other.inbox) other,
                     ],
                   );
@@ -257,9 +245,6 @@ class _NodeDetailsState extends ConsumerState<_NodeDetails>
   }
 }
 
-/// A folder's name and picture.
-/// The node an instance is handed, as a card shows it: its name and picture,
-/// and ways to open it, select it or delete it.
 class _HandedNode extends ConsumerWidget {
   const _HandedNode({required this.node, required this.onRename});
 

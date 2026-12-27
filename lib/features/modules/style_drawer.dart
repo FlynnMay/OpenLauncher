@@ -4,11 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 
-/// The style's fill as a colour or a gradient.
 ({Color? color, Gradient? gradient}) styleFill(BoxStyle style) {
   final colors = [for (final color in style.colors) Color(color)];
   if (colors.length < 2) return (color: colors.firstOrNull, gradient: null);
-  // CSS angles: 0 points up and they grow clockwise.
   final radians = style.angle * pi / 180;
   final towards = Alignment(sin(radians), -cos(radians));
   return (
@@ -22,7 +20,6 @@ import 'package:openlauncher/core/layout/layout.dart';
   );
 }
 
-/// Corner radii from [style], or [fallback] for all.
 BorderRadius styleShape(BoxStyle style, double fallback) =>
     switch (style.corners) {
       [final topLeft, final topRight, final bottomRight, final bottomLeft] =>
@@ -48,7 +45,6 @@ List<BoxShadow>? styleShadow(BoxStyle style) => style.shadow == 0
 Widget styleOpacity(BoxStyle style, Widget child) =>
     style.opacity == 1 ? child : Opacity(opacity: style.opacity, child: child);
 
-/// The inherited style for the widgets below: text colour, size and the like.
 class StyleScope extends InheritedWidget {
   const StyleScope({super.key, required this.values, required super.child});
 
@@ -58,7 +54,6 @@ class StyleScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<StyleScope>()?.values ??
       const {};
 
-  /// [child] with [style]'s inherited properties added to the scope.
   static Widget under(BuildContext context, Style style, Widget child) {
     final own = inheritedOf(style);
     return own.isEmpty
@@ -71,17 +66,12 @@ class StyleScope extends InheritedWidget {
       !mapEquals(values, oldWidget.values);
 }
 
-/// Corner radius of a box whose style sets none.
 const defaultCorner = 10.0;
 
-/// Padding inside [box]: its own, else some once it paints something.
 double paddingOf(BoxStyle box) => box.padding ?? (box.isEmpty ? 0 : 8);
 
-/// How far a focused child may show past a box that clips what is in it but
-/// paints nothing.
 const overhang = 12.0;
 
-/// Clips [by] outside the box.
 class Inflated extends CustomClipper<Rect> {
   const Inflated(this.by);
 
@@ -94,9 +84,6 @@ class Inflated extends CustomClipper<Rect> {
   bool shouldReclip(Inflated oldClipper) => oldClipper.by != by;
 }
 
-/// Paints a node's Style around [child]: fill and shadow behind, border over
-/// it, taking no space, and clips it if asked. Padding and opacity are
-/// applied by the node.
 class NodeBox extends StatelessWidget {
   const NodeBox({super.key, required this.box, required this.child});
 

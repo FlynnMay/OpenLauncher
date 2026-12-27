@@ -3,7 +3,6 @@ import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
 
-/// The comparison a conditional case makes.
 enum VarTest {
   equals('is'),
   not('is not'),
@@ -16,8 +15,6 @@ enum VarTest {
   final String label;
 }
 
-/// One case: the result is [then] when the input passes [test] against
-/// [value].
 @immutable
 class VarCase {
   const VarCase(this.test, this.value, this.then);
@@ -55,7 +52,6 @@ class VarCase {
   }
 }
 
-/// The type of a variable's value.
 enum VarType {
   any('Any'),
   text('Text'),
@@ -63,15 +59,10 @@ enum VarType {
   bool('Boolean'),
   colour('Colour'),
 
-  /// An entity or component id. The variable stands for it, so
-  /// `{{name.label}}` works; this is how an entity is passed to children.
   entity('Entity'),
 
-  /// Nodes an instance puts in a slot of its prefab; never read as a value.
   nodes('Nodes'),
 
-  /// A premade field of a pack, named by [Variable.field]; its value is what
-  /// that field holds.
   field('Field');
 
   const VarType(this.label);
@@ -79,10 +70,6 @@ enum VarType {
   final String label;
 }
 
-/// A named value on a component.
-///
-/// With a [when] it is conditional: [when] is evaluated and the result is the
-/// `then` of the first matching case, else [otherwise].
 @immutable
 class Variable {
   const Variable(
@@ -99,36 +86,22 @@ class Variable {
     this.accepts = const [],
   });
 
-  /// The value, when not conditional.
   final Object? value;
   final VarType type;
   final NodeAccess access;
 
-  /// The premade field a [VarType.field] variable is, `system:location`.
   final String? field;
 
-  /// What an entity-typed one gives the entity it names, as templates; an
-  /// argument that comes out blank is not given. See `Source.variables`.
   final Map<String, Object?> args;
 
-  /// What an entity typed one holds: the categories of entity it takes. Empty
-  /// takes any, but offers nothing; a prefab is the card of the categories
-  /// its entity variable lists.
   final List<String> accepts;
 
-  /// Whether it names [category] as one it takes.
   bool takes(String category) => accepts.contains(category);
 
-  /// On a prefab's root: whether an instance shows it as a field.
   final bool exposed;
 
-  /// Whatever reads it cannot go on while it has no value: a source is not
-  /// fetched.
   final bool required;
 
-  /// This variable with the type and access of [under], its prefab's
-  /// declaration, when it sets neither. One of the same type that is asked
-  /// with no arguments of its own is asked with the prefab's.
   Variable over(Variable? under) {
     if (under == null) return this;
     if (type != VarType.any || access != NodeAccess.protected) {
@@ -169,7 +142,6 @@ class Variable {
     accepts: accepts ?? this.accepts,
   );
 
-  /// This type and access, holding [value] instead: an instance's value.
   Variable withValue(Object? value) => Variable(
     value,
     type: type,
@@ -180,7 +152,6 @@ class Variable {
     accepts: accepts,
   );
 
-  /// The template a conditional evaluates.
   final String? when;
   final List<VarCase> cases;
   final Object? otherwise;
@@ -224,9 +195,6 @@ class Variable {
     );
   }
 
-  /// A map with a `value` is always a declaration, whatever else it holds.
-  /// Without one it is a declaration only when every key is one of these;
-  /// any other map is plain data.
   static const _declarationKeys = {
     'value',
     'when',
@@ -244,7 +212,6 @@ class Variable {
       json.containsKey('value') ||
       (json.isNotEmpty && json.keys.every(_declarationKeys.contains));
 
-  /// A type is a [VarType] name, else a premade field's id.
   static (VarType, String?) typeOf(Object? written) => switch (written) {
     final String name when VarType.values.asNameMap()[name] != null => (
       VarType.values.asNameMap()[name]!,
@@ -254,7 +221,6 @@ class Variable {
     _ => (VarType.any, null),
   };
 
-  /// A map value that would read back as a declaration is wrapped.
   Object? get plainValueJson => switch (value) {
     final Map<Object?, Object?> map when _declares(map) => {'value': map},
     _ => value,
@@ -287,7 +253,6 @@ class Variable {
           if (required) 'required': true,
         };
 
-  /// Its current value; [read] evaluates a template.
   Object? result(Object? Function(String template) read) {
     Object? told(Object? raw) =>
         raw is String && raw.contains('{{') ? read(raw) : raw;
@@ -306,17 +271,13 @@ typedef Variables = Map<String, Variable>;
 
 bool _conditional(Map<String, Object?> one) => one['conditional'] == true;
 
-/// Whether the form row [one] is typed as a premade field.
 bool isFieldTyped(Map<String, Object?> one) =>
     Variable.typeOf(one['type']).$1 == VarType.field;
 
 bool _isEntity(Map<String, Object?> one) => one['type'] == VarType.entity.name;
 
-/// Types with a control of their own; `expression` in a row swaps it for a
-/// template.
 const _fixed = {VarType.number, VarType.bool, VarType.colour, VarType.entity};
 
-/// Whether the form row [one] is of a type with a control of its own.
 bool hasTypedValue(Map<String, Object?> one) =>
     !_conditional(one) && _fixed.any((type) => type.name == one['type']);
 
@@ -326,9 +287,6 @@ bool Function(Map<String, Object?> one) _valueOf(VarType type) =>
         one['type'] == type.name &&
         one['expression'] != true;
 
-/// The editor's form is generated from this, over [variablesToForm]. An
-/// entity-typed value is one of [entities], id to label. [exposable] adds
-/// the tick a prefab's own variables have.
 Field variableOptions({
   Map<String, String> nodes = const {},
   Map<String, String> premade = const {},
@@ -396,7 +354,6 @@ Field variableOptions({
       FieldType.choice,
       unset: 'None',
       choices: {
-        // Keeps a saved one that is not there now.
         if (one['value'] case final String saved when saved.isNotEmpty)
           saved: saved,
         ...nodes,
@@ -435,7 +392,6 @@ Field variableOptions({
   ],
 );
 
-/// [variables] as rows for that form.
 List<Map<String, Object?>> variablesToForm(Variables variables) => [
   for (final MapEntry(key: name, value: variable) in variables.entries)
     {
@@ -462,7 +418,6 @@ List<Map<String, Object?>> variablesToForm(Variables variables) => [
         'else': variable.otherwise,
       } else if (variable.value case final value?) ...{
         if (value is String && value.contains('{{')) 'expression': true,
-        // A number or a yes/no goes to its own control as it is.
         'value': switch (variable.type) {
           VarType.number when value is num => value,
           VarType.bool when value is bool => value,
@@ -473,8 +428,6 @@ List<Map<String, Object?>> variablesToForm(Variables variables) => [
     },
 ];
 
-/// Variables from form rows. Names are reduced to `[A-Za-z0-9_]`; empty,
-/// reserved and duplicate names are skipped.
 Variables variablesFromForm(List<Map<String, Object?>> form) {
   final variables = <String, Variable>{};
   for (final one in form) {
@@ -523,7 +476,6 @@ Variables variablesFromForm(List<Map<String, Object?>> form) {
   return variables;
 }
 
-/// Never throws.
 Variables variablesFromJson(Object? json) => {
   if (json is Map)
     for (final MapEntry(:key, :value) in json.entries)

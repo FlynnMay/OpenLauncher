@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 
-/// A form of fields written as a pack writes them.
 class _Form {
   _Form(
     this.tester,
@@ -19,7 +18,6 @@ class _Form {
   final FieldSecret? secret;
   Map<String, Object?> values;
 
-  /// Shown with the path of each choice asked for noted in [paths].
   Future<void> withPaths(List<String> paths) => _show(
     findAt: (path, text) async {
       paths.add(path);
@@ -118,11 +116,9 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Apple'));
     await tester.pump();
-    // Kept in the order they are listed.
     expect(form.values, {
       'fruit': ['a', 'c'],
     });
-    // At the most, so the third cannot be ticked.
     await tester.tap(find.text('Bean'));
     await tester.pump();
     expect(form.values['fruit'], ['a', 'c']);
@@ -157,7 +153,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cherry').last);
     await tester.pumpAndSettle();
-    // The menu stays open to tick another.
     await tester.tap(find.text('Apple').last);
     await tester.pumpAndSettle();
     expect(form.values['menu'], ['a', 'c']);
@@ -275,7 +270,6 @@ void main() {
       await tester.pump();
       expect(form.values, {'place': 'Perth Amboy'});
       expect(find.widgetWithText(InputChip, 'Perth Amboy'), findsOneWidget);
-      // Choosing another replaces it.
       await tester.enterText(find.byType(TextField), 'Perth');
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pump();
@@ -422,7 +416,6 @@ void main() {
     );
     await tester.enterText(find.byType(TextField), 'abc');
     await tester.pump();
-    // Not a number, so nothing to save.
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNull,
@@ -455,7 +448,6 @@ void main() {
       ),
     );
     await form.show();
-    // What is saved is never shown; only that it is.
     expect(find.textContaining('Saved on the TV'), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
@@ -524,13 +516,11 @@ void main() {
       addTearDown(tester.view.reset);
       await _Form(tester, address()).show();
       expect(find.text('Address'), findsOneWidget);
-      // The street is as wide as the city and postcode together.
       final street = width(tester, 'Street');
       expect(
         street,
         closeTo(width(tester, 'City') + width(tester, 'Postcode'), 1),
       );
-      // Country takes a row to itself, as wide as the whole grid.
       expect(width(tester, 'Country'), closeTo(street * 2 + 16, 2));
       expect(
         tester.getTopLeft(find.widgetWithText(TextField, 'City')).dy,
@@ -556,7 +546,6 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'City'), '');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
-      // Nothing left in it, so nothing kept.
       expect(form.values, {
         'address': {'city': ''},
       });

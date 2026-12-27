@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 
-/// Something being dragged: a placed component or a new one from the
-/// catalogue.
 class Dragged {
   const Dragged({
     required this.item,
@@ -14,8 +12,6 @@ class Dragged {
     this.placed = false,
   }) : docks = null;
 
-  /// A new instance of [docks]. It can only go to a free screen edge, where
-  /// it docks.
   const Dragged.docking({
     required this.label,
     required this.picture,
@@ -26,14 +22,10 @@ class Dragged {
 
   final Node item;
 
-  /// The new docked instance that [item] opens, if any.
   final Node? opens;
 
-  /// Whether [item] is already in the layout.
   final bool placed;
 
-  /// The prefab of a new instance going to an edge; [item] is then a
-  /// placeholder.
   final Prefab? docks;
 
   bool get docking => docks != null;
@@ -42,8 +34,6 @@ class Dragged {
   final Widget picture;
 }
 
-/// Makes its child draggable: at once with a mouse, after a hold with touch
-/// so swipes still scroll.
 class DragHandle extends StatelessWidget {
   const DragHandle({super.key, required this.data, required this.child});
 
@@ -58,7 +48,6 @@ class DragHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Held by its centre, slightly above the finger.
     final feedback = FractionalTranslation(
       translation: Offset(-0.5, _byFinger ? -1.1 : -0.5),
       child: _Chip(data),
@@ -69,7 +58,6 @@ class DragHandle extends StatelessWidget {
             data: data,
             delay: holdTime,
             dragAnchorStrategy: pointerDragAnchorStrategy,
-            // Over the whole page, not only the launcher's own screen.
             rootOverlay: true,
             feedback: feedback,
             childWhenDragging: resting,
@@ -78,7 +66,6 @@ class DragHandle extends StatelessWidget {
         : Draggable<Dragged>(
             data: data,
             dragAnchorStrategy: pointerDragAnchorStrategy,
-            // Over the whole page, not only the launcher's own screen.
             rootOverlay: true,
             feedback: feedback,
             childWhenDragging: resting,
@@ -87,7 +74,6 @@ class DragHandle extends StatelessWidget {
   }
 }
 
-/// The chip that follows the pointer.
 class _Chip extends StatelessWidget {
   const _Chip(this.data);
 
@@ -125,7 +111,6 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// An icon for things with no picture.
 class SymbolArt extends StatelessWidget {
   const SymbolArt(this.icon, {super.key});
 

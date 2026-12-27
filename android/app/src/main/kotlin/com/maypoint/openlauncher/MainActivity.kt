@@ -23,7 +23,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** Shows one of the TV's own questions; whether the user agreed. */
     private suspend fun ask(question: Intent): Boolean = withContext(Dispatchers.Main) {
         val waiting = CompletableDeferred<Boolean>().also { answer = it }
         startActivityForResult(question, ASK)

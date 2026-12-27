@@ -1,6 +1,3 @@
-/// Nodes, what makes them and what they read.
-library;
-
 export 'package:openlauncher_domain/nodes/nodes.dart';
 
 export 'node_data.dart';

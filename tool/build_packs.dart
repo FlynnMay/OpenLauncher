@@ -1,7 +1,3 @@
-// Zips every pack in packs/ into assets/packs/, from where the launcher
-// installs them on first run as it would an uploaded pack. The build scripts
-// run it: dart run tool/build_packs.dart
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,7 +12,6 @@ void main() {
   for (final old in out.listSync()) {
     if (!old.path.endsWith('.gitkeep')) old.deleteSync(recursive: true);
   }
-  // Pack id -> a hash of its zip: what tells the launcher it has changed.
   final index = <String, String>{};
   final packs = Directory(_from).listSync().whereType<Directory>().toList()
     ..sort((a, b) => a.path.compareTo(b.path));
@@ -34,7 +29,6 @@ void main() {
     final archive = Archive();
     for (final file in files) {
       final name = file.path.substring(pack.path.length + 1);
-      // No times, so the same pack always makes the same zip.
       archive.add(
         ArchiveFile.bytes(name.replaceAll(r'\', '/'), file.readAsBytesSync())
           ..lastModTime = 0,

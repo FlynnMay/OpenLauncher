@@ -11,7 +11,6 @@ import '../support/packs.dart';
 Node node(String id, {double w = 1, double h = 1, double? x, double? y}) =>
     cardOf('system:app/$id', id: id, w: w, h: h, x: x, y: y);
 
-/// The dock fields [container] is offered.
 List<Field> dockFieldsOf(Node container) => [
   for (final field in OverlayModule.dockFields)
     if (field.when?.call(container.values(overlayModule.name) ?? const {}) ??
@@ -39,7 +38,6 @@ List<String> ids(Layout layout, String container) => [
   throw StateError('$id is nowhere');
 }
 
-/// [layout] with an instance of [template] docked to [edge], if none is.
 Layout withDocked(Layout layout, String edge, Prefab template) =>
     dockedOn(layout, edge) != null
     ? layout
@@ -62,7 +60,6 @@ void main() {
       );
       expect((settled[2].x, settled[2].y), (0, 0));
       expect((settled[1].x, settled[1].y), (1, 0));
-      // The nearest free cell to where it was.
       expect((settled[0].x, settled[0].y), (0, 1));
     });
 
@@ -120,7 +117,6 @@ void main() {
       final dropped = dropItem(grid, node('n'), const Drop('p', x: 1, y: 0));
       expect(at(dropped, 'n'), (1, 0));
       expect(at(dropped, 'a'), isNot((1, 0)));
-      // And survives the TV's own repairs unchanged.
       expect(at(dropped.normalised(), 'n'), (1, 0));
     });
 
@@ -138,7 +134,6 @@ void main() {
       expect(n.transform, transformAt(rect));
       expect(n.transform.rectIn(const Size(400, 200)), rect);
 
-      // One anchored to stretch keeps its anchors and is moved by its offsets.
       const stretched = NodeTransform(minX: 0.5, maxX: 1);
       final moved =
           SliceEdit(NodeAddress('s'), [
@@ -200,7 +195,6 @@ void main() {
         expect((folder.id, folder.prefab), ('f', folderId));
         final drawn = drawnInstance(folder);
         expect((drawn.name, drawn.hiddenWhenClosed), ('Games', true));
-        // The TV keeps the card because the folder it opens exists.
         expect(ids(dropped.normalised(), 'p'), contains('i'));
       },
     );
@@ -234,7 +228,6 @@ void main() {
     test(
       'a sidebar takes containers like anywhere else, however deep it is',
       () {
-        // Docked at the bottom of the deepest nest, it still counts from one.
         Node deep(int levels) => Node.layout(
           id: 'p$levels',
           children: [
@@ -262,7 +255,6 @@ void main() {
           ],
         ),
       );
-      // Settling moves what collides, and leaves the sidebar alone.
       final [a, bar, c] = settle(layout.start.root.children, 2);
       expect((a.x, a.y, c.x, c.y), (0, 0, 1, 0));
       expect((bar.id, bar.x), ('left', null));
@@ -352,7 +344,6 @@ void main() {
       final a = findItems(layout, {'a'}).single;
       final wide = withSizing(a.item, a.parent, 'w', 2);
       expect((wide.w, wide.x, wide.y), (2, 0, 0));
-      // Never wider than the container it is in.
       expect(withSizing(a.item, a.parent, 'w', 9).w, 4);
     });
 
@@ -365,7 +356,6 @@ void main() {
         0,
       );
       expect((moved.x, moved.y, moved.w), (0, 0, 2));
-      // Where things flow, only the size is taken.
       final d = findItems(layout, {'d'}).single;
       final flowed = withSizing(
         withSizing(withSizing(d.item, d.parent, 'x', 3), d.parent, 'y', 3),
@@ -377,7 +367,6 @@ void main() {
     });
 
     test('a transform is set a part at a time, by the container it is in', () {
-      // Where things have places they are offered; where they flow, not.
       List<String> offered(String id) => [
         for (final option in SizingModule.fieldsIn([
           findItems(layout, {id}).single.parent,
@@ -396,7 +385,6 @@ void main() {
         0,
       );
       expect((moved.x, moved.y), (1, 0));
-      // A place taken away is a column and a row gone together.
       final loose = withSizing(moved, a.parent, 'y', null);
       expect((loose.x, loose.y), (null, null));
     });
@@ -410,7 +398,6 @@ void main() {
           [for (final item in grid.children) (item.id, item.x, item.y)],
           [('c', 0, 0), ('d', 1, 0)],
         );
-        // And back in order by where they are, not by how they were listed.
         final swapped = grid.copyWith(
           children: [
             grid.children[1].sized(2, 1, x: 0, y: 0),
@@ -454,7 +441,6 @@ void main() {
     final deleted = removeItem(layout, 'f');
     expect(deleted.container('f'), isNull);
     expect(ids(deleted, 'p'), ['a']);
-    // Only what is now nowhere counts as removed.
     expect(deleted.removed, {'system:app/b'});
     expect(removeItem(layout, 'nothing').toJson(), layout.toJson());
   });
@@ -479,7 +465,6 @@ void main() {
     final prefabs = {for (final prefab in systemPrefabs) prefab.id: prefab};
 
     test('any pack\'s is read from its data alone', () {
-      // Another pack's: a drawer down the right, and across the bottom.
       final drawer = Prefab(
         id: 'acme:drawer',
         name: 'Drawer',
@@ -499,7 +484,6 @@ void main() {
           }),
         },
       );
-      // The variant that docks there, else on the same side of the axis.
       expect(variantFor(drawer, 'right'), 'down');
       expect(variantFor(drawer, 'left'), 'down');
       expect(variantFor(drawer, 'top'), 'shelf');
@@ -519,9 +503,7 @@ void main() {
       expect((drawn.name, drawn.dock), ('Folder', 'middle'));
       expect(drawn.closeOnPress, isTrue);
       expect(drawn.style, folder.root.style);
-      // Under its heading.
       expect(drawn.children.last.children.single.id, 'a');
-      // Down a side it is a column of rows; across, a row.
       final left = resolved(
         dockedInstance(sidebar, 'l', dock: 'left'),
         prefabs,
@@ -534,7 +516,6 @@ void main() {
       expect(left.prefabRules.keys, [cardPrefabId, folderPrefabId]);
       expect((top.dock, top.columns, top.closed), ('bottom', 8, 0));
       expect(left.closeOnPress, isFalse);
-      // A change to the prefab reaches every instance.
       final restyled = folder.copyWith(
         root: folder.root.styled(const {'background': '#ff0000ff'}),
       );
@@ -555,7 +536,6 @@ void main() {
       final top = dockedOn(layout, 'top')!;
       expect((top.id, top.dock), ('top', 'top'));
       expect(resolved(top, {template.id: template}).closed, 0);
-      // Asked for again, it is the one there is.
       expect(withDocked(layout, 'top', template), same(layout));
       final full = withDocked(layout, 'left', template).withContainer(
         'left',
@@ -563,7 +543,6 @@ void main() {
       );
       expect(freeEdges(layout), dockEdges);
       expect(freeEdges(full), ['right', 'top', 'bottom']);
-      // Whatever is docked at an edge takes it once it holds something.
       final folder = folderOf('f')
           .withValue(overlayModule.name, 'dock', 'right');
       Layout withFolder(Node folder) => full.withContainer(
@@ -576,8 +555,6 @@ void main() {
         'bottom',
       ]);
 
-      // Docking sets the dock and nothing more; with no Overlay it is as it
-      // was, back on the cells.
       final plain = Node.layout(id: 'p', columns: 3, w: 4, x: 1, y: 2);
       final docked = withRule(plain, 'overlay', 'dock', 'top');
       expect(
@@ -595,7 +572,6 @@ void main() {
       final floating = withRule(sized, 'overlay', 'dock', null);
       expect((floating.isOverlay, floating.isDocked), (true, false));
       expect(withRemoved(sized, overlayModule).toJson(), plain.toJson());
-      // Every container has the same choices; the strip is for an edge.
       for (final container in [plain, docked, folder]) {
         expect(dockFieldsOf(container).first.choices.keys, OverlayModule.docks);
         expect(dockFieldsOf(container).first.unset, 'None');
@@ -621,7 +597,6 @@ void main() {
         scroll: const {'across': true},
         children: [node('a', x: 0, y: 0), node('b', w: 2, x: 6, y: 0)],
       );
-      // Past its own columns while it scrolls, whatever their number.
       expect(withRule(container, 'layout', 'columns', 2).children.last.x, 6);
       final dropped = dropItem(
         home(container),
@@ -644,7 +619,6 @@ void main() {
       expect(edgeNear(20, 270, 960, 540, all), 'left');
       expect(edgeNear(950, 270, 960, 540, all), 'right');
       expect(edgeNear(30, 10, 960, 540, all), 'top');
-      // The corner's nearer edge is taken: the other one gets it.
       expect(edgeNear(30, 10, 960, 540, ['left', 'bottom']), 'left');
       expect(edgeNear(20, 270, 960, 540, ['right']), isNull);
     });

@@ -12,11 +12,6 @@ import 'package:openlauncher_domain/tree/screen.dart';
 
 part 'handle.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// The whole file; its handles change it in place and [edit] records it.
 class Document {
   Document({
     required this._layout,
@@ -29,25 +24,18 @@ class Document {
 
   Layout get layout => _layout;
 
-  /// Each setting as JSON. Only a key that is here can be set.
   Map<String, Object?> get settings => _settings;
 
-  /// False while [layout] is the pack's starting layout, which is not saved.
   bool get layoutIsTheUsers => _layoutIsTheUsers;
 
-  /// The layout the pack starts with, if the app knows it.
   final Layout? startingLayout;
 
-  /// Every prefab in use by id, the packs' and the user's.
   Map<String, Prefab> get prefabs => _prefabs;
 
-  /// The prefabs packs ship, by id: what a reverted prefab goes back to.
   final Map<String, Prefab> shippedPrefabs;
 
-  /// What was done through the handles since this document was made.
   Edit get edit => Edit(List.unmodifiable(_done));
 
-  /// A new document with these parts changed and nothing recorded.
   Document copyWith({
     Layout? layout,
     Map<String, Object?>? settings,
@@ -62,7 +50,6 @@ class Document {
     shippedPrefabs: shippedPrefabs,
   );
 
-  /// The node [address] names in template syntax: `card-3/title#text`.
   Handle find(String address) {
     final path = NodePath.parse(address);
     if (path.keyword != null || path.segments.isEmpty) {
@@ -75,31 +62,24 @@ class Document {
     );
   }
 
-  /// The node [id] on the screens, read as it is, not as an address.
   Handle node(String id) => Handle._found(this, NodeAddress(id));
 
   ScreenHandle screen(String id) => ScreenHandle._(this, id);
 
   PrefabHandle prefab(String id) => PrefabHandle._(this, id);
 
-  /// Sets a whole setting.
   void set(String key, Object? value) => _atDocument(SetSetting(key, value));
 
-  /// Sets one entry of a setting that is a map; null takes it away.
   void setEntry(String key, String entry, Object? value) =>
       _atDocument(SetEntry(key, entry, value));
 
-  /// Changes pack node [id] as an instance changes its prefab: [values] at
-  /// the top (`name`), or in [module]; a null value puts back the pack's.
   void override(String id, Map<String, Object?> values, [String? module]) {
     final all = overridesFromJson(_settings[overridesKey]);
     setEntry(overridesKey, id, withOverride(all, id, values, module)[id]);
   }
 
-  /// The setting holding the changes to pack nodes.
   static const overridesKey = 'overrides';
 
-  /// An empty screen; the id it got. [id] is wanted, not promised.
   String addScreen({String? id, String label = ''}) {
     final add = AddScreen(id: id, label: label);
     final free = add.idIn(_layout);
@@ -107,24 +87,18 @@ class Document {
     return free;
   }
 
-  /// [screen] put back as it was, at place [index] among the screens.
   void restoreScreen(Screen screen, int index) =>
       _atDocument(RestoreScreen(screen, index));
 
-  /// The screen the launcher opens on, or the last shown; null keeps it.
   void startup({String? screenId, bool? remember}) =>
       _atDocument(SetStartup(screenId: screenId, remember: remember));
 
-  /// Puts in [layout] as the user's own.
   void replaceLayout(Layout layout) => _atDocument(SetLayout(layout));
 
-  /// Back to the layout the pack starts with.
   void resetLayout() => _atDocument(const ResetLayout());
 
-  /// The apps taken off the screens, which are not put back.
   void setRemoved(Set<String> ids) => _atDocument(SetRemoved(ids));
 
-  /// The container new apps arrive in.
   void setInbox(String containerId) => _atDocument(SetInbox(containerId));
 
   Layout _layout;
@@ -177,7 +151,6 @@ class Document {
 
   Node _onScreens(String path) => _within(_layout.all, path);
 
-  /// The node [wanted] among [all], or an instance's child as it shows it.
   Node _within(Iterable<Node> all, String wanted) {
     final nodes = {for (final node in all) node.id: node};
     if (nodes[wanted] case final node?) return node;

@@ -8,7 +8,6 @@ import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
-/// The layout and the settings kept beside it.
 class ConfigRoutes implements ApiRoutes {
   ConfigRoutes(this._ref);
 
@@ -32,8 +31,6 @@ class ConfigRoutes implements ApiRoutes {
   Future<Response> _resetLayoutToStarting(Request request) =>
       revisionResponse(_change(request, (doc) => doc.resetLayout()));
 
-  /// Sets the config keys in the body; files are named by id. Unreadable
-  /// values fall back to defaults instead of failing.
   Future<Response> _setSettings(Request request) async {
     final body = await readJsonObject(request);
     if (LauncherConfig.settingsValidationError(body) case final reason?) {
@@ -43,8 +40,6 @@ class ConfigRoutes implements ApiRoutes {
     return revisionResponse(_change(request, (doc) => values.forEach(doc.set)));
   }
 
-  /// [how] made as the caller's editing session; the revision after, which is
-  /// the one now when it changed nothing.
   Future<int> _change(Request request, void Function(Document doc) how) async {
     final edits = _ref.read(commandsProvider);
     final revision = await edits.change(

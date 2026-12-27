@@ -15,9 +15,6 @@ List<String> _styleOf(Node part) => part.visual?.styleKeys ?? const [];
 ModuleValues _visualOf(Node part) =>
     part.visual == null ? const {} : part.values(part.visual!.name) ?? const {};
 
-/// An instance's own settings: which prefab it is of, its variant, and
-/// per-part visibility, options and style. Only differences from the prefab
-/// are stored.
 class InstanceSettings extends StatelessWidget {
   const InstanceSettings({
     super.key,
@@ -33,20 +30,15 @@ class InstanceSettings extends StatelessWidget {
   final Map<String, Prefab> prefabs;
   final Node item;
 
-  /// The variant chosen.
   final void Function(String variant) onVariant;
 
-  /// Values set on one of the prefab's nodes, for this instance only.
   final void Function(String part, String module, Map<String, Object?> values)
   onOverride;
 
-  /// All of this instance's own values handed back to the prefab.
   final VoidCallback onResetOverrides;
 
-  /// Opens its prefab for editing.
   final VoidCallback? onOpen;
 
-  /// Replaces it with a plain copy.
   final VoidCallback? onUnpack;
 
   void _override(String part, Map<String, Object?> values, [String? module]) {
@@ -57,8 +49,6 @@ class InstanceSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final prefab = prefabs[item.prefab];
     final theme = Theme.of(context);
-    // As drawn, and as it would be without its own overrides. Its parts go
-    // by its id; what it holds in its slots is not among them.
     final own = '${item.id}/';
     final parts = {
       for (final part in resolved(item, prefabs).all.skip(1))
@@ -140,8 +130,6 @@ class InstanceSettings extends StatelessWidget {
               for (final option in _optionsOf(part))
                 option.key: next[option.key] == _visualOf(base[id]!)[option.key]
                     ? null
-                    // Resetting to the default where the prefab differs must
-                    // be stored explicitly.
                     : next[option.key] ?? option.defaultValue ?? '',
             }, part.visual?.name),
           ),
@@ -166,14 +154,11 @@ class InstanceSettings extends StatelessWidget {
   }
 }
 
-/// One child's overrides, each with a revert.
 class OverrideList extends StatelessWidget {
   const OverrideList({super.key, required this.set, required this.onReverted});
 
-  /// One entry of an [Overrides]: `modules`, `transform`, `hidden`, `name`.
   final Map<String, Object?> set;
 
-  /// Called with the module and key to revert; with neither for all.
   final void Function(String? module, String? key) onReverted;
 
   static const _sizing = {
@@ -241,7 +226,6 @@ class OverrideList extends StatelessWidget {
   }
 }
 
-/// How many instances [prefab] has, in words.
 String _used(WidgetRef ref, Prefab prefab) {
   final config = ref.watch(configProvider).value;
   final count = config == null
@@ -258,8 +242,6 @@ bool _edited(WidgetRef ref, Prefab prefab) =>
         .any((own) => own.id == prefab.id) ??
     false;
 
-/// Every prefab: opened for editing, duplicated, deleted. One a pack ships that
-/// was edited can be reset.
 class PrefabList extends ConsumerWidget {
   const PrefabList({super.key});
 
@@ -305,7 +287,6 @@ class PrefabList extends ConsumerWidget {
   }
 }
 
-/// Duplicate, rename, and delete or reset.
 class _PrefabMenu extends ConsumerWidget {
   const _PrefabMenu(this.prefab);
 
@@ -337,7 +318,6 @@ class _PrefabMenu extends ConsumerWidget {
   }
 }
 
-/// The open prefab itself: its name and what can be done with it.
 class PrefabDetails extends ConsumerWidget {
   const PrefabDetails({super.key, required this.prefab});
 

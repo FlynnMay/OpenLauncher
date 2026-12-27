@@ -10,8 +10,6 @@ import 'package:openlauncher/features/home/dock_host.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 
-/// Docked containers to keep open and shown even when empty. Used by the
-/// editor.
 class DockHold extends InheritedWidget {
   const DockHold({super.key, required this.ids, required super.child});
 
@@ -22,10 +20,6 @@ class DockHold extends InheritedWidget {
       !ids.containsAll(oldWidget.ids) || !oldWidget.ids.containsAll(ids);
 }
 
-/// A docked container, on an edge or in the middle. It is open
-/// while its `open` variable is set; closed, it shows its `closed` strip or
-/// is not there at all. On an edge it is laid out at its open size, so its
-/// contents do not move as it opens.
 class DockedNode extends ConsumerStatefulWidget {
   const DockedNode({super.key, required this.container});
 
@@ -37,24 +31,17 @@ class DockedNode extends ConsumerStatefulWidget {
 
 class _DockedNodeState extends ConsumerState<DockedNode>
     with SingleTickerProviderStateMixin {
-  /// Duration of the contents' own reveal.
   static const _revealMs = 150;
 
-  /// Most of the screen's height one in the middle may take.
   static const _tallest = 0.8;
 
   final _box = GlobalKey(), _contents = GlobalKey();
 
-  /// 0 closed to 1 open, covering both the container opening and its contents
-  /// appearing.
   late final _opened = AnimationController(vsync: this);
   bool _held = false;
 
-  /// What [_opened] was last sent towards.
   bool? _open;
 
-  /// Given to what is in it each time it opens, so the first tile built
-  /// then takes the focus.
   FirstFocus? _first;
 
   Node get _container => widget.container;
@@ -74,14 +61,12 @@ class _DockedNodeState extends ConsumerState<DockedNode>
     _ => _barMs,
   };
 
-  /// How far open it is, 0 to 1.
   double get _barOpen {
     final at = _opened.value * _totalMs;
     if (_barMs == 0) return at > 0 || _opened.value == 1 ? 1 : 0;
     return Curves.easeOut.transform((at / _barMs).clamp(0, 1));
   }
 
-  /// How far what is in it has appeared, 0 to 1.
   double get _revealed => switch (_reveal) {
     'late' => ((_opened.value * _totalMs - _barMs) / _revealMs).clamp(0, 1),
     'fade' || 'slide' => Curves.easeOut.transform(_opened.value),
@@ -116,7 +101,6 @@ class _DockedNodeState extends ConsumerState<DockedNode>
     super.dispose();
   }
 
-  /// The part of it that shows, in global coordinates; all of it in place.
   Rect? _visible() => switch ((_box.currentContext ?? _contents.currentContext)
       ?.findRenderObject()) {
     final RenderBox box when box.attached && box.hasSize =>
@@ -124,7 +108,6 @@ class _DockedNodeState extends ConsumerState<DockedNode>
     _ => null,
   };
 
-  /// [tile] with the reveal animation applied.
   Widget _appearing(Widget tile, Alignment edge) => _reveal == 'always'
       ? tile
       : AnimatedBuilder(
@@ -144,8 +127,6 @@ class _DockedNodeState extends ConsumerState<DockedNode>
           },
         );
 
-  /// The container as drawn: a menu opened for an entity leaves out what cannot
-  /// be done to it.
   Node _offered() => subjectOf(ref, _container.id) == null
       ? _container
       : offeredIn(
@@ -154,8 +135,6 @@ class _DockedNodeState extends ConsumerState<DockedNode>
           ref.watch(nodeShapesProvider).value ?? const [],
         );
 
-  /// The container [shown] in its box. Keyed so it keeps its state as what is
-  /// around it changes.
   Widget _contentsOf(Node shown, Alignment from, {bool shrink = false}) {
     final container = _container;
     final popup = container.closeOnPress ? container.id : null;
@@ -171,14 +150,12 @@ class _DockedNodeState extends ConsumerState<DockedNode>
     return FocusBounds(
       key: _contents,
       visible: _visible,
-      // A strip on the right is mirrored, to keep its pictures at the edge.
       child: container.edge == BarEdge.right && container.closed != null
           ? Directionality(textDirection: TextDirection.rtl, child: box)
           : box,
     );
   }
 
-  /// Runs the focus and blur chains.
   Widget _watched(Widget child) => Focus(
     canRequestFocus: false,
     skipTraversal: true,
@@ -206,7 +183,6 @@ class _DockedNodeState extends ConsumerState<DockedNode>
           ),
         );
     _sync(open);
-    // An empty container has no closed strip.
     if (container.isEmpty && !open) return const SizedBox.shrink();
     final edge = container.edge;
     final alignment = switch (edge) {
@@ -218,12 +194,9 @@ class _DockedNodeState extends ConsumerState<DockedNode>
     };
     return LayoutBuilder(
       builder: (context, screen) {
-        // Clamped to the screen.
         final width = container.openWidth.clamp(0.0, screen.maxWidth);
         final tall = container.openHeight?.clamp(0.0, screen.maxHeight);
         if (edge == null) {
-          // In the middle: it only fades. With no height of its own it is
-          // as tall as what is in it.
           return AnimatedBuilder(
             animation: _opened,
             child: _contentsOf(shown, alignment, shrink: tall == null),
@@ -262,12 +235,10 @@ class _DockedNodeState extends ConsumerState<DockedNode>
               child: _contentsOf(shown, alignment),
               builder: (context, contents) {
                 final open = _barOpen;
-                // Hidden while closed.
                 if (container.hiddenWhenClosed && open == 0) {
                   return const SizedBox.shrink();
                 }
                 final fading = _opening == 'fade';
-                // A fading container is at full size from the start.
                 final shown = fading
                     ? (open > 0 ? full : closed)
                     : closed + (full - closed) * open;
@@ -278,8 +249,6 @@ class _DockedNodeState extends ConsumerState<DockedNode>
                   width: across ? shown : width,
                   height: across ? height : shown,
                   clipBehavior: Clip.hardEdge,
-                  // A scrim towards the rest of the screen, unless the
-                  // container has a background.
                   decoration: BoxDecoration(
                     gradient: container.box.isEmpty
                         ? LinearGradient(
@@ -291,13 +260,10 @@ class _DockedNodeState extends ConsumerState<DockedNode>
                         : null,
                   ),
                   child: _Faded(
-                    // Everything but the closed strip.
                     amount: fading && open > 0 ? open : 1,
                     from: alignment,
                     kept: strip,
                     child: OverflowBox(
-                      // Aligned to its edge it is uncovered; to the other
-                      // side it slides in.
                       alignment: _opening == 'slide' ? -alignment : alignment,
                       minWidth: width,
                       maxWidth: width,
@@ -316,7 +282,6 @@ class _DockedNodeState extends ConsumerState<DockedNode>
   }
 }
 
-/// [child] faded to [amount], except the first [kept] pixels from [from].
 class _Faded extends StatelessWidget {
   const _Faded({
     required this.amount,

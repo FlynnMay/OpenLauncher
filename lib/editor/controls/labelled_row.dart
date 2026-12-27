@@ -18,8 +18,6 @@ class LabelledRow extends StatelessWidget {
   );
 }
 
-/// A label above a control that takes the full width, with a line of [help]
-/// under it.
 class LabelledColumn extends StatelessWidget {
   const LabelledColumn(this.label, this.child, {super.key, this.help = ''});
 

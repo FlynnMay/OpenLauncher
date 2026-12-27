@@ -176,7 +176,6 @@ void main() {
       [EditCause.run, EditCause.undo, EditCause.redo],
     );
     expect(heard.every((e) => e.session == 'phone'), isTrue);
-    // An undo logs the edit that took the change back.
     expect(heard[1].edit['edits'], isNotEmpty);
     expect(
       [for (final e in (await commands.entriesAfter(1))!) e.revision],
@@ -191,12 +190,10 @@ void main() {
     final seen = commands.revision;
     await commands.run(addScreen('theirs'), session: 'laptop');
 
-    // The phone looked before the laptop's change.
     await expectLater(
       commands.run(addScreen('late'), session: 'phone', basedOn: seen),
       throwsA(isA<EditRefused>()),
     );
-    // Its own changes do not make it stale, and a current view is fine.
     await commands.run(
       addScreen('again'),
       session: 'phone',
@@ -221,9 +218,7 @@ void main() {
     final seen = commands.revision;
     await commands.run(name('a', 'Alpha'), session: 'phone');
 
-    // The laptop looked before, and changes something else.
     await commands.run(name('b', 'Beta'), session: 'laptop', basedOn: seen);
-    // Not the same entry the phone changed.
     await expectLater(
       commands.run(name('a', 'Late'), session: 'laptop', basedOn: seen),
       throwsA(isA<EditRefused>()),
@@ -257,7 +252,6 @@ void main() {
     await commands.undo(session: 'phone');
     before.dispose();
 
-    // The app starts again: the layout is the same, the history is back.
     final after = started();
     await after.read(configProvider.future);
     final restarted = after.read(commandsProvider);

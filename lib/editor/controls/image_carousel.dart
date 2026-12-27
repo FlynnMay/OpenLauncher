@@ -9,9 +9,6 @@ class CarouselImage {
   final Widget child;
 }
 
-/// Shows one of several pictures with controls to browse, add, remove and
-/// make one first. With [max] 1 it is a single replaceable picture. It only
-/// reports; the caller does the work.
 class ImageCarousel extends StatefulWidget {
   const ImageCarousel({
     super.key,
@@ -35,20 +32,16 @@ class ImageCarousel extends StatefulWidget {
   final int max;
   final double aspectRatio;
 
-  /// Text shown when there is no picture.
   final String empty;
   final String addLabel, replaceLabel, removeLabel, firstLabel;
 
-  /// While something is pending, such as an upload.
   final bool busy;
 
-  /// Add a picture, or replace it when [max] is 1.
   final VoidCallback? onAdd;
   final void Function(String id)? onRemove;
 
   final void Function(String id)? onFirst;
 
-  /// All are removable if null.
   final bool Function(String id)? canRemove;
 
   @override
@@ -64,7 +57,6 @@ class _ImageCarouselState extends State<ImageCarousel> {
     super.didUpdateWidget(old);
     final count = widget.images.length;
     if (count > old.images.length && old.images.isNotEmpty) {
-      // Go to the one just added.
       _go(count - 1);
     } else if (_index >= count) {
       _index = count == 0 ? 0 : count - 1;

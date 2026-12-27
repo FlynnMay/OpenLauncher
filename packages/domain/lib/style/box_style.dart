@@ -1,8 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/style/style.dart';
 
-/// A [Style] resolved for painting a box: fill, border, corners, padding,
-/// opacity, shadow.
 @immutable
 class BoxStyle {
   const BoxStyle({
@@ -21,13 +19,10 @@ class BoxStyle {
   static const none = BoxStyle();
   static const maxColors = 8;
 
-  /// Fill colours as 0xAARRGGBB: none, one (flat) or several (gradient).
   final List<int> colors;
 
-  /// Gradient stop positions, 0 to 1. Empty spreads them evenly.
   final List<double> stops;
 
-  /// [stops], or even ones when unset.
   List<double> get positions => stops.length == colors.length
       ? stops
       : [
@@ -35,34 +30,23 @@ class BoxStyle {
             colors.length < 2 ? 0 : i / (colors.length - 1),
         ];
 
-  /// Gradient angle in CSS degrees: 0 up, 90 right.
   final int angle;
 
-  /// Border colour as 0xAARRGGBB, or null for none.
   final int? border;
   final double borderWidth;
 
-  /// Corner radii in TV pixels: top left, top right, bottom right, bottom
-  /// left. Null for the default.
   final List<double>? corners;
 
-  /// Null for the default.
   final double? padding;
 
-  /// What is in it is cut off at its edges; a little past them when it
-  /// paints nothing, so a focused child can grow.
   final bool clip;
 
-  /// 0 to 1.
   final double opacity;
 
-  /// Shadow blur; 0 for none.
   final double shadow;
 
-  /// Whether nothing is painted.
   bool get isEmpty => colors.isEmpty && border == null && shadow == 0;
 
-  /// Parses `#RRGGBB` or `#RRGGBBAA`.
   static int? parseColor(Object? css) {
     if (css is! String ||
         !RegExp(r'^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$').hasMatch(css)) {
@@ -79,7 +63,6 @@ class BoxStyle {
       '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'
       '${(argb >>> 24).toRadixString(16).padLeft(2, '0')}';
 
-  /// A number, or text that parses as one, clamped.
   static double? number(Object? value, [num low = 0, num high = 1000]) {
     final number = switch (value) {
       final num number => number.toDouble(),
@@ -91,7 +74,6 @@ class BoxStyle {
         : number.clamp(low, high).toDouble();
   }
 
-  /// Ignores what it cannot read. Never throws.
   factory BoxStyle.of(Style style) {
     final background = style['background'];
     final colors = background is Map ? background['colors'] : null;
@@ -102,7 +84,6 @@ class BoxStyle {
       if (colors is List)
         for (final color in colors.take(maxColors)) ?parseColor(color),
     ];
-    // Keep stops only if there is one per colour, in range and ascending.
     var last = 0.0;
     final fits =
         stops is List &&
@@ -136,7 +117,6 @@ class BoxStyle {
     );
   }
 
-  /// The saved form of a fill: null, one colour, or a gradient map.
   static Object? backgroundOf(
     List<int> colors, [
     List<double> stops = const [],

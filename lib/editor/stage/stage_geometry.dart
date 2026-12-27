@@ -6,13 +6,10 @@ import 'package:openlauncher/editor/stage/snapping.dart';
 import 'package:openlauncher/editor/stage/tv_screen.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 
-/// [id]'s placement in [container], as drawn.
 Placement placementIn(Node container, String id) => placementsOf(
   container,
 )[container.children.indexWhere((item) => item.id == id)];
 
-/// [id]'s rect in [container]'s grid, which is [size]: on its cells, or where
-/// its transform puts it.
 Rect rectIn(Node container, String id, CellMetrics metrics, Size size) =>
     container.mode == LayoutMode.free
     ? container.children
@@ -21,8 +18,6 @@ Rect rectIn(Node container, String id, CellMetrics metrics, Size size) =>
           .rectIn(size)
     : metrics.rectOf(placementIn(container, id));
 
-/// The drop for [item] released [at] a point of [container]'s grid, which is
-/// [size], snapped to [step].
 Drop dropAt(
   Node container,
   CellMetrics metrics,
@@ -32,7 +27,6 @@ Drop dropAt(
   double step,
 ) {
   if (container.mode == LayoutMode.free) {
-    // Held by its centre, at the size it has here or its cells' size.
     final rect = container.children.any((other) => other.id == item.id)
         ? item.transform.rectIn(size)
         : Offset.zero & Size(metrics.across(item.w), metrics.down(item.h));
@@ -47,7 +41,6 @@ Drop dropAt(
     );
   }
   if (container.mode == LayoutMode.flow) {
-    // Before the first child after the pointer, in reading order.
     final placed = placementsOf(container);
     String? before;
     for (final (index, other) in container.children.indexed) {
@@ -61,7 +54,6 @@ Drop dropAt(
     }
     return Drop(container.id, before: before);
   }
-  // Held by its centre and snapped to [step].
   final w = item.w.roundToDouble().clamp(1, container.reach).toDouble();
   final h = item.h.roundToDouble().clamp(1, SizingModule.maxRows).toDouble();
   final cell = metrics.cellAt(
@@ -74,8 +66,6 @@ Drop dropAt(
   );
 }
 
-/// The open rect of the container docked to [edge], or a strip [thickness]
-/// thick.
 Rect dockRect(Layout layout, String edge, {double? thickness}) {
   final container =
       dockedOn(layout, edge) ??
@@ -96,10 +86,8 @@ Rect dockRect(Layout layout, String edge, {double? thickness}) {
   };
 }
 
-/// Smallest size of something without a layout around it, in TV pixels.
 const leastSide = 8.0;
 
-/// [rect] with [handle] dragged by [moved], snapped to [step].
 Rect resizedRect(Rect rect, ResizeHandle handle, Offset moved, double step) {
   final left = handle.dx < 0
       ? snapTo(
@@ -128,12 +116,8 @@ Rect resizedRect(Rect rect, ResizeHandle handle, Offset moved, double step) {
   return Rect.fromLTRB(left, top, right, bottom);
 }
 
-/// The handles that can do something: an edge needs room to grow or more than
-/// one cell to shrink; a corner needs both its edges.
 Set<ResizeHandle> resizeHandles(Node item, Placement placed, Node container) {
-  // Without a layout every edge moves.
   if (container.mode == LayoutMode.free) return ResizeHandle.values.toSet();
-  // The container sets its size.
   final decided =
       (container.itemW != null || container.itemH != null) && item.isInstance;
   if (decided) return const {};
@@ -152,8 +136,6 @@ Set<ResizeHandle> resizeHandles(Node item, Placement placed, Node container) {
   };
 }
 
-/// The cells for [placed] with [handle] dragged by [moved], snapped to
-/// [step].
 ({double x, double y, double w, double h}) resizedTo(
   Node container,
   Placement placed,
@@ -164,8 +146,6 @@ Set<ResizeHandle> resizeHandles(Node item, Placement placed, Node container) {
 ) {
   final by = metrics.cellAt(moved);
   final columns = by.dx.round(), rows = by.dy.round();
-  // The dragged edge snaps to the nearest line, within the minimum size and
-  // the container.
   const least = 1;
   final left = handle.dx < 0
       ? snapTo(placed.x + by.dx, step).clamp(0, placed.x + placed.w - least)
@@ -185,7 +165,6 @@ Set<ResizeHandle> resizeHandles(Node item, Placement placed, Node container) {
           step,
         ).clamp(top + least, top + SizingModule.maxRows)
       : placed.y + placed.h;
-  // In a flow container only the size changes.
   final flows = container.mode == LayoutMode.flow;
   return (
     x: left * 1.0,

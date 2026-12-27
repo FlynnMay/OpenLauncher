@@ -3,8 +3,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 
-/// Visible as a tick, and while on, an expression that must hold; then
-/// whether the others close up when it is hidden.
 class VisibilityFields extends StatelessWidget {
   const VisibilityFields({
     super.key,
@@ -16,20 +14,14 @@ class VisibilityFields extends StatelessWidget {
     this.canKeep = true,
   });
 
-  /// `false`, an expression, or anything else for always; null where the
-  /// nodes differ.
   final Object? visible;
   final bool? keep;
 
-  /// Called with `false`, `true`, or an expression.
   final void Function(Object visible) onVisible;
   final void Function(bool keep) onKeep;
 
-  /// Whether the expression can be edited (not for several nodes at once).
   final bool when;
 
-  /// Whether there is a layout around it for keeping its space to mean
-  /// anything.
   final bool canKeep;
 
   @override
@@ -60,7 +52,6 @@ class VisibilityFields extends StatelessWidget {
   }
 }
 
-/// The Visibility section: every node has it.
 List<Widget> visibilityEditor(ModuleEdit edit) {
   final visible = [
     for (final node in edit.drawn) node.modules['visibility']?['visible'],

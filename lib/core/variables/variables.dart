@@ -1,6 +1,3 @@
-/// Variables and their scope.
-library;
-
 export 'package:openlauncher_domain/variables/variable.dart';
 
 export 'node_reading.dart';

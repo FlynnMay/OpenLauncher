@@ -3,11 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// Every package of the sweep (#48) and the packages below it that it may use.
 const packageWalls = [
   PackageWall(
     'packages/domain',
@@ -102,10 +97,6 @@ void main() {
     group(wall.path, () => _checkWall(wall));
   }
 }
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 final _importedRoot = RegExp(
   r'''^(?:import|export) ['"](?:package:([^/'"]+)/|(dart:ui)['"])''',

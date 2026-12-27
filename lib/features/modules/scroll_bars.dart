@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/features/modules/style_drawer.dart';
 
-/// Where a scroll bar's track and thumb go in a box of [size]. Null when
-/// there is nothing to scroll. [progress] fills from the start instead of
-/// moving a thumb; [both] leaves the corner to the other axis's bar.
 ({Rect track, Rect thumb, Rect travel})? barRects(
   Size size,
   ScrollMetrics metrics,
@@ -57,7 +54,6 @@ import 'package:openlauncher/features/modules/style_drawer.dart';
   );
 }
 
-/// Draws [container]'s scroll bars over [child], which holds its scroll views.
 class ScrollBars extends StatefulWidget {
   const ScrollBars({
     super.key,
@@ -68,12 +64,9 @@ class ScrollBars extends StatefulWidget {
 
   final Node container;
 
-  /// Its Scroll module's values, templates read: the bar's look.
   final Map<String, Object?> style;
   final Widget child;
 
-  /// [child] under [container]'s scroll bars, if it has any, which look as
-  /// [style] (its Scroll module's values, templates read) says.
   static Widget over(
     Node container,
     Map<String, Object?> style,
@@ -82,7 +75,6 @@ class ScrollBars extends StatefulWidget {
       ? child
       : ScrollBars(container: container, style: style, child: child);
 
-  /// How long one that hides stays after the last movement, fade included.
   static const linger = Duration(milliseconds: 1200);
 
   @override
@@ -107,14 +99,12 @@ class _ScrollBarsState extends State<ScrollBars>
     final container = widget.container;
     if (!container.scrollsDown) _down.value = null;
     if (!container.scrollsAcross) _across.value = null;
-    // A change to its look shows it.
     if (container.scrollbarHides != old.container.scrollbarHides ||
         !mapEquals(widget.style, old.style)) {
       _flash();
     }
   }
 
-  /// Shows it; one that hides then fades after a while.
   void _flash() {
     _shown.value = 1;
     if (widget.container.scrollbarHides) {
@@ -137,7 +127,6 @@ class _ScrollBarsState extends State<ScrollBars>
       default:
         return false;
     }
-    // Its own scroll views only: the one across is inside the one down.
     final container = widget.container;
     if (metrics.axis == Axis.vertical) {
       if (!container.scrollsDown || depth != 0) return false;
@@ -201,8 +190,6 @@ class _BarPainter extends CustomPainter {
 
   static const _thumb = Color(0x99FFFFFF), _track = Color(0x33FFFFFF);
 
-  /// Paints [box]'s fill and border in [rect]; a gradient is spread over
-  /// [spread].
   static void _box(
     Canvas canvas,
     Rect rect,
@@ -245,9 +232,7 @@ class _BarPainter extends CustomPainter {
         both: both.length > 1,
       );
       if (rects == null) continue;
-      // A progress bar with no track would show nothing at the start.
       _box(canvas, rects.track, look.track, fallback: progress ? _track : null);
-      // A progress bar's gradient is uncovered as it fills.
       _box(
         canvas,
         rects.thumb,

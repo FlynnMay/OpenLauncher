@@ -19,7 +19,6 @@ void main() {
       'anchors': [0, 0.5, 1, 0.5],
       'offsets': [100, -220, -660, -120],
     });
-    // And stretch with the parent from then on.
     expect(
       stretched.transform.rectIn(const Size(1060, 540)),
       const Rect.fromLTWH(100, 50, 300, 100),
@@ -59,7 +58,6 @@ void main() {
         ),
       ),
     );
-    // Pinned to the top left: a place and a size.
     expect(find.text('Width'), findsOneWidget);
     expect(find.widgetWithText(NumberField, 'Width'), findsOneWidget);
 
@@ -71,7 +69,6 @@ void main() {
       const Rect.fromLTWH(100, 50, 200, 100),
     );
 
-    // Stretched across: an inset each side.
     await tester.tap(find.byTooltip('Top, stretch across'));
     await tester.pump();
     expect(find.text('Right'), findsOneWidget);

@@ -87,7 +87,6 @@ void main() {
         expect(await screens.startup(id: 'other', remember: true), isNull);
         var startup = (await c.read(configProvider.future)).layout.startup;
         expect((startup.screen, startup.remember), ('other', true));
-        // What is not given is kept.
         await screens.startup(remember: false);
         startup = (await c.read(configProvider.future)).layout.startup;
         expect((startup.screen, startup.remember), ('other', false));

@@ -2,7 +2,6 @@ import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// Sources of packs: where their values come from.
 class SourceOperationsManager extends OperationsManager {
   SourceOperationsManager(this._sources);
 

@@ -10,11 +10,6 @@ import android.media.session.PlaybackState
 import android.service.notification.StatusBarNotification
 import java.io.File
 
-/**
- * What other apps are playing, and the notifications they post. Both need
- * the access [NotificationService] stands for; without it there is simply
- * nothing to report.
- */
 class MediaSource(
     private val context: Context,
     private val onNowPlayingChanged: () -> Unit,
@@ -49,7 +44,6 @@ class MediaSource(
         controller = null
     }
 
-    /** Starts following media sessions; harmless to repeat, and to call before access is granted. */
     private fun attach() {
         val manager = manager ?: return
         try {
@@ -63,7 +57,6 @@ class MediaSource(
         }
     }
 
-    /** Follows whichever session is playing, or failing that the most recent one. */
     private fun follow(sessions: List<MediaController>?) {
         val next = sessions?.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             ?: sessions?.firstOrNull()
@@ -75,7 +68,6 @@ class MediaSource(
         onNowPlayingChanged()
     }
 
-    /** Call off the main thread: writes the cover art to a file. */
     fun current(): NowPlaying? {
         val controller = controller ?: return null
         val metadata = controller.metadata
@@ -110,11 +102,6 @@ class MediaSource(
         }
     }
 
-    /**
-     * One file per cover, named by what the cover looks like. The track's
-     * name will not do: apps announce the next track first and its cover a
-     * moment later, so for a while the new name comes with the old cover.
-     */
     @Synchronized
     private fun cacheArt(art: Bitmap): String {
         artDir.mkdirs()
@@ -128,9 +115,7 @@ class MediaSource(
         return file.absolutePath
     }
 
-    /** Tells one cover from another: its size and a small copy of its pixels. */
     private fun fingerprint(art: Bitmap): Int {
-        // The pixels of a hardware bitmap cannot be read where they are.
         val readable = if (art.config == Bitmap.Config.HARDWARE) {
             art.copy(Bitmap.Config.ARGB_8888, false)
         } else {
@@ -146,7 +131,6 @@ class MediaSource(
 
     private fun post(sbn: StatusBarNotification) {
         val notification = sbn.notification ?: return
-        // Progress bars, playback controls and group headers are not news.
         if (sbn.isOngoing || sbn.packageName == context.packageName) return
         if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val title = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()

@@ -1,6 +1,3 @@
-/// The launcher, the TV and Android as an API. Knows nothing of operations.
-library;
-
 export 'access_service.dart';
 export 'app_service.dart';
 export 'http_service.dart';

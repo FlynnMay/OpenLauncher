@@ -4,15 +4,12 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/features/modules/focus_tile.dart';
 import 'package:openlauncher/features/modules/style_drawer.dart';
 
-/// Gives the initial focus to the first tile that asks.
 class FirstFocus {
   bool _taken = false;
 
-  /// True once only.
   bool take() => !_taken && (_taken = true);
 }
 
-/// Whether the tile the widgets below belong to has the focus.
 class TileFocus extends InheritedWidget {
   const TileFocus({super.key, required this.focused, required super.child});
 
@@ -25,7 +22,6 @@ class TileFocus extends InheritedWidget {
   bool updateShouldNotify(TileFocus oldWidget) => focused != oldWidget.focused;
 }
 
-/// The part of the focusable node above that shows its focus, and how.
 class FocusTarget extends InheritedWidget {
   const FocusTarget({
     super.key,
@@ -35,13 +31,10 @@ class FocusTarget extends InheritedWidget {
     required super.child,
   });
 
-  /// The target as named in its prefab and as resolved in an instance.
   final Set<String> ids;
 
-  /// The focusable node's box, which the target paints.
   final BoxStyle box;
 
-  /// No background, only a faint wash when focused.
   final bool bare;
 
   static FocusTarget? of(BuildContext context) =>
@@ -54,8 +47,6 @@ class FocusTarget extends InheritedWidget {
       bare != oldWidget.bare;
 }
 
-/// [box] painted around [child] with the focus shown: a white border while
-/// focused, and with no fill a surface, or a faint wash when [bare].
 class FocusFrame extends StatelessWidget {
   const FocusFrame({
     super.key,
@@ -69,7 +60,6 @@ class FocusFrame extends StatelessWidget {
   final Widget child;
   final bool bare;
 
-  /// Corner radius when [box] sets none.
   final double corner;
 
   @override
@@ -81,8 +71,6 @@ class FocusFrame extends StatelessWidget {
     return AnimatedContainer(
       duration: FocusTile.duration,
       clipBehavior: Clip.antiAlias,
-      // The border is drawn over the content so focus does not resize the
-      // tile.
       foregroundDecoration: BoxDecoration(
         borderRadius: shape,
         border: Border.all(
@@ -112,15 +100,12 @@ class FocusFrame extends StatelessWidget {
   }
 }
 
-/// What the remote does to a focusable node.
 typedef RemoteCalls = ({
   VoidCallback press,
   void Function(bool held)? hold,
   void Function(bool focused)? focus,
 });
 
-/// [child] focusable as [node]'s Focus says: it grows when focused, and its
-/// box, [box], shows the focus around it, or around its target part.
 class FocusView extends StatelessWidget {
   const FocusView({
     super.key,
@@ -137,18 +122,15 @@ class FocusView extends StatelessWidget {
   final Node node;
   final BoxStyle box;
 
-  /// [Node.focusBare] read.
   final bool bare;
 
   final RemoteCalls calls;
   final Widget child;
 
-  /// Corner radius when [box] sets none.
   final double corner;
 
   final bool autofocus;
 
-  /// Takes the focus but does nothing when pressed.
   final bool still;
 
   @override

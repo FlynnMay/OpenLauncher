@@ -1,6 +1,3 @@
-/// JSON reading helpers. Deliberately not in any barrel.
-library;
-
 typedef Json = Map<String, Object?>;
 
 Json jsonObject(Object? value) => switch (value) {
@@ -9,14 +6,12 @@ Json jsonObject(Object? value) => switch (value) {
   _ => const {},
 };
 
-/// The entries of an object whose keys are strings; anything else is empty.
 Json jsonStringKeyed(Object? value) => {
   if (value is Map<Object?, Object?>)
     for (final MapEntry(:key, :value) in value.entries)
       if (key is String) key: value,
 };
 
-/// Objects compare in any key order.
 bool jsonEquals(Object? a, Object? b) => switch ((a, b)) {
   (final Map<Object?, Object?> a, final Map<Object?, Object?> b) =>
     a.length == b.length &&
@@ -37,7 +32,6 @@ T? jsonOptional<T>(Map<Object?, Object?> json, String key) {
 T jsonRequired<T>(Map<Object?, Object?> json, String key) =>
     jsonOptional<T>(json, key) ?? (throw FormatException('"$key" is missing'));
 
-/// Whole numbers are written as ints.
 num tidy(double value) =>
     value == value.roundToDouble() ? value.toInt() : value;
 

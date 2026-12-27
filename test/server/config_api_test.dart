@@ -26,7 +26,6 @@ import '../support/packs.dart';
 import '../support/things.dart';
 import '../support/updates.dart';
 
-// The smallest valid PNG header is enough: the server only sniffs the type.
 final _png = Uint8List.fromList([
   0x89,
   0x50,
@@ -131,9 +130,7 @@ void main() {
         }),
       ],
     );
-    // Listened to, as it is in the app, so it keeps following state changes.
     api = container.listen(configApiProvider, (_, _) {}).read();
-    // Pair a device so the tests can reach the API, as a browser would.
     final auth = container.read(authProvider);
     auth.pairing.open();
     token = (await auth.pair(auth.pairing.value!, 'test')).token;
@@ -143,7 +140,6 @@ void main() {
     });
   });
 
-  // localhost is one of the TV's own addresses, so the host check passes.
   Future<Response> call(String method, String path, {Object? body}) =>
       api.handle(
         Request(
@@ -165,33 +161,26 @@ void main() {
     return jsonDecode(await response.readAsString());
   }
 
-  /// What the state says the user gave the variables of [pack].
   Future<Map<String, Object?>> valuesOf(String pack) async => overriddenValues(
     overridesFromJson((await state())['config']['overrides'])[pack],
   );
 
-  /// Uploads [bytes] for [use] and returns the file's id.
   Future<String> upload(Object bytes, {String use = 'picture'}) async {
     final response = await call('POST', '/api/media?as=$use', body: bytes);
     expect(response.statusCode, 200);
     return jsonDecode(await response.readAsString())['id'];
   }
 
-  /// Every uploaded file, as the media manager is told of them.
   Future<List<Map<String, dynamic>>> media() async {
     final response = await call('GET', '/api/media');
     return (jsonDecode(await response.readAsString())['files'] as List).cast();
   }
 
-  /// The apps and inputs the page is told about; the launcher's own
-  /// Settings entity is listed too, after them.
   Future<List<Map<String, dynamic>>> nodes() async => [
     for (final Map<String, dynamic> node in (await state())['nodes'])
-      // What the device offers: the apps and the inputs.
       if (node['category'] == 'app' || node['category'] == 'input') node,
   ];
 
-  /// The ids of the entities on the TV's home screen, in order.
   Future<List<String>> onTv() async {
     final all = await container.read(nodesProvider.future);
     return [
@@ -214,7 +203,6 @@ void main() {
       'id': 'system:input/tv/HW1',
       'name': 'HDMI 1',
       'modules': {
-        // What there is to read of it, its picture as where to fetch it.
         'variables': {
           'input': {'value': 'tv/HW1', 'access': 'public'},
           'icon': {'value': isA<String>(), 'access': 'public'},
@@ -222,7 +210,6 @@ void main() {
           'number': {'value': '1', 'access': 'public'},
           'name': {'value': 'HDMI 1', 'access': 'public'},
         },
-        // What it defines: the operation each action runs, and with what.
         'actions': {
           'open': {
             'do': 'os://inputs/switch',
@@ -236,7 +223,6 @@ void main() {
       'inbox': true,
     });
 
-    // Inputs get the System pack's line art, served to the page as SVG.
     final icon = _variable((await nodes()).first, 'icon')! as String;
     final response = await call('GET', icon);
     expect(response.headers['content-type'], 'image/svg+xml');
@@ -249,8 +235,6 @@ void main() {
 
   test('state offers the layout and what there is to choose from', () async {
     final page = await state();
-    // Nothing has been arranged yet, so every entity is in the one section.
-    // It sits in the screen's global container.
     final section = page['layout']['screens'][0]['root']['children'].first;
     expect(page['layout']['inbox'], section['id']);
     expect(
@@ -264,7 +248,6 @@ void main() {
         'system:settings',
       ],
     );
-    // No app on this device offers widgets, so that type is not offered.
     expect((page['visuals'] as List).map((w) => w['module']), [
       'text',
       'picture',
@@ -272,12 +255,10 @@ void main() {
       'meter',
       'preview',
     ]);
-    // The quick actions are an instance of the System pack's menu.
     final menu = (page['layout']['screens'][0]['root']['children'] as List)
         .firstWhere((item) => item['id'] == 'quick-actions');
     expect(menu['prefab'], 'system:quick-actions');
     expect(page['ownLayout'], isFalse);
-    // The layout is the launcher's, called by address, not an entity.
     expect(
       (page['nodes'] as List).map((node) => node['id']),
       isNot(contains(Layout.homeId)),
@@ -294,7 +275,6 @@ void main() {
     final start = await state();
     expect(ids(start), ['main', 'quick-actions']);
 
-    // Edited, it is the user's and saved.
     final layout = (start['layout'] as Map).cast<String, Object?>();
     (layout['screens'] as List)[0]['root']['children'].removeLast();
     expect((await call('PUT', '/api/layout', body: layout)).statusCode, 200);
@@ -302,7 +282,6 @@ void main() {
     expect((await state())['ownLayout'], isTrue);
     expect(store.config.ownLayout, isTrue);
 
-    // Reverted, it is read from the pack again and not saved.
     expect((await call('DELETE', '/api/layout')).statusCode, 200);
     final reverted = await state();
     expect(ids(reverted), ['main', 'quick-actions']);
@@ -326,10 +305,7 @@ void main() {
     await said(await step('open', on: 'system:app/a'));
     await said(await step('open', on: 'system:input/tv/HW1'));
     expect(platform.launched, ['a', 'tv/HW1']);
-    // Settings opens on a screen, and there is none here: nothing is done.
     await said(await step('open', on: 'system:settings'));
-    // An improper payload is declined: an entity that is not there, or none
-    // named.
     expect((await step('open', on: 'system:app/gone')).statusCode, 400);
     expect((await step('open')).statusCode, 400);
     expect((await step('open', on: '')).statusCode, 400);
@@ -338,23 +314,19 @@ void main() {
     await said(await step('info', on: 'system:app/a'));
     await said(await step('uninstall', on: 'system:app/b'));
     expect(platform.appActions, ['info a', 'uninstall b']);
-    // Only apps have these.
     expect((await step('info', on: 'system:input/tv/HW1')).statusCode, 400);
 
     await said(await step('playPause', on: 'system:media'));
     expect(platform.mediaCommands, [MediaCommand.playPause]);
 
-    // What the TV's settings allow is part of the state.
     platform.access[Access.homeButton] = false;
     container.invalidate(accessProvider);
     expect((await state())['access'], {
       'homeButton': false,
       'notifications': true,
     });
-    // The device's actions name it too; no owner is guessed.
     expect((await step('access')).statusCode, 400);
     expect((await step('playPause')).statusCode, 400);
-    // The TV shows the screen for it; which permission has to be said.
     final change = {'access': 'homeButton'};
     expect(
       await said(await step('access', on: 'system:device', more: change)),
@@ -370,7 +342,6 @@ void main() {
     await said(await step('tvSettings', on: 'system:device'));
     expect(platform.tvSettingsOpened, 1);
 
-    // What is not the device's doing is done all the same: a variable set.
     await said(
       await call(
         'POST',
@@ -413,7 +384,6 @@ void main() {
     await said(await call('POST', '/api/commands/redo', body: {}), 200);
     expect(await screens(), [...before, 'x']);
 
-    // What cannot be done is a conflict; what is no edit is a bad request.
     expect(
       (await said(
         await call('POST', '/api/commands', body: _removeScreen('nope')),
@@ -514,7 +484,6 @@ void main() {
       final platform =
           container.read(launcherPlatformProvider) as FakeLauncherPlatform;
       expect(platform.installed, ['/cache/update.apk']);
-      // What is done about them is a setting like any other.
       await call(
         'PUT',
         '/api/config',
@@ -555,7 +524,6 @@ void main() {
     final art = await call('GET', playing['art']);
     expect(art.statusCode, 200);
     expect(art.headers['content-type'], 'image/png');
-    // A cover that has since been replaced is not passed off as the old one.
     expect(
       (await call('GET', '/api/playing/art?id=art-0.png')).statusCode,
       404,
@@ -655,8 +623,6 @@ void main() {
     final [top, rest, games] = saved.start.root.children;
     expect((top.mode, top.columns), (LayoutMode.grid, 4));
     expect((top.name, saved.inbox), ('Favourites', rest.id));
-    // Too wide for the container. A card for a folder that does not exist is
-    // kept, but not drawn.
     expect(top.children.map((i) => i.id), ['i1', 'i2', 'i3', 'i4']);
     expect((top.children.first.w, top.children.first.x), (4, 0));
     expect(
@@ -665,8 +631,6 @@ void main() {
     );
     expect((games.dock, games.hiddenWhenClosed), ('bottom', true));
 
-    // On the TV: app:b on top, app:a inside the folder, and the input,
-    // which was placed nowhere, in the container for new entities.
     expect(await onTv(), ['system:app/b', 'system:input/tv/HW1']);
     final view = await container.read(layoutViewProvider.future);
     expect(view.all.map((item) => item.id), isNot(contains('i3')));
@@ -721,7 +685,6 @@ void main() {
     expect(response.headers['content-type'], 'image/png');
 
     await call('PUT', '/api/layout', body: layout([]));
-    // Only the media manager deletes files.
     expect(await media(), [
       {'id': id, 'bytes': _png.length, 'used': false},
     ]);
@@ -742,11 +705,9 @@ void main() {
       'seconds': 30,
     });
 
-    // What cannot be read is put right, not refused.
     response = await call('PUT', '/api/config', body: {'toasts': 'loud'});
     expect(response.statusCode, 200);
     expect(store.config.toasts.enabled, isTrue);
-    // Files are named by id, never by path.
     response = await call(
       'PUT',
       '/api/config',
@@ -760,7 +721,6 @@ void main() {
     );
     expect(response.statusCode, 200);
     expect(store.config.wallpapers, isEmpty);
-    // A picture given as a path is dropped.
     for (final app in ['system:app/a', 'system:app/b']) {
       final node = (await nodes()).firstWhere((c) => c['id'] == app);
       expect(_variable(node, 'icon'), isNull);
@@ -820,11 +780,9 @@ void main() {
           },
         },
       });
-      // They are nodes like the rest.
       expect([
         for (final node in told['nodes']) node['id'],
       ], containsAll(['lamp', 'motto', 'broken']));
-      // The three of the user's own are offered like any other widget.
       expect([
         for (final widget in told['visuals']) widget['module'],
       ], containsAll(['text', 'picture', 'meter']));
@@ -838,14 +796,12 @@ void main() {
       final lamp = await value('lamp');
       expect(lamp.$1, 200);
       expect(lamp.$2, {'state': 'on', 'asked': 'http://ha/x'});
-      // Fixed text is the entity's own data; there is nothing to fetch.
       expect((await value('motto')).$1, 404);
       expect((await value('broken')).$1, 502);
       expect((await value('nobody')).$1, 404);
 
       expect(store.config.nodes, hasLength(3));
 
-      // A value that cannot be kept is left out; the rest are.
       response = await call(
         'PUT',
         '/api/config',
@@ -877,8 +833,6 @@ void main() {
     final asked = await value('system:weather#$broome');
     expect(asked.$1, 200);
     expect((asked.$2 as Map)['asked'], contains('latitude=-17.96'));
-    // Without a location there is nothing to ask; a source that is not there,
-    // a pack that is not there and a broken id are no sources either.
     expect((await value('system:weather#{}')).$1, 404);
     expect((await value('system:nowhere#$broome')).$1, 404);
     expect((await value('nopack:weather#$broome')).$1, 404);
@@ -972,7 +926,6 @@ void main() {
       expect(fetched.last.path, '/main');
       expect(fetched.last.queryParameters['q'], '');
 
-      // Several kept are a list of single values.
       Future<int> set(Object? rooms) async => (await call(
         'PUT',
         '/api/config',
@@ -991,7 +944,6 @@ void main() {
         ]),
         400,
       );
-      // A text setting is no choice from the web.
       expect(
         (await call(
           'GET',
@@ -1035,7 +987,6 @@ void main() {
     expect(await put('pin', 1234), 200);
     expect(await put('beta', false), 200);
     expect(await put('rooms', ['a', 'b']), 200);
-    // The wrong type, out of range, blank, not an option.
     expect(await put('pin', '1234'), 400);
     expect(await put('pin', 5), 400);
     expect(await put('rooms', []), 400);
@@ -1049,7 +1000,6 @@ void main() {
     final told = await state();
     expect(told['secrets']['hub'], unorderedEquals(['pin', 'beta', 'rooms']));
     expect(jsonEncode(told), isNot(contains('1234')));
-    // A secret is never a plain setting.
     expect(
       (await call(
         'PUT',
@@ -1125,7 +1075,6 @@ void main() {
       },
     );
 
-    // The page is sent every premade field written out.
     final sent = (await state())['packs'].firstWhere((p) => p['id'] == 'hub');
     expect(sent['variableFields'].keys, ['address', 'login', 'zip']);
     expect(sent['variableFields']['address']['label'], 'Home');
@@ -1160,7 +1109,6 @@ void main() {
       'street': 'Main St',
       'city': 'Lounge',
     });
-    // A part that is not there, too long, a secret, a group as a text.
     for (final bad in [
       {
         'address': {'suburb': 'x'},
@@ -1179,7 +1127,6 @@ void main() {
       expect(await set(bad), 400, reason: '$bad');
     }
 
-    // A secret is reached by its path.
     Future<int> put(String key, Object? value) async => (await call(
       'PUT',
       '/api/secret?pack=hub&key=$key',
@@ -1196,7 +1143,6 @@ void main() {
     );
     expect((await state())['secrets']['hub'], ['login.token']);
 
-    // A part of a group asks the web by its path.
     final options = await call(
       'GET',
       '/api/field-options?pack=hub&key=address.city&q=',
@@ -1220,7 +1166,6 @@ void main() {
     final page = await state();
     final layout = page['layout'] as Map<String, dynamic>;
     final section = layout['screens'][0]['root']['children'][0];
-    // What the page does to remove an entity: drop its item and say so.
     (section['children'] as List).removeWhere(
       (i) =>
           i['modules']?['variables']?['source']?['value'] ==
@@ -1232,13 +1177,11 @@ void main() {
     expect(await onTv(), ['system:app/a', 'system:app/b']);
     final after = await state();
     expect(after['layout']['removed'], ['system:input/tv/HW1']);
-    // Still offered, so it can be added again.
     expect(
       (after['nodes'] as List).map((c) => c['id']),
       contains('system:input/tv/HW1'),
     );
 
-    // Adding it again, twice: an entity can be in more than one place.
     final again = after['layout'] as Map<String, dynamic>;
     (again['screens'][0]['root']['children'][0]['children'] as List).addAll([
       for (final id in ['x1', 'x2'])
@@ -1289,10 +1232,8 @@ void main() {
     });
     expect((await media()).single['used'], isTrue);
 
-    // A file in use is not deleted.
     expect((await call('DELETE', '/api/media?id=$id')).statusCode, 409);
 
-    // A second picture leaves the first on the TV, unused.
     final second = await upload(_png);
     await call(
       'PUT',
@@ -1306,13 +1247,11 @@ void main() {
       {id: false, second: true},
     );
 
-    // Deleting the unused takes only those.
     response = await call('DELETE', '/api/media');
     expect(jsonDecode(await response.readAsString()), {'deleted': 1});
     expect((await media()).single['id'], second);
     expect((await call('DELETE', '/api/media?id=$id')).statusCode, 404);
 
-    // An id with no file points at nothing.
     await call(
       'PUT',
       '/api/config',
@@ -1353,7 +1292,6 @@ void main() {
       'system:app/a': {'name': 'Films', ...borrowing},
     });
 
-    // Without the name, the pack's comes back; the picture stays.
     await call(
       'PUT',
       '/api/config',
@@ -1379,7 +1317,6 @@ void main() {
   });
 
   group('wallpaper', () {
-    // Just enough of an MP4 for the type to be recognised.
     final mp4 = Uint8List.fromList([
       0,
       0,
@@ -1421,7 +1358,6 @@ void main() {
         expect(response.headers['content-type'], 'video/mp4');
         expect(response.headers['content-length'], '${mp4.length}');
 
-        // Off the list, its file stays until it is deleted as media.
         await call('PUT', '/api/config', body: {'wallpapers': []});
         expect(store.config.wallpaper, isNull);
         expect(saved.existsSync(), isTrue);
@@ -1441,7 +1377,6 @@ void main() {
           'wallpaperEvery': 15,
         },
       );
-      // The first is the one shown.
       expect(container.read(wallpaperProvider)?.type, WallpaperType.video);
       expect(store.config.wallpaperEvery, 15);
       expect((await state())['config']['wallpaperEvery'], 15);
@@ -1490,8 +1425,6 @@ void main() {
       response = await range('bytes=-5');
       expect(await bytes(response), mp4.sublist(mp4.length - 5));
 
-      // Past the end there is nothing to send. (Asked with no end, as
-      // `bytes=999-`, shelf_static sends the whole file instead.)
       expect((await range('bytes=999-1200')).statusCode, 416);
     });
 
@@ -1502,7 +1435,6 @@ void main() {
         body: utf8.encode('just some text'),
       );
       expect(response.statusCode, 415);
-      // A video is not a picture.
       response = await call('POST', '/api/media?as=picture', body: mp4);
       expect(response.statusCode, 415);
       expect((await call('POST', '/api/media', body: _png)).statusCode, 400);
@@ -1573,7 +1505,6 @@ void main() {
       'files': ['fonts/core.ttf', 'icons/core.json'],
     });
 
-    // A pack's files are read by the editor from the TV.
     var response = await call('GET', '/api/packs/core/icons/core.json');
     expect(response.statusCode, 200);
     expect(response.headers['cache-control'], 'no-cache');
@@ -1592,7 +1523,6 @@ void main() {
     response = await call('POST', '/api/packs', body: packZip('mdi'));
     expect(response.statusCode, 200);
     expect(jsonDecode(await response.readAsString()), {'id': 'mdi'});
-    // By name: a built-in pack is listed like any other.
     expect(await packs(), ['core', 'mdi', 'system']);
 
     response = await call('POST', '/api/packs', body: [1, 2, 3]);
@@ -1666,7 +1596,6 @@ void main() {
       'host': 'http://ha.local:8123',
       'room': 'b',
     });
-    // Not a url, not a choice, not a setting, a secret, not a pack.
     for (final bad in [
       {
         'hub': {'host': 'ha.local'},
@@ -1696,7 +1625,6 @@ void main() {
         'hub': {'token': 's3cret'},
       }),
     );
-    // Only that it is set goes to the page, anywhere in the state.
     final told = await state();
     expect(told['secrets'], {
       'hub': ['token'],
@@ -1705,7 +1633,6 @@ void main() {
     expect(jsonEncode(store.config.toJson()), isNot(contains('s3cret')));
     expect((await secret('PUT', 'host', {'value': 'x'})).statusCode, 400);
     expect((await secret('PUT', 'token', {'value': 1})).statusCode, 400);
-    // Blank or missing never clears it; only a delete does.
     expect((await secret('PUT', 'token', {'value': ''})).statusCode, 400);
     expect((await secret('PUT', 'token', {})).statusCode, 400);
     expect(
@@ -1826,7 +1753,6 @@ void main() {
       for (final line in const LineSplitter().convert(chunk)) {
         if (line.startsWith('event: ')) named = true;
         if (line.isEmpty) named = false;
-        // Named events are not states.
         if (line.startsWith('data: ') && !named) {
           events.add(jsonDecode(line.substring(6)));
         }
@@ -1867,7 +1793,6 @@ void main() {
     expect(entry['revision'], 1);
     expect(entry['cause'], 'run');
     expect(entry['edit'], contains('edits'));
-    // Plain events are still only states.
     expect(
       blocks
           .where((b) => b.startsWith('data: '))
@@ -1898,7 +1823,6 @@ void main() {
     Future<Response> add(String id, {int? basedOn}) =>
         call('POST', '/api/commands', body: _addScreen(id, basedOn: basedOn));
     expect((await add('one')).statusCode, 200);
-    // The same device looking at an older layout is fine: it did the change.
     expect((await add('two', basedOn: 0)).statusCode, 200);
     expect((await add('three', basedOn: 2)).statusCode, 200);
   });
@@ -1930,9 +1854,6 @@ void main() {
     final response = await request.close();
     expect(response.statusCode, 200);
     final state = jsonDecode(await response.transform(utf8.decoder).join());
-    // An input, two apps, the launcher's settings, and those there is one
-    // of: the clock, the media player, the device and updates. The weather
-    // waits for a place.
     expect(state['nodes'], hasLength(8));
   });
 
@@ -1953,7 +1874,6 @@ void main() {
   group('pairing', () {
     final session = '${Authenticator.cookie}=';
 
-    // A request without the shared [call]'s session or host.
     Future<Response> raw(
       String method,
       String path, {
@@ -2012,8 +1932,6 @@ void main() {
     });
 
     test('the editor page itself loads without a session', () async {
-      // Not served in tests (no bundle), but the guard must let it through
-      // rather than answer 401/403.
       final status = (await raw('GET', '/')).statusCode;
       expect(status, isNot(401));
       expect(status, isNot(403));
@@ -2113,7 +2031,6 @@ void main() {
       final cookie = paired.headers['set-cookie']!;
       expect(cookie, contains('HttpOnly'));
       expect(cookie, contains('SameSite=Strict'));
-      // The token is in the cookie only, out of reach of the page's scripts.
       expect(await paired.readAsString(), isNot(contains('token')));
       final used = await raw(
         'GET',
@@ -2133,7 +2050,6 @@ void main() {
       expect(listed.first['label'], 'test');
 
       await call('DELETE', '/api/devices?id=${listed.first['id']}');
-      // The session that was revoked no longer works.
       expect((await call('GET', '/api/state')).statusCode, 401);
     });
 
@@ -2154,7 +2070,6 @@ void main() {
   });
 }
 
-/// The value of the variable [name] of a node the page was sent.
 Object? _variable(Map<Object?, Object?> node, String name) => switch (node) {
   {'modules': {'variables': final Map<Object?, Object?> variables}} =>
     switch (variables[name]) {

@@ -89,7 +89,6 @@ void main() {
         .prefabs
         .singleWhere((prefab) => prefab.id == cardPrefabId);
 
-    // From the list in the launcher's settings.
     await press(
       tester,
       find.descendant(
@@ -97,7 +96,6 @@ void main() {
         matching: find.text('Prefabs'),
       ),
     );
-    // The app card and the quick actions.
     expect(find.text('1 instance · System'), findsNWidgets(2));
     await press(
       tester,
@@ -115,17 +113,12 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Drawn with the first thing that uses it; nothing is saved by looking.
-    // (Its picture has none to show and says the name too.)
     expect(onStage('Alpha'), findsNWidgets(2));
     expect(ref.read(configProvider).value!.prefabs, isEmpty);
 
-    // With nothing selected the prefab and its root show: its variables can
-    // be kept off instances.
     expect(find.byType(PrefabDetails), findsOneWidget);
     expect(find.text('Variables'), findsOneWidget);
 
-    // Its parts are in the list by id, and on the screen to press.
     await press(tester, find.text('Objects'));
     for (final id in ['root', 'picture', 'name']) {
       expect(inTree(id), findsOneWidget);
@@ -134,10 +127,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(ref.read(selectionProvider), {'name'});
     expect(find.text('Visible'), findsOneWidget);
-    // A press on the prefab did not open the app.
     expect(tester.takeException(), isNull);
 
-    // Something added goes into it, under an id free among its parts.
     await press(tester, find.text('Add'));
     expect(find.text('Sidebar'), findsNothing);
     expect(find.text('New folder'), findsNothing);
@@ -151,8 +142,6 @@ void main() {
       'text',
     ]);
 
-    // Under another variant, an edit is that variant's override. This one
-    // is for a sidebar's row, and is drawn in one.
     ref.read(prefabTrailProvider.notifier).drawAt(36);
     ref.read(prefabTrailProvider.notifier).show('row');
     await tester.pumpAndSettle();
@@ -167,10 +156,8 @@ void main() {
     expect(visible(), false);
     expect(card().root.children.every((part) => !part.hidden), isTrue);
     expect(inTree('Text · hidden'), findsOneWidget);
-    // Which is listed, and can be handed back.
     await press(tester, find.byTooltip('Revert').last);
     expect(visible(), isNull);
-    // What a variant cannot hold is refused.
     await press(tester, find.text('Add'));
     await press(
       tester,
@@ -179,8 +166,6 @@ void main() {
     expect(find.textContaining('Variants share'), findsOneWidget);
     expect(card().root.children, hasLength(3));
 
-    // Another variant made the default becomes the tree; the rest look as
-    // they did, as overrides on it.
     final stacked = card().rootAs('stacked').toJson();
     final row = card().rootAs('row').toJson();
     await makeDefaultVariant(
@@ -193,7 +178,6 @@ void main() {
     expect(card().isBase('row'), isTrue);
     expect(card().root.toJson(), row);
     expect(card().rootAs('stacked').toJson(), stacked);
-    // And back again.
     await makeDefaultVariant(
       tester.element(find.byType(EditorScreen)),
       ref,
@@ -204,7 +188,6 @@ void main() {
     expect(card().root.toJson(), stacked);
     expect(card().rootAs('row').toJson(), row);
 
-    // And back to the home screen, where its instance follows.
     await press(tester, find.byTooltip('Back to the home screen'));
     expect(find.byType(TvScreen), findsOneWidget);
     expect(ref.read(prefabModeProvider), isNull);
@@ -217,14 +200,12 @@ void main() {
     final ref = await pump(tester);
     openPrefab(ref, 'system:quick-actions');
     await tester.pumpAndSettle();
-    // Open in the middle, as for the first thing on the screen.
     for (final label in ['Alpha', 'Open', 'App info', 'Uninstall', 'Remove']) {
       expect(onStage(label), findsOneWidget, reason: label);
     }
     await tester.tap(onStage('App info'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(ref.read(selectionProvider), {'info'});
-    // Still open with one of its buttons selected.
     expect(onStage('Remove'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -269,8 +250,6 @@ void main() {
   testWidgets(
     'a container is made a prefab; deleting it unpacks the instance',
     (tester) async {
-      // The inbox is the root, so the container below it can become an
-      // instance: the inbox itself cannot.
       final ref = await pump(
         tester,
         config: LauncherConfig(
@@ -291,12 +270,8 @@ void main() {
         (item) => item.prefab == 'shelf',
       );
       expect((instance.id, instance.prefab), ('main', 'shelf'));
-      // What it holds is not put back on the screen beside it.
       expect(config().layout.removed, {'system:app/a'});
 
-      // In the list it is marked as an instance, as the quick actions are,
-      // and says of what; which prefab that is cannot be swapped from its
-      // settings.
       expect(
         find.descendant(
           of: find.byType(ObjectTree),
@@ -320,7 +295,6 @@ void main() {
         findsNothing,
       );
 
-      // Its instance shows the prefab and can open it.
       expect(find.byTooltip('Rename'), findsNothing);
       await press(tester, find.widgetWithText(OutlinedButton, 'Open'));
       expect(ref.read(prefabModeProvider)?.id, 'shelf');
@@ -373,7 +347,6 @@ void main() {
               mode: LayoutMode.column,
               vars: const {'source': Variable(null, type: VarType.entity)},
               children: const [
-                // Hands on what it was handed.
                 Node(
                   id: 'in',
                   prefab: 'inner',
@@ -403,21 +376,18 @@ void main() {
       'outer',
       'inner',
     ]);
-    // Drawn with what the one around it was drawn with.
     expect(onStage('Alpha'), findsOneWidget);
     expect(inTree('label'), findsOneWidget);
     expect(crumb('Home screen'), findsOneWidget);
     expect(crumb('Outer'), findsOneWidget);
     expect(find.byTooltip('Back to Outer'), findsOneWidget);
 
-    // Back a step, to the instance it was opened from.
     await press(tester, crumb('Outer'));
     expect(ref.read(prefabModeProvider)?.id, 'outer');
     expect(ref.read(selectionProvider), {'in'});
     expect(onStage('Alpha'), findsOneWidget);
     expect(crumb('Outer'), findsNothing);
 
-    // The arrow goes one step; Home screen goes all the way.
     await press(tester, find.widgetWithText(OutlinedButton, 'Open'));
     await press(tester, find.byTooltip('Back to Outer'));
     expect(ref.read(prefabModeProvider)?.id, 'outer');
@@ -458,7 +428,6 @@ void main() {
     expect(find.byTooltip('Revert to prefab'), findsNothing);
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
-    // Stored with the prefab's type; put back, it is not stored at all.
     expect((own['size']!.value, own['size']!.type), (4, VarType.number));
     await tester.tap(find.byTooltip('Revert to prefab'));
     await tester.pumpAndSettle();

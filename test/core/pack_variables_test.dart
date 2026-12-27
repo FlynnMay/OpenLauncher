@@ -57,7 +57,6 @@ void main() {
     });
     expect(pack.variables.keys, ['hidden', 'either', 'odd']);
     expect(pack.variableFields, isEmpty);
-    // It still has the value the pack gave it.
     expect(pack.valuesWith(null), {'hidden': 'a'});
   });
 
@@ -118,9 +117,7 @@ void main() {
 
     test('a saved value of a dropped variable does not stop the others', () {
       const saved = {'old': 1, 'unit': 'a'};
-      // Sent back as it was, with one value changed.
       check({'old': 1, 'unit': 'b'}, saved: saved);
-      // A new value for a variable there is not is still refused.
       expect(
         () => check({'old': 2, 'unit': 'a'}, saved: saved),
         throwsFormatException,

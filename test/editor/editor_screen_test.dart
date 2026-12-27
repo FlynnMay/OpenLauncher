@@ -72,7 +72,6 @@ void main() {
     final focused = FocusManager.instance.primaryFocus?.context;
     expect(focused?.findAncestorWidgetOfExactType<TvScreen>(), isNotNull);
 
-    // Back closes what is over the screen.
     final over = TvScreen.navigator.currentState!.push(
       MaterialPageRoute<void>(builder: (_) => const Text('over')),
     );
@@ -83,7 +82,6 @@ void main() {
     expect(find.text('over'), findsNothing);
     await over;
 
-    // Not while editing.
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     final stays = TvScreen.navigator.currentState!.push(
@@ -143,7 +141,6 @@ void main() {
     final picked = ref.read(selectedProvider).single;
     expect(picked.item.handed.firstOrNull, 'system:app/a');
 
-    // Its id is beside its name, and a press copies it.
     final id = find.text('(ID: ${picked.item.id})');
     expect(id, findsOneWidget);
     final copied = <Object?>[];
@@ -190,7 +187,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(inTree('Alpha'));
     await tester.pumpAndSettle();
-    // Picking something out brings up its settings.
     expect(find.text('Selected'), findsOneWidget);
     expect(find.text('Multi-select').hitTestable(), findsOneWidget);
   });
@@ -206,7 +202,6 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Sidebar')),
       );
-      // Held, as a finger has to before it picks something up.
       await tester.pump(const Duration(milliseconds: 400));
       await gesture.moveTo(screen.center);
       await tester.pump();
@@ -216,23 +211,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // In the middle of the screen it goes nowhere.
     await drag(screen.center);
     expect(freeEdges(layout()), dockEdges);
     expect(ref.read(selectionProvider), isEmpty);
 
     await drag(screen.centerLeft + const Offset(10, 0));
-    // Selected, so it is held open and its settings show.
     expect(ref.read(selectionProvider), {'left'});
-    // An instance of the System pack's sidebar.
     final left = layout().all.singleWhere((node) => node.id == 'left');
     expect(left.prefab, sidebarId);
     final drawn = drawnInstance(left);
     expect((drawn.dock, drawn.hiddenWhenClosed), ('left', false));
 
-    // It is an object like any other: let go of, the launcher's settings
-    // show, which have no section for sidebars; picked out of the list, its
-    // own do, with where it is docked.
     await tester.tap(find.text('Objects'));
     await tester.pumpAndSettle();
     await tester.tap(inTree('home'));
@@ -245,7 +234,6 @@ void main() {
     expect(find.text('Overlay'), findsOneWidget);
     expect(find.text('Dock'), findsOneWidget);
     expect(find.text('Collapsed size'), findsOneWidget);
-    // Its dock places it, so where it sits is shown but not changed here.
     expect(find.text('Placed by its dock.'), findsOneWidget);
     expect(find.text('Sizing'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -273,7 +261,6 @@ void main() {
               name: 'My prefab',
               root: Node.layout(id: 'root'),
             ),
-            // The System pack's, edited: offered as the System pack's.
             Prefab(
               id: 'system:clock',
               name: 'Edited clock',
@@ -297,7 +284,6 @@ void main() {
     );
     Finder offered(String label) =>
         find.descendant(of: find.byType(Catalogue), matching: find.text(label));
-    // Each pack's things under its name, as a tree.
     const headings = [
       'Primitives',
       'System',
@@ -306,9 +292,7 @@ void main() {
       'Apps',
       'User prefabs',
     ];
-    // The heading [label] is under.
     String over(String label) {
-      // A card with no picture says its name twice.
       final top = tester.getTopLeft(offered(label).last).dy;
       return headings.lastWhere(
         (heading) => tester.getTopLeft(offered(heading)).dy < top,
@@ -323,15 +307,12 @@ void main() {
       expect(offered(gone), findsNothing);
     }
     expect(over('Icon'), 'Primitives');
-    // A button is the System pack's prefab, not a primitive.
     expect(over('Button'), 'Prefabs');
     expect(over('Empty'), 'Primitives');
-    // A Layout is a module, added to a node.
     expect(offered('Layout'), findsNothing);
     expect(over('Section'), 'Prefabs');
     expect(over('Sidebar'), 'Prefabs');
     expect(over('Folder'), 'Prefabs');
-    // The only one of its category.
     expect(over('Clock'), 'Entities');
     expect(over('Edited clock'), 'Prefabs');
     expect(over('My prefab'), 'User prefabs');
@@ -342,14 +323,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(offered('Beta'), findsNothing);
     expect(offered('Clock'), findsWidgets);
-    // Closing the pack closes all of it.
     await tester.tap(offered('System'));
     await tester.pumpAndSettle();
     expect(offered('Templates'), findsNothing);
     expect(offered('Clock'), findsNothing);
     expect(offered('My prefab'), findsOneWidget);
 
-    // A search shows what matches, closed or not.
     final search = find.descendant(
       of: find.byType(Catalogue),
       matching: find.byType(TextField),
@@ -363,7 +342,6 @@ void main() {
     expect(offered('Beta'), findsNothing);
     await tester.tap(offered('System'));
     await tester.pumpAndSettle();
-    // What was closed inside it stays closed.
     expect(offered('Clock'), findsWidgets);
     expect(offered('Beta'), findsNothing);
     expect(tester.takeException(), isNull);

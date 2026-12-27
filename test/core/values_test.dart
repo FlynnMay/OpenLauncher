@@ -111,7 +111,6 @@ void main() {
         _render('{{lounge.attributes.friendly_name|lower}}', values),
         'lounge',
       );
-      // Not for this type of value, or unknown: as it was.
       expect(
         _render('{{lounge.attributes.friendly_name|round}}', values),
         'Lounge',
@@ -153,7 +152,6 @@ void main() {
       expect(_render('{{clamp(n, 0, 5)}}', v), '5');
       expect(_render('{{floor(level * 10)}} {{ceil(level * 10)}}', v), '4 5');
       expect(_render('{{abs(0 - n)}}', v), '7');
-      // Not a number, or divided by nothing: nothing.
       expect(_render('[{{name * 2}}]', v), '[]');
       expect(_render('[{{n / 0}}]', v), '[]');
       expect(_render('{{name + n}}', v), 'Ann7');
@@ -170,7 +168,6 @@ void main() {
       expect(_render("{{n ?? 'none'}}", v), '5');
       expect(_render("{{n > 3 && n < 9 ? 'in' : 'out'}}", v), 'in');
       expect(_render("{{if(n > 9, 'big', 'small')}}", v), 'small');
-      // Ternaries nest to the right.
       expect(_render("{{n < 3 ? 'low' : n < 8 ? 'mid' : 'high'}}", v), 'mid');
       expect(_render("{{(n + 1) * 2 == 12 ? 'yes' : 'no'}}", v), 'yes');
       expect(Template.parse('{{a && b || c + d.e}}').roots, {
@@ -189,7 +186,6 @@ void main() {
       expect(Template.parse('{{round()}}').problem, isNotNull);
       expect(Template.parse('{{(1 + 2}}').problem, isNotNull);
       expect(Template.parse('{{n + 1}} and {{n}}').problem, isNull);
-      // A pipe still follows the whole expression.
       expect(_render('{{n * 2 | default:x}}', const {'n': 4}), '8');
       expect(_render('{{a || b | upper}}', const {'a': '', 'b': 'q'}), 'Q');
     });
@@ -219,7 +215,7 @@ void main() {
       expect(
         userNodesFromJson([
           ...saved,
-          saved.first, // The same id again.
+          saved.first,
           {'id': 'Not An Id'},
           {'id': 'self'},
           {'name': 'No id'},
@@ -267,10 +263,8 @@ void main() {
               },
             },
           },
-          // Not a name of its own: one templates read.
           {'id': 'self'},
         ],
-        // Not set this way: left alone.
         'layout': {'screens': []},
       });
       expect(jsonEncode(store.config.layout), layout);
@@ -321,7 +315,6 @@ void main() {
         userNodeFromForm(form, operations, was: made).toJson(),
         made.toJson(),
       );
-      // Binding an argument takes it from what a step may say.
       final bound = userNodeFromForm(
         {
           ...form,
@@ -389,7 +382,6 @@ void main() {
       return container;
     }
 
-    /// How [template] reads once what it is made of has arrived.
     Future<String> reads(ProviderContainer container, String template) async {
       final provider = templateProvider(template);
       final held = container.listen(provider, (_, _) {});
@@ -512,11 +504,9 @@ void main() {
         asked.map((fetch) => fetch.address.queryParameters['latitude']),
         contains('-17.96'),
       );
-      // The same location again is the same fetch.
       final before = asked.length;
       await askedWith({'location': broome});
       expect(asked.length, before);
-      // Nothing given is the setting.
       expect(await reads(c, '{{system:weather.location}}'), 'Perth');
     });
 
@@ -547,7 +537,6 @@ void main() {
           args: {'location': '{{location}}'},
         ),
       };
-      // What the card asks for is kept while it is read.
       for (final provider in [
         nodeDataWithProvider((
           id: 'system:weather',
@@ -563,7 +552,6 @@ void main() {
           (scopeOf(c.read, 'card', card(location), const {}).own['source']
               as Map)['location'];
       expect(sourceOf(broome), 'Broome');
-      // Nothing chosen on the card is the System setting's.
       expect(sourceOf(''), 'Perth');
     });
 
@@ -635,7 +623,6 @@ void main() {
           if (fetch.address.host == 'api.open-meteo.com')
             fetch.address.queryParameters['latitude'],
       ];
-      // The setting's own location is fetched for the weather entity.
       await c.read(nodesProvider.future);
       await pumpEventQueue();
       expect(latitudes(), ['-31.95']);
@@ -643,7 +630,6 @@ void main() {
       await ask({'location': broome, 'unit': 'celsius'});
       await ask({'unit': 'celsius', 'location': broome});
       expect(latitudes(), ['-31.95', '-17.96']);
-      // A card that picks the setting's own location is that one too.
       await ask({'location': perth});
       expect(latitudes(), ['-31.95', '-17.96']);
     });
@@ -705,7 +691,6 @@ void main() {
       );
       expect(asked.map((source) => source.id), ['lounge']);
       expect(await reads(c, '{{broken.state | default:?}}'), '?');
-      // Asked once, not over and over.
       expect(asked.map((source) => source.id), ['lounge', 'broken']);
       expect(await reads(c, '{{unheard.of}}'), '');
     });
@@ -754,7 +739,6 @@ void main() {
     await tester.pumpAndSettle();
     final text = tester.widget<Text>(find.text('Hi there'));
     expect(text.style?.color, const Color(0xFFFF0000));
-    // No picture to show: the mark of an empty one.
     expect(find.byIcon(Icons.image_outlined), findsOneWidget);
     expect(find.byType(MeterVisual), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -791,19 +775,16 @@ void main() {
     await show({'text': long, 'overflow': 'ellipsis'});
     expect(text().overflow, TextOverflow.ellipsis);
 
-    // 60 high takes two lines of 20 at 1.15, not three.
     await show({'text': long, 'overflow': 'wrap'});
     expect(text().maxLines, 2);
 
     await show({'text': long, 'overflow': 'scroll'});
     await tester.pump();
-    // Twice, so that its start follows its end round.
     expect(find.text(long), findsNWidgets(2));
     final before = tester.getTopLeft(find.text(long).first).dx;
     await tester.pump(const Duration(seconds: 1));
     expect(tester.getTopLeft(find.text(long).first).dx, before - 40);
 
-    // What fits stays still, and is there once.
     await show({'text': 'Short', 'overflow': 'scroll'});
     await tester.pump();
     expect(find.byType(Marquee), findsOneWidget);
@@ -826,7 +807,6 @@ void main() {
           home: Builder(
             builder: (context) => StyleScope.under(
               context,
-              // The padding is the box's own, and goes no further.
               const {'color': '#ffd700', 'fontSize': 20, 'padding': 40},
               const Column(
                 children: [
@@ -839,7 +819,6 @@ void main() {
                       },
                     ),
                   ),
-                  // A value of a look can be read off anything, like any other.
                   Expanded(
                     child: TemplateScope(
                       values: {'tint': '#00ff00', 'big': 30},

@@ -5,18 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// A file on the TV; a URL in the browser.
 ImageProvider pictureAt(String source) =>
     kIsWeb ? NetworkImage(source) : FileImage(File(source)) as ImageProvider;
 
-/// SVG markup, or an SVG file on the TV.
 Widget svgPicture(String source) => SvgPicture(
   source.startsWith('<') ? SvgStringLoader(source) : _SvgFile(source),
   fit: BoxFit.contain,
 );
 
-/// A filled pill holding [text] over the lower right of a 16:9 picture, as
-/// SVG to lay over it.
 String badgeSvg(String text) {
   const height = 26.0, centreX = 119.0, centreY = 61.0;
   final width = height + (text.length - 1) * 10;

@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// The folders of `lib/core`, lowest first. A folder builds only on folders
-/// below it, so core has no import cycles and each area can be read alone.
 const coreLayers = [
   'endpoints',
   'access',
@@ -27,8 +25,6 @@ const coreLayers = [
   'actions',
 ];
 
-/// Imports that still point up, as `from -> to` below `lib/core`. Fix one,
-/// then take it off; nothing new goes on.
 const knownUpwardImports = <String>{};
 
 const _corePath = 'lib/core/';

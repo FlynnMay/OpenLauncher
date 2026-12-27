@@ -5,10 +5,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 
-/// Where a node sits in its parent: anchors as fractions of the parent, and
-/// its edges in TV pixels from them. On an axis whose anchors meet it has a
-/// place and a size; on one stretched, an inset from each side. Greyed, with
-/// why, where something else places it.
 class TransformSettings extends StatelessWidget {
   const TransformSettings({
     super.key,
@@ -20,12 +16,10 @@ class TransformSettings extends StatelessWidget {
 
   final Node node;
 
-  /// Read when an anchor changes, to keep the node where it is.
   final Size Function() parentSize;
 
   final void Function(NodeTransform transform) onChanged;
 
-  /// What places it instead, if anything.
   final String? placedBy;
 
   static const _reach = 4000;
@@ -81,7 +75,6 @@ class TransformSettings extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       pixels(pinnedX ? 'X' : 'Left', t.left, (left) {
-        // Moved, not stretched, when it has a width of its own.
         onChanged(
           moved(left: left, right: pinnedX ? t.right + left - t.left : null),
         );

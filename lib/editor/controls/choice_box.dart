@@ -12,10 +12,8 @@ class ChoiceBox<T> extends StatelessWidget {
   final T? value;
   final Map<T, String> choices;
 
-  /// Null disables it.
   final void Function(T value)? onChanged;
 
-  /// Shown with no [value].
   final String hint;
 
   @override

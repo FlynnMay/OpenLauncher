@@ -5,7 +5,6 @@ import 'package:test/test.dart';
 
 List<String> _ids(Layout layout) => [for (final s in layout.screens) s.id];
 
-/// An edit that removes or adds the screen [id], to have something to keep.
 Edit _remove(String id) => Edit([
   SliceEdit(ScreenAddress(id), const [RemoveScreen()]),
 ]);
@@ -225,7 +224,6 @@ void main() {
       final twice = edit.applyTo(once);
       expect(_ids(twice.layout), ['home', 'kitchen', 'kitchen-2']);
       expect(once.layout.screen('kitchen')!.root.name, 'Kitchen');
-      // The undo takes away the screen it made, not one with the same id.
       final back = edit.undoing(once).applyTo(twice);
       expect(_ids(back.layout), ['home', 'kitchen']);
     });

@@ -7,8 +7,6 @@ import 'package:openlauncher/core/updates/updates.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 
-/// Updates of the launcher itself: what is done about them, where the TV
-/// stands, and the two things to do. The TV does both.
 class UpdateSettings extends ConsumerStatefulWidget {
   const UpdateSettings({super.key});
 
@@ -17,7 +15,6 @@ class UpdateSettings extends ConsumerStatefulWidget {
 }
 
 class _UpdateSettingsState extends ConsumerState<UpdateSettings> with Busy {
-  /// Calls `launcher://updates/<verb>` and shows what it says.
   Future<void> _do(String verb) => whileBusy(() async {
     final messenger = ScaffoldMessenger.of(context);
     final said = await ref

@@ -1,6 +1,3 @@
-/// Modules: the machinery a node takes on, and their registry.
-library;
-
 export 'package:openlauncher_domain/modules/appearance/style_module.dart';
 export 'package:openlauncher_domain/modules/appearance/visibility_module.dart';
 export 'package:openlauncher_domain/modules/content/app_widget_module.dart';

@@ -1,6 +1,3 @@
-/// The document, the handles that change it, and the edits they record.
-library;
-
 export 'clip.dart';
 export 'document.dart';
 export 'edit.dart';

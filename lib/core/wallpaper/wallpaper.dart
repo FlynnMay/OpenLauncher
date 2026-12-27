@@ -15,7 +15,6 @@ class Wallpaper {
   final String path;
   final WallpaperType type;
 
-  /// Supported extensions by type. Animated GIF and WebP count as images.
   static const extensions = {
     'png': WallpaperType.image,
     'jpg': WallpaperType.image,
@@ -41,14 +40,11 @@ class Wallpaper {
   int get hashCode => Object.hash(path, type);
 }
 
-/// The shown screen's root, if it has its own Wallpaper.
 final _ownProvider = Provider<Node?>((ref) {
   final root = ref.watch(currentScreenProvider)?.root;
   return root?.wallpaperFiles == null ? null : root;
 });
 
-/// Every wallpaper of the shown screen, in the user's order: its own, else
-/// the launcher's.
 final wallpapersProvider = Provider<List<Wallpaper>>((ref) {
   if (ref.watch(_ownProvider) case final root?) {
     final path = ref.watch(mediaPathProvider).value;
@@ -64,7 +60,6 @@ final wallpapersProvider = Provider<List<Wallpaper>>((ref) {
   ];
 });
 
-/// Minutes per wallpaper; 0 for no rotation.
 final wallpaperEveryProvider = Provider<int>(
   (ref) =>
       ref.watch(_ownProvider)?.wallpaperEvery ??
@@ -72,13 +67,11 @@ final wallpaperEveryProvider = Provider<int>(
       0,
 );
 
-/// Counts rotations since first watched.
 final _turnsProvider = StreamProvider.autoDispose.family<int, int>(
   (ref, minutes) =>
       Stream.periodic(Duration(minutes: minutes), (turn) => turn + 1),
 );
 
-/// The wallpaper to show now, or null.
 final wallpaperProvider = Provider<Wallpaper?>((ref) {
   final all = ref.watch(wallpapersProvider);
   if (all.isEmpty) return null;

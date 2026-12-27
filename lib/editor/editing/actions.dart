@@ -19,8 +19,6 @@ import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
 import 'package:openlauncher_domain/edits/tree_edits.dart';
 
-/// Node [id] of what is being edited: on the screens, or in the open prefab
-/// as the shown variant has it.
 Handle nodeOf(Document doc, WidgetRef ref, String id) {
   final prefab = ref.read(editedPrefabProvider);
   if (prefab == null) return doc.node(id);
@@ -31,9 +29,6 @@ Handle nodeOf(Document doc, WidgetRef ref, String id) {
   return id == prefab.root.id ? edited.root : edited.node(id);
 }
 
-/// Makes [how] on a copy of the document and has the TV do what it recorded,
-/// so its rules hold and its other editors are not overwritten; undo is the
-/// TV's. A refusal is shown, not thrown.
 Future<void> editDocument(
   BuildContext context,
   WidgetRef ref,
@@ -51,7 +46,6 @@ Future<void> editDocument(
   }
 }
 
-/// Makes [how] on each of the nodes [ids], as one step.
 Future<void> editNodes(
   BuildContext context,
   WidgetRef ref,
@@ -63,7 +57,6 @@ Future<void> editNodes(
   }
 });
 
-/// Runs the launcher operation [name] and shows what it answers.
 Future<void> runLauncher(
   BuildContext context,
   WidgetRef ref,
@@ -77,8 +70,6 @@ Future<void> runLauncher(
   if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Sets settings to whole new values, as the editor holds them: a picture
-/// by its address on the TV is sent as the id of its file.
 Future<void> setSettings(
   BuildContext context,
   WidgetRef ref,
@@ -89,8 +80,6 @@ Future<void> setSettings(
   (doc) => TvApi.withMediaIds(values).forEach(doc.set),
 );
 
-/// Changes the config by [how], and sets the settings that came out
-/// different, each to its whole new value.
 Future<void> changeSettings(
   BuildContext context,
   WidgetRef ref,
@@ -105,7 +94,6 @@ Future<void> changeSettings(
   });
 }
 
-/// Calls node [id] [name]; none, or empty, puts back the pack's name.
 Future<void> setName(
   BuildContext context,
   WidgetRef ref,
@@ -116,8 +104,6 @@ Future<void> setName(
   return _changeNode(context, ref, id, name: trimmed.isEmpty ? null : trimmed);
 }
 
-/// Gives [id] the picture at [url], shown full frame; none puts back its
-/// own. It stops borrowing another's.
 Future<void> setIconOverride(
   BuildContext context,
   WidgetRef ref,
@@ -135,7 +121,6 @@ Future<void> setIconOverride(
   },
 );
 
-/// Makes [id] show the picture of [from]; none puts back its own.
 Future<void> setIconSource(
   BuildContext context,
   WidgetRef ref,
@@ -151,7 +136,6 @@ Future<void> setIconSource(
   },
 );
 
-/// Gives node [id] on a screen the picture at [url]; none takes it away.
 Future<void> setNodePicture(
   BuildContext context,
   WidgetRef ref,
@@ -169,8 +153,6 @@ Future<void> setNodePicture(
       ),
 );
 
-/// Names node [id] and sets its [pictures]: the user's own node itself, an
-/// override on a pack's. A null value puts back what it was.
 Future<void> _changeNode(
   BuildContext context,
   WidgetRef ref,
@@ -213,8 +195,6 @@ Future<void> _changeNode(
   });
 }
 
-/// Why [dragged] cannot go into container [containerId] of what is being
-/// edited, or null.
 String? whyNot(WidgetRef ref, Dragged dragged, String containerId) {
   final layout = ref.read(editedLayoutProvider);
   if (layout == null) return 'Nothing to add it to.';
@@ -237,8 +217,6 @@ String? whyNot(WidgetRef ref, Dragged dragged, String containerId) {
   return refusal(layout, dragged.item, containerId);
 }
 
-/// Places what was dragged, or reports why it cannot go there. A new
-/// instance its card opens is named first.
 Future<void> placeDragged(
   BuildContext context,
   WidgetRef ref,
@@ -258,7 +236,6 @@ Future<void> placeDragged(
     opens = opens
         .withId(layout.containerIdFor(name, 'layout'))
         .copyWith(name: name);
-    // Point the card at its final id.
     item = item
         .copyWith(id: freeId(slugOf(name), {...layout.itemIds, opens.id}))
         .withVars({
@@ -272,7 +249,6 @@ Future<void> placeDragged(
   final placed = item;
   final docked = opens;
   await editDocument(context, ref, (doc) {
-    // A node already there is moved: cut, then put.
     if (exists) nodeOf(doc, ref, placed.id).remove();
     nodeOf(doc, ref, drop.before ?? drop.container).paste(
       NodeClip(placed, cut: exists),
@@ -282,15 +258,12 @@ Future<void> placeDragged(
       rect: drop.rect,
       size: drop.size,
     );
-    // The container a new card opens is docked on the startup screen.
     if (docked != null) {
       nodeOf(doc, ref, layout.start.root.id).paste(NodeClip(docked));
     }
   });
 }
 
-/// Docks a container made from [template] to [edge] if none is, and selects it,
-/// which holds it open.
 Future<void> dockPrefab(
   BuildContext context,
   WidgetRef ref,
@@ -316,7 +289,6 @@ Future<void> dockPrefab(
   ref.read(selectionProvider.notifier).tap(id, adding: false);
 }
 
-/// Docks a container made from [template] to the first free edge.
 Future<void> dockPrefabSomewhere(
   BuildContext context,
   WidgetRef ref,
@@ -342,12 +314,10 @@ Future<void> removeDragged(
 Future<void> removeSelected(BuildContext context, WidgetRef ref) async {
   final ids = ref.read(selectionProvider);
   if (ids.isEmpty) return;
-  // Still selected when the change is recorded, so undo selects them again.
   await editNodes(context, ref, ids, (node) => node.remove());
   ref.read(selectionProvider.notifier).clear();
 }
 
-/// Undoes the last change, or redoes the last one undone.
 Future<void> stepHistory(
   BuildContext context,
   WidgetRef ref, {

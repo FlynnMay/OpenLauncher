@@ -1,23 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/expressions/date_format.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// What stands between `{{` and `}}`: a value or an expression over values.
-///
-/// - Values: a path from a root (`lounge.attributes.readings[1]`), a number,
-///   `'text'`, `true`, `false`, `null`. A root is a node address, such as
-///   `pack:node/child#module`, with any segment that is not a plain name
-///   quoted: `pack:'app/com.example.tv'.label`.
-/// - Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`, and
-///   `a ? b : c`. `-` and `/` need a space either side, since a name holds
-///   one and an address the other.
-/// - Functions: `round`, `floor`, `ceil`, `abs`, `min`, `max`, `clamp`,
-///   `upper`, `lower`, `if`, `get`. Then `| name:argument` pipes, see [pipe].
-///
-/// One that does not parse is [problem] and reads as nothing.
 @immutable
 class Expression {
   const Expression._(this.source, this._tree, this._pipes, this.problem);
@@ -31,7 +14,6 @@ class Expression {
             for (final step in source.substring(cut + 1).split('|'))
               switch (step.indexOf(':')) {
                 -1 => (name: step.trim(), argument: ''),
-                // Only the first colon; a time pattern has its own.
                 final colon => (
                   name: step.substring(0, colon).trim(),
                   argument: _unquoted(step.substring(colon + 1).trim()),
@@ -109,9 +91,6 @@ num? numberOf(Object? value) => switch (value) {
   _ => null,
 };
 
-/// [value] changed by pipe [name]: `default:nothing`, `round[:places]`,
-/// `times:n`, `plus:n`, `upper`, `lower`, `format:h:mm a`, `match:(\d+)$`.
-/// An unknown pipe, or one for the wrong type of value, leaves it unchanged.
 Object? pipe(Object? value, String name, String argument) {
   final number = numberOf(value);
   return switch (name) {
@@ -133,10 +112,6 @@ Object? pipe(Object? value, String name, String argument) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
-
 typedef _Pipe = ({String name, String argument});
 
 class _Parser {
@@ -146,8 +121,26 @@ class _Parser {
   var _at = 0;
 
   static const _symbols = [
-    '??', '||', '&&', '==', '!=', '>=', '<=', //
-    '>', '<', '+', '*', '/', '%', '!', '(', ')', ',', '?', ':', '-',
+    '??',
+    '||',
+    '&&',
+    '==',
+    '!=',
+    '>=',
+    '<=',
+    '>',
+    '<',
+    '+',
+    '*',
+    '/',
+    '%',
+    '!',
+    '(',
+    ')',
+    ',',
+    '?',
+    ':',
+    '-',
   ];
 
   static final _wordStartPattern = RegExp(r'[A-Za-z_]');
@@ -195,7 +188,6 @@ class _Parser {
     return tokens;
   }
 
-  /// A quoted segment is taken whole: its `.` and `/` are its own.
   static int _wordEnd(String source, int start) {
     var end = start;
     while (end < source.length) {
@@ -210,7 +202,6 @@ class _Parser {
         break;
       }
     }
-    // A trailing `:`, `.`, `/` or `-` belongs to what follows.
     while (end > start + 1 && ':.-/'.contains(source[end - 1])) {
       end--;
     }
@@ -519,7 +510,6 @@ class _Call extends _Node {
 
   @override
   Object? value(Object? Function(String root) lookup) {
-    // Only the branch taken is read.
     if (name == 'if') {
       return (isTruthy(args[0].value(lookup)) ? args[1] : args[2]).value(
         lookup,
@@ -564,7 +554,6 @@ DateTime? _time(Object? value) => switch (value) {
   {'epoch': final num epoch} => DateTime.fromMillisecondsSinceEpoch(
     epoch.toInt(),
   ),
-  // Too small for milliseconds, so seconds.
   final num epoch => DateTime.fromMillisecondsSinceEpoch(
     (epoch.abs() < 1e11 ? epoch * 1000 : epoch).toInt(),
   ),

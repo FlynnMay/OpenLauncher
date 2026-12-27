@@ -5,7 +5,6 @@ import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/style/style.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// A named set of overrides on a prefab's components.
 @immutable
 class PrefabVariant {
   const PrefabVariant(this.label, [this.overrides = const {}]);
@@ -27,9 +26,6 @@ class PrefabVariant {
   };
 }
 
-/// A saved component, reused through instances. An instance stores only what
-/// it changes, so edits to the prefab reach every instance that has not
-/// overridden that value.
 @immutable
 class Prefab {
   const Prefab({
@@ -42,35 +38,26 @@ class Prefab {
 
   final String id, name;
 
-  /// The prefab whose instance opens an instance of this one, for one that
-  /// docks and is opened from a card.
   final String? card;
 
-  /// The component. Its size is what a new instance starts with.
   final Node root;
 
-  /// By name; the first is the default.
   final Map<String, PrefabVariant> variants;
 
   Variables get vars => root.vars;
   Style get style => root.style;
   Triggers get on => root.on;
 
-  /// The variable an entity is handed in: the root's first that holds one.
   String? get nodeVar => vars.entries
       .where((entry) => entry.value.type == VarType.entity)
       .firstOrNull
       ?.key;
 
-  /// Whether it is a card for entities of [category]: its entity variable
-  /// lists it.
   bool takes(String category) => switch (nodeVar) {
     final name? => vars[name]?.takes(category) ?? false,
     null => false,
   };
 
-  /// An instance handed [nodeId], at its size; null if it takes no
-  /// entity.
   Node? instance(String nodeId, {required String id}) => switch (nodeVar) {
     final variable? => Node.of(
       nodeId,
@@ -83,12 +70,10 @@ class Prefab {
     null => null,
   };
 
-  /// The names of the root's nodes variables: the slots an instance fills.
   Iterable<String> get slots => vars.entries
       .where((entry) => entry.value.type == VarType.nodes)
       .map((entry) => entry.key);
 
-  /// A new instance of id [id], at its size, holding nothing in its slots.
   Node blank(String id) => Node(
     id: id,
     prefab: this.id,
@@ -103,32 +88,25 @@ class Prefab {
     ],
   ).sized(root.w, root.h);
 
-  /// Every non-container descendant of the root.
   Iterable<Node> get parts =>
       root.all.skip(1).where((component) => !component.isContainer);
 
-  /// The variant instances use unless they name another.
   String? get defaultVariant => variants.keys.firstOrNull;
 
-  /// [variant] if there is one of that name, else the default.
   String? variantNamed(String? variant) =>
       variants.containsKey(variant) ? variant : defaultVariant;
 
-  /// Whether [variant] is the tree as built: the default, with no overrides
-  /// of its own.
   bool isBase(String? variant) {
     final name = variantNamed(variant);
     return name == null ||
         name == defaultVariant && variants[name]!.overrides.isEmpty;
   }
 
-  /// The root as [variant] has it, ids unchanged.
   Node rootAs(String? variant) => withOverrides(
     root,
     variants[variantNamed(variant)]?.overrides ?? const {},
   );
 
-  /// The variant [instance] uses, falling back to the first.
   String? variantOf(Node instance) => variants.containsKey(instance.variant)
       ? instance.variant
       : variants.keys.firstOrNull;
@@ -146,7 +124,6 @@ class Prefab {
     card: card,
   );
 
-  /// Replaces the descendant [id] with what [change] returns.
   Prefab withPart(String id, Node Function(Node part) change) {
     Node walk(Node component) => component.id == id
         ? change(component)
@@ -158,7 +135,6 @@ class Prefab {
 
   static final _id = RegExp(r'^([a-z0-9][a-z0-9_-]*:)?[a-z0-9]+(-[a-z0-9]+)*$');
 
-  /// A slug, or a pack's: `<pack>:<slug>`.
   static bool validId(String id) => _id.hasMatch(id);
 
   static Prefab? fromJson(Object? json) {
@@ -192,7 +168,6 @@ class Prefab {
     return null;
   }
 
-  /// Skips unreadable entries and duplicate ids. Never throws.
   static List<Prefab> listFromJson(Object? json) {
     final ids = <String>{};
     return [
@@ -216,7 +191,6 @@ class Prefab {
   };
 }
 
-/// [root]'s tree with [overrides] applied; ids are kept.
 Node withOverrides(Node root, Overrides overrides) => overrides.isEmpty
     ? root
     : root
@@ -228,10 +202,6 @@ Node withOverrides(Node root, Overrides overrides) => overrides.isEmpty
             ],
           );
 
-/// The concrete node for [instance]: the prefab's tree with the variant's
-/// overrides, then the instance's. Its modules are merged over the prefab
-/// root's, each the way its module says; where it sits is the instance's. A
-/// missing prefab leaves an empty node in its place.
 Node resolved(Node instance, Map<String, Prefab> prefabs, [int depth = 0]) {
   if (!instance.isInstance) return instance;
   final prefab = prefabs[instance.prefab];
@@ -250,8 +220,6 @@ Node resolved(Node instance, Map<String, Prefab> prefabs, [int depth = 0]) {
     prefab.variants[prefab.variantOf(instance)]?.overrides ?? const {},
     instance.overrides,
   );
-  // What the instance puts in each slot, by its variable; the first part
-  // naming one takes its nodes, after its own children.
   final slots = {
     for (final holder in instance.children)
       ?holder.slotVariable: holder.children,
@@ -265,12 +233,10 @@ Node resolved(Node instance, Map<String, Prefab> prefabs, [int depth = 0]) {
         .copyWith(children: [...children, ...nodes]);
   }
 
-  // Child ids are prefixed with the instance id to keep them unique.
   Node part(Node child) => slotted(
     child.overridden(set[child.id]).copyWith(id: '${instance.id}/${child.id}'),
     [for (final inner in child.children) part(inner)],
   );
-  // A prefab's root may itself be an instance.
   final base = depth < Node.maxDepth
       ? resolved(prefab.root, prefabs, depth + 1)
       : prefab.root;
@@ -296,8 +262,6 @@ Node resolved(Node instance, Map<String, Prefab> prefabs, [int depth = 0]) {
   );
 }
 
-/// The prefab that is the card of entities of [category]: the first by id
-/// that takes it.
 Prefab? cardFor(Map<String, Prefab> prefabs, String category) {
   for (final id in prefabs.keys.toList()..sort()) {
     if (prefabs[id]!.takes(category)) return prefabs[id];

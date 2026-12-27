@@ -83,7 +83,6 @@ void main() {
     await tester.tap(find.byTooltip('Choose icon'));
     await tester.pumpAndSettle();
     expect(find.text('$all icons'), findsOneWidget);
-    // The most used come first; the rest are built as they scroll in.
     expect(packIcon('material:search'), findsOneWidget);
     expect(packIcon('material:thunderstorm'), findsNothing);
     expect(
@@ -93,7 +92,6 @@ void main() {
       isNull,
     );
 
-    // By what it shows, not only by its name.
     await tester.enterText(find.byType(TextField).last, 'lightning');
     await tester.pumpAndSettle();
     expect(packIcon('material:thunderstorm'), findsOneWidget);
@@ -104,10 +102,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(values, {'icon': 'material:thunderstorm'});
     expect(find.text('material:thunderstorm'), findsOneWidget);
-    // Shown on the button that opens the picker.
     expect(packIcon('material:thunderstorm'), findsOneWidget);
 
-    // By category, and from another pack's set.
     await tester.tap(find.byTooltip('Choose icon'));
     await tester.pumpAndSettle();
     final category = materialSet.categories.indexOf('Audio & Video');
@@ -120,7 +116,6 @@ void main() {
     await tester.tap(find.text('Home icons').last);
     await tester.pumpAndSettle();
     expect(find.text('2 icons'), findsOneWidget);
-    // A set without categories has none to choose.
     expect(find.text('All'), findsNothing);
     await tester.tap(packIcon('mdi:lamp'));
     await tester.pumpAndSettle();
@@ -132,7 +127,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(values, isEmpty);
 
-    // A template is typed; it names no one icon to show.
     await tester.enterText(
       find.byType(TextField).first,
       '{{system:weather.sky}}',
@@ -214,8 +208,6 @@ void main() {
         ),
         findsOneWidget,
       );
-      // The launcher's own cannot go; the one drawn somewhere can, after a
-      // warning.
       expect(find.byTooltip('Remove'), findsOneWidget);
       await tester.tap(find.byTooltip('Remove'));
       await tester.pumpAndSettle();
@@ -341,7 +333,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // The pack's own value shows, and nothing is over it.
     expect(find.text('Hello'), findsOneWidget);
     expect(find.byTooltip("Revert to the pack's"), findsNothing);
 
@@ -354,7 +345,6 @@ void main() {
       }),
     );
 
-    // Only one with a value of the pack's to go back to can be reverted.
     await tester.tap(find.byTooltip("Revert to the pack's"));
     await tester.pumpAndSettle();
     expect(

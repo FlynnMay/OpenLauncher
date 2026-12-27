@@ -25,7 +25,6 @@ void main() {
     },
   };
 
-  /// The nodes a 0.2.0 save holding [entities] has once brought up to date.
   List<Node> nodesOf(List<Object?> entities) {
     final next = migrate({'v': 3, 'entities': entities});
     final library = next['library']! as Map;
@@ -131,7 +130,6 @@ void main() {
       },
     ]);
     expect(next.containsKey('layout'), isFalse);
-    // Settings stay where they were until they are variables.
     expect(next['wallpapers'], ['/w.png']);
   });
 
@@ -209,7 +207,6 @@ void main() {
       expect(variables((root['children']! as List).single), {
         'icon': {'value': 'host://files/3.png'},
       });
-      // A picture of a node no longer there is dropped.
       expect(next.toString(), isNot(contains('4.png')));
     });
 

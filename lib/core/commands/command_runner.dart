@@ -11,7 +11,6 @@ import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
-/// Runs edits on the document this app holds, one at a time.
 class CommandRunner implements Commands {
   CommandRunner(this._ref);
 
@@ -20,7 +19,6 @@ class CommandRunner implements Commands {
   final _log = EditLog();
   Future<void> _queue = Future.value();
 
-  /// What the sessions could undo before the app last stopped.
   late final Future<void> _restored = _restoreHistory();
 
   Future<void> _restoreHistory() async {
@@ -33,8 +31,6 @@ class CommandRunner implements Commands {
     }
   }
 
-  /// Kept after every change, so a restart loses nothing. A failure to keep it
-  /// does not fail the change.
   Future<void> _saveHistory() async {
     try {
       await _ref.read(commandHistoryStoreProvider).save(_history.toJson());
@@ -70,9 +66,6 @@ class CommandRunner implements Commands {
     return _logged(session, EditCause.redo, edit);
   });
 
-  /// What [session] looked at has been changed by someone else in the places
-  /// [edit] changes, or too long ago to tell: what it is making would
-  /// overwrite their work. Changes elsewhere do not matter.
   void _refuseIfOthersChangedSince(int revision, String session, Edit edit) {
     final since = _log.after(revision);
     if (since == null ||
@@ -85,7 +78,6 @@ class CommandRunner implements Commands {
     }
   }
 
-  /// What a logged edit changed; everything if it cannot be read.
   static Set<String> _areasOf(EditLogEntry entry) {
     try {
       return Edit.fromJson(entry.edit).areas;
@@ -109,14 +101,12 @@ class CommandRunner implements Commands {
   Future<List<EditLogEntry>?> entriesAfter(int revision) async =>
       _log.after(revision);
 
-  /// Records that [edit] was done and returns the revision it left.
   int _logged(String session, EditCause cause, Edit edit) =>
       _log.record(session: session, cause: cause, edit: edit.toJson()).revision;
 
   static const _noUndo = 'There is nothing to undo.';
   static const _noRedo = 'There is nothing to redo.';
 
-  /// Does [edit] and returns the one that takes it back.
   Future<Edit> _applyAndSaveReturningUndo(Edit edit) async {
     final before = await _ref.read(documentProvider.future);
     final after = edit.applyTo(before);
@@ -150,7 +140,6 @@ class CommandRunner implements Commands {
       if (jsonEncode(value) != jsonEncode(before.settings[key])) key: value,
   };
 
-  /// Two edits at once would both read the document before either saved.
   Future<int> _inTurn(Future<int> Function() work) {
     final result = _queue.then((_) async {
       await _restored;

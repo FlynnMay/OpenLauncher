@@ -1,7 +1,6 @@
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 
-/// How far a number is between two others, as a bar or a ring.
 const meterModule = ModuleType(
   'meter',
   'Meter',
@@ -11,7 +10,6 @@ const meterModule = ModuleType(
   styleKeys: ['color'],
   fields: [
     Field('value', 'Value', FieldType.template),
-    // Integers only; scale other values with `| times:`.
     Field(
       'min',
       'Min',

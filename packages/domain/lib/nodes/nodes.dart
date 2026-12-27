@@ -1,6 +1,3 @@
-/// Nodes, the tree everything on screen is made of, their actions, and the generators that make them from rows.
-library;
-
 export 'package:openlauncher_domain/actions/action.dart';
 export 'package:openlauncher_domain/fields/field.dart';
 export 'package:openlauncher_domain/packs/generator.dart';

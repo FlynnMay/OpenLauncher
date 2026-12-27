@@ -12,14 +12,10 @@ import 'package:openlauncher_domain/updates/update_options.dart';
 final updateControllerProvider =
     NotifierProvider<UpdateController, UpdateState>(UpdateController.new);
 
-/// Where the launcher stands, for anything that shows it. In a browser, the
-/// TV's.
 final updateStateProvider = Provider<UpdateState>(
   (ref) => ref.watch(updateControllerProvider),
 );
 
-/// Finds and installs releases of the launcher. What it returns is a message
-/// for the user, its first line the heading.
 class UpdateController extends Notifier<UpdateState> {
   Release? _latest;
 
@@ -46,9 +42,6 @@ class UpdateController extends Notifier<UpdateState> {
     return 'Up to date\nOpenLauncher ${state.current} is the latest version.';
   }
 
-  /// Downloads the latest release and has the TV install it. The launcher is
-  /// restarted by it, so this only returns if there was nothing to install
-  /// or it failed.
   Future<String> install() async {
     if (state.busy) return _busy;
     if (!state.available) {
@@ -60,7 +53,6 @@ class UpdateController extends Notifier<UpdateState> {
     final String path;
     try {
       path = await _source.download(release, (progress) {
-        // In whole percents: every change is sent to the editor.
         final shown = (progress * 100).floor() / 100;
         if (shown != state.progress) {
           state = state.doing(UpdateStatus.downloading, progress: shown);
@@ -87,17 +79,11 @@ class UpdateController extends Notifier<UpdateState> {
   }
 }
 
-/// How long after starting the first check is made, and how often after.
 const firstUpdateCheck = Duration(seconds: 30);
 const updateCheckEvery = Duration(hours: 24);
 
-/// How long the remote must have been left alone before an update installs
-/// itself.
 const autoInstallIdle = Duration(minutes: 5);
 
-/// Checks for updates while the launcher runs, as the user's
-/// [UpdateOptions] say, and in [UpdateMode.auto] installs what it finds once
-/// the TV is showing the launcher and nobody is using it.
 final updateScheduleProvider = Provider<void>((ref) {
   final mode = ref.watch(
     configProvider.select((config) => config.value?.updates.mode),
@@ -121,7 +107,6 @@ final updateScheduleProvider = Provider<void>((ref) {
   HardwareKeyboard.instance.addHandler(onKey);
   final idle = Timer.periodic(const Duration(minutes: 1), (_) {
     final update = ref.read(updateControllerProvider);
-    // A failed install waits for the next check.
     if (!update.available || update.status != UpdateStatus.idle) return;
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;

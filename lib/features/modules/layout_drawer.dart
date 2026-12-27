@@ -7,8 +7,6 @@ import 'package:openlauncher/features/modules/free_layout.dart';
 import 'package:openlauncher/features/modules/style_drawer.dart';
 import 'package:openlauncher/features/modules/variables_drawer.dart';
 
-/// Wraps every container's grid. Unused on the TV; the editor uses it to locate
-/// containers.
 class LayoutFrame extends InheritedWidget {
   const LayoutFrame({super.key, required this.wrap, required super.child});
 
@@ -18,8 +16,6 @@ class LayoutFrame extends InheritedWidget {
   bool updateShouldNotify(LayoutFrame oldWidget) => wrap != oldWidget.wrap;
 }
 
-/// Lays a container's children out on its cells, or by their transforms when it
-/// has no Layout. Its children read its variables and inherit its style.
 class ChildrenLayout extends StatelessWidget {
   const ChildrenLayout({
     super.key,
@@ -54,5 +50,4 @@ class ChildrenLayout extends StatelessWidget {
   }
 }
 
-/// The corners of [node]'s box.
 BorderRadius shapeOf(Node node) => styleShape(node.box, defaultCorner);

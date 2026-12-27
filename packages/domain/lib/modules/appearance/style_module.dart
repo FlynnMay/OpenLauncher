@@ -5,8 +5,6 @@ import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/style/box_style.dart';
 import 'package:openlauncher_domain/style/style.dart';
 
-/// Its look: background, border, corners, padding, opacity, shadow, and the
-/// text properties its children inherit.
 class StyleModule extends ModuleType {
   const StyleModule() : super('style', 'Style');
 
@@ -24,12 +22,9 @@ extension NodeStyle on Node {
 
   BoxStyle get box => BoxStyle.of(style);
 
-  /// With [style] as its style.
   Node styled(Style style) =>
       withModule(styleModule.name, style.isEmpty ? null : style);
 
-  /// The style properties that apply to it. What draws nothing passes text
-  /// properties down.
   List<String> get styleKeys => [
     ...boxStyle,
     ...visual?.styleKeys ?? textStyle,

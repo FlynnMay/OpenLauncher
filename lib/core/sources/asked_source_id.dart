@@ -1,15 +1,11 @@
 import 'dart:convert';
 
-/// What a pack source asked with arguments is known by: `pack:source#{...}`,
-/// the arguments as JSON. The same arguments are the same id, so cards that
-/// ask alike share one fetch, and the page can name the request to the TV.
 class AskedSourceId {
   const AskedSourceId(this.pack, this.source, this.args);
 
   final String pack, source;
   final Map<String, Object?> args;
 
-  /// Null if [text] is not written this way.
   static AskedSourceId? parse(String text) {
     final hash = text.indexOf('#');
     final name = hash < 0

@@ -66,12 +66,10 @@ void main() {
     c.read(overlaysProvider.notifier).open(const OpenOverlay('x'));
     expect(await screens.open('a'), isNull);
     expect(shown(), 'a');
-    // What was open over the screen closes with it.
     expect(c.read(overlaysProvider), isEmpty);
     expect(screens.back(), isNull);
     expect(shown(), 'b');
     expect(screens.back(), isNotNull);
-    // Not remembered, unless startup says so.
     expect(await c.read(lastScreenProvider.future), isNull);
   });
 
@@ -122,7 +120,6 @@ void main() {
     screens.open('b');
     expect(paths(), ['/wallpaper/x.png', '/wallpaper/y.mp4']);
     expect(c.read(wallpaperEveryProvider), 5);
-    // With none of its own, a plain background.
     screens.open('c');
     expect(paths(), isEmpty);
   });
@@ -173,7 +170,6 @@ void main() {
       final again = await store().load();
       expect(jsonEncode(again.toJson()), jsonEncode(config.toJson()));
 
-      // What is no longer there loses its file.
       await store().save(
         config.copyWith(
           layout: config.layout.copyWith(
@@ -225,7 +221,6 @@ void main() {
           File('${dir.path}/config/library/node/motto.json').existsSync(),
           isTrue,
         );
-        // The old files go; one copy of the save as it was stays.
         expect(File('${dir.path}/config.json').existsSync(), isFalse);
         expect(Directory('${dir.path}/screens').existsSync(), isFalse);
         expect(Directory('${dir.path}/entities').existsSync(), isFalse);
@@ -313,7 +308,6 @@ void main() {
     expect(ids(), ['a', 'b', 'games']);
     expect(layout().screen('games')!.root.name, 'Games');
 
-    // Empty `id` is the screen shown.
     await run('launcher://screen/rename', {'name': 'Second'});
     expect(layout().screen('b')!.root.name, 'Second');
 
@@ -327,8 +321,6 @@ void main() {
     await run('launcher://screen/startup', {'remember': false});
     expect(layout().startup, const Startup('games'));
 
-    // The screen shown goes: another is drawn, and startup moves on if it
-    // was the one removed.
     await run('launcher://screen/remove', {'id': 'games'});
     expect(ids(), ['a', 'b', 'b-2']);
     expect(layout().startup.screen, 'a');
@@ -385,12 +377,10 @@ void main() {
       expect(json, contains('"value":"b/menu"'));
       expect(json, contains('"id":"b/inner"'));
       expect(json, isNot(contains('"menu"')));
-      // The original is untouched, and each finds its own node by the bare id.
       expect(original.find('menu')!.id, 'menu');
       expect(screen.find('menu')!.id, 'b/menu');
       expect(screen.find('b/menu')!.id, 'b/menu');
       expect(screen.find('nothing'), isNull);
-      // Copying the copy does not stack the prefix.
       expect(screen.copied('c').screen.find('card')!.id, 'c/card');
     },
   );
@@ -412,7 +402,6 @@ void main() {
       c.read(shownScreensProvider.notifier).open('b');
       final edited = c.read(editedLayoutProvider)!;
       expect(edited.start.id, 'b');
-      // What the editor saves is the real startup.
       expect((await c.read(configProvider.future)).layout.startup.screen, 'a');
     },
   );

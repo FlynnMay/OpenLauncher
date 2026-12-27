@@ -9,8 +9,6 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// Action chains per trigger. A step is an entity and one of that entity's
-/// actions, or an address; chains equal to [defaults] are not stored.
 class TriggerSettings extends ConsumerStatefulWidget {
   const TriggerSettings({
     super.key,
@@ -26,10 +24,8 @@ class TriggerSettings extends ConsumerStatefulWidget {
     ],
   });
 
-  /// The stored chains, and its prefab's.
   final Triggers set, defaults;
 
-  /// The variables it can read; an entity-typed one can be a target.
   final Variables scope;
 
   final List<Trigger> triggers;
@@ -40,7 +36,6 @@ class TriggerSettings extends ConsumerStatefulWidget {
 }
 
 class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
-  /// Triggers with a row whose entity is not chosen yet. Not saved.
   final _drafts = <Trigger>{};
 
   static final _variable = RegExp(r'^\{\{(\w+)\.id\}\}$');
@@ -56,7 +51,6 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     widget.onChanged(next);
   }
 
-  /// The entity id [target] stands for, where the editor can tell.
   String? _nodeOf(String? target) {
     final name = _variable.firstMatch(target ?? '')?.group(1);
     if (name == null) return target;
@@ -66,9 +60,6 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     };
   }
 
-  /// What a step can be aimed at, under headings: entity variables in scope,
-  /// then every entity with an action, by pack, with the categories packs
-  /// name and hold several of on their own. Saved targets are kept.
   Map<String, Map<String, String>> _targets(List<Node> nodes) {
     final acting = [
       for (final node in nodes)
@@ -136,14 +127,11 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     return groups;
   }
 
-  /// The areas of addresses starting [scheme], shown as written.
   Map<String, String> _areas(String scheme) => {
     for (final area in ref.watch(operationsRegistryProvider).areas)
       if (area.startsWith(scheme)) area: area,
   };
 
-  /// [from] aimed at [target], an entity or an area: the same action or
-  /// operation where it has one, else its first. Null if it has none.
   Step? _aimed(String target, Step? from, List<Node> nodes) {
     if (target.contains('://')) {
       final there = ref.read(operationsRegistryProvider).inArea(target);
@@ -176,8 +164,6 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     onPressed: onPressed,
   );
 
-  /// A step's two dropdowns: side by side where there is room, else the
-  /// action under the entity.
   Widget _pair(Widget node, Widget action, VoidCallback onRemoved) =>
       LayoutBuilder(
         builder: (context, constraints) {
@@ -210,7 +196,6 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         },
       );
 
-  /// Sets one step's fields apart from the next.
   Widget _stepRow(List<Widget> children) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: DecoratedBox(
@@ -232,8 +217,6 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     ),
   );
 
-  /// One saved step: its entity and that entity's action, or an area and the
-  /// operation there; then its arguments.
   Widget _row(
     Trigger trigger,
     int index,
@@ -251,7 +234,6 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     final actions = step.isAddress
         ? const <String, Action>{}
         : actionsOf(_nodeOf(target), nodes);
-    // What the second box offers, and what the chosen one is told.
     final offered = step.isAddress
         ? {for (final one in registry.inArea(target!)) one.address: one.label}
         : {
@@ -275,11 +257,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         ChoiceBox<String>(
           value: step.name,
           hint: 'Action',
-          choices: {
-            // Keeps a saved one that is not there.
-            if (args == null) step.name: step.name,
-            ...offered,
-          },
+          choices: {if (args == null) step.name: step.name, ...offered},
           onChanged: (name) => put(
             step.isAddress
                 ? Step(
@@ -319,8 +297,6 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     ]);
   }
 
-  /// A new step with no entity yet; choosing one saves it with that entity's
-  /// first action.
   Widget _draft(
     Trigger trigger,
     List<Node> nodes,

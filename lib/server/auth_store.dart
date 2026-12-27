@@ -7,7 +7,6 @@ import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// A paired browser; only its token's hash is stored.
 @immutable
 class TrustedDevice {
   const TrustedDevice({
@@ -40,7 +39,6 @@ class TrustedDevice {
     'lastSeen': lastSeen.toIso8601String(),
   };
 
-  /// Without the hash.
   Map<String, Object?> forEditor() => {
     'id': id,
     'label': label,
@@ -71,7 +69,6 @@ class TrustedDevice {
   }
 }
 
-/// Never served, and not part of the config.
 abstract interface class AuthStore {
   Future<List<TrustedDevice>> load();
   Future<void> save(List<TrustedDevice> devices);
@@ -79,9 +76,7 @@ abstract interface class AuthStore {
 
 final authStoreProvider = Provider<AuthStore>((ref) => FileAuthStore());
 
-/// `auth.json` in the app support dir, written atomically, one save at a time.
 class FileAuthStore implements AuthStore {
-  /// [dir] is overridden in tests.
   FileAuthStore({Future<Directory> Function()? dir})
     : _dir = dir ?? getApplicationSupportDirectory;
 
@@ -106,7 +101,6 @@ class FileAuthStore implements AuthStore {
     }
   }
 
-  /// Encoded now, so saves land in call order with the list as it was.
   @override
   Future<void> save(List<TrustedDevice> devices) {
     final text = jsonEncode({
@@ -125,7 +119,6 @@ class FileAuthStore implements AuthStore {
   }
 }
 
-/// For tests.
 class MemoryAuthStore implements AuthStore {
   List<TrustedDevice> _devices = const [];
 

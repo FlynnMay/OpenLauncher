@@ -2,10 +2,6 @@ import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/nodes/geometry.dart';
 
-/// Where a node sits in its parent: each edge is anchored at a fraction of
-/// the parent's box, then moved by an offset in TV pixels. Anchors apart on
-/// an axis stretch it with the parent; together they pin it at one size.
-/// A parent with a Layout places its children itself, so it ignores this.
 @immutable
 class NodeTransform {
   const NodeTransform({
@@ -19,7 +15,6 @@ class NodeTransform {
     this.bottom = 0,
   });
 
-  /// Pinned to the top left corner, covering [rect].
   NodeTransform.atBox(Box rect)
     : minX = 0,
       minY = 0,
@@ -30,18 +25,14 @@ class NodeTransform {
       right = rect.right,
       bottom = rect.bottom;
 
-  /// Fills the parent.
   static const fill = NodeTransform();
 
-  /// Anchors, as fractions of the parent's width and height.
   final double minX, minY, maxX, maxY;
 
-  /// Offsets of the left, top, right and bottom edges from their anchors.
   final double left, top, right, bottom;
 
   bool get isFill => this == fill;
 
-  /// Its box in a parent of [size].
   Box boxIn(Extent size) => Box.fromLTRB(
     minX * size.width + left,
     minY * size.height + top,
@@ -49,7 +40,6 @@ class NodeTransform {
     maxY * size.height + bottom,
   );
 
-  /// The same anchors, offset to cover [rect] in a parent of [size].
   NodeTransform coveringBox(Box rect, Extent size) => NodeTransform(
     minX: minX,
     minY: minY,

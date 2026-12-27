@@ -2,7 +2,6 @@ import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// The TV's own settings.
 class TvSettingsOperationsManager extends OperationsManager {
   TvSettingsOperationsManager(this._tvSettings);
 

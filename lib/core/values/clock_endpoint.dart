@@ -2,7 +2,6 @@ import 'package:openlauncher/core/endpoints/source_endpoint.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
 import 'package:openlauncher_domain/expressions/date_format.dart';
 
-/// The TV's time, read again each second.
 final Map<String, SourceEndpoint> clockEndpoints = {
   'launcher://clock': (ref, watch) {
     final now = ref.watch(tickProvider(true));

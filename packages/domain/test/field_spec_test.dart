@@ -210,7 +210,6 @@ void main() {
     expect(pin.accepts(1234), isTrue);
     expect(pin.accepts('1234'), isFalse);
     expect(spec({'type': 'text'}).secret, isFalse);
-    // It used to be a type of its own.
     expect(FieldSpec.fromJson({'type': 'secret'}), isNull);
   });
 
@@ -294,7 +293,6 @@ void groupTests() {
           ('login.more.pin', true),
         ],
       );
-      // A secret is kept apart, so it is never part of the value.
       expect(login.accepts({'user': 'me'}), isTrue);
       expect(login.accepts({'token': 'abc'}), isFalse);
       expect(login.accepts({'more': {}}), isFalse);
@@ -398,7 +396,6 @@ void groupTests() {
       expect(place.type, FieldType.choice);
       expect(place.label, 'Place');
       expect(place.from!.source.address, contains('cc=au'));
-      // What is not its own to fill is left for later.
       expect(place.from!.source.address, contains('{{query}}'));
     });
 

@@ -13,7 +13,6 @@ class SlideBar extends StatefulWidget {
   final double value, max;
   final int divisions;
 
-  /// The label shown while dragging.
   final String Function(double value) label;
   final void Function(double value) onChanged;
 
@@ -22,7 +21,6 @@ class SlideBar extends StatefulWidget {
 }
 
 class _SlideBarState extends State<SlideBar> {
-  /// The value while dragging; committed on release.
   double? _held;
 
   @override

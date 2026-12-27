@@ -9,13 +9,10 @@ import 'package:openlauncher_domain/nodes/node.dart';
 
 double? _positive(double? value) => value != null && value > 0 ? value : null;
 
-/// How a child sizes inside its parent's Layout: cells it spans and where
-/// (on cells), or its share and shape (in a row or column).
 class SizingModule extends ModuleType {
   const SizingModule()
     : super('sizing', 'Sizing', instanceOwned: true, inLayout: true);
 
-  /// What an override says to take a value away; once applied it is gone.
   static bool _none(String key, Object? value) => switch (key) {
     'flex' || 'aspect' => value is num && value <= 0,
     'w' || 'h' => value == 1,
@@ -28,11 +25,8 @@ class SizingModule extends ModuleType {
       if (!_none(key, value)) key: value,
   };
 
-  /// Tallest a node can be, in cells.
   static const maxRows = 60;
 
-  /// The fields for nodes whose parents are [parents]; only what applies in
-  /// all of them.
   static List<Field> fieldsIn(Iterable<Node> parents, int reach) {
     if (parents.every((container) => container.mode.inLine)) {
       return const [
@@ -79,22 +73,15 @@ extension NodeSizing on Node {
     _ => null,
   };
 
-  /// Cells it spans in a parent laid out on cells.
   double get w => _number('w') ?? 1;
   double get h => _number('h') ?? 1;
 
-  /// The cell it starts at, in a grid; unused in a flow.
   double? get x => _number('x');
   double? get y => _number('y');
 
-  /// In a row or column: share of the free space ([flex]) or width over
-  /// height ([aspect]). With neither it takes its natural size. 0 means
-  /// none, so a variant can unset its prefab's.
   double? get flex => _positive(_number('flex'));
   double? get aspect => _positive(_number('aspect'));
 
-  /// With its cells set; omitted [x] and [y] are cleared, and so is a value
-  /// of 1 for [w] or [h].
   Node sized(double w, double h, {double? x, double? y}) => withModule(
     sizingModule.name,
     {

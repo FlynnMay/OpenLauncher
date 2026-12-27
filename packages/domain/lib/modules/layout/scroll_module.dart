@@ -8,8 +8,6 @@ bool _either(Map<String, Object?> values) =>
 bool _hasBar(Map<String, Object?> values) =>
     _either(values) && ScrollModule.bars.contains(values['bar']);
 
-/// Lets its Layout's children run past its box, scrolled to keep the focus
-/// in view, with a bar to show how far.
 class ScrollModule extends ModuleType {
   const ScrollModule() : super('scroll', 'Scroll', needs: const ['layout']);
 
@@ -45,16 +43,13 @@ const scrollModule = ScrollModule();
 extension NodeScroll on Node {
   ModuleValues get scroll => values(scrollModule.name) ?? const {};
 
-  /// What it asks for; whether it can is its Layout's business.
   bool get wantsAcross => scroll['across'] == true;
   bool get wantsDown => scroll['down'] == true;
 
-  /// The bar's type as asked for: `thumb`, `progress`, or null.
   String? get wantsBar => switch (scroll['bar']) {
     final String bar when ScrollModule.bars.contains(bar) => bar,
     _ => null,
   };
 
-  /// Whether its scroll bar shows only while it scrolls.
   bool get scrollbarHides => scroll['show'] == 'auto';
 }

@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Builds from a value only known after layout, such as another widget's
-/// position. [read] runs after every frame; the builder re-runs when the
-/// value changes.
 class AfterFrame<T> extends StatefulWidget {
   const AfterFrame({
     super.key,
@@ -13,10 +10,8 @@ class AfterFrame<T> extends StatefulWidget {
 
   final T Function() read;
 
-  /// Equality for the value; `==` by default.
   final bool Function(T a, T b)? same;
 
-  /// Null until the first frame.
   final Widget Function(BuildContext context, T? value) builder;
 
   @override

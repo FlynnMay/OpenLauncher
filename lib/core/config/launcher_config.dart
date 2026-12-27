@@ -87,18 +87,12 @@ class LauncherConfig {
 
   final Layout layout;
 
-  /// False while [layout] is a pack's starting layout, which is not saved.
   final bool ownLayout;
 
-  /// Changes to pack nodes by node id, as an instance changes its prefab: a
-  /// name, a picture, and by pack id the values given to a pack's variables.
-  /// Never a secret: those are kept apart. The user's own nodes are changed
-  /// themselves.
   final Overrides overrides;
 
   final List<String> wallpapers;
 
-  /// Minutes per wallpaper; 0 stays on the first.
   final int wallpaperEvery;
 
   static const maxWallpaperEvery = Duration.minutesPerDay * 7;
@@ -111,8 +105,6 @@ class LauncherConfig {
   final List<Prefab> prefabs;
   final UpdateOptions updates;
 
-  /// The uploaded pictures it uses: in overrides, the user's nodes and the
-  /// screens.
   Set<String> get pictureFiles {
     final pictures = [
       for (final set in overrides.values)
@@ -122,7 +114,6 @@ class LauncherConfig {
     return {for (final picture in pictures) ?NodePicture.fileId(picture)};
   }
 
-  /// Sent whole by `PUT /api/config`; [fileKeys] travel as file ids.
   static const openKeys = [
     'toasts',
     'updates',
@@ -137,7 +128,6 @@ class LauncherConfig {
 
   static const maxNameLength = 60;
 
-  /// Why [settings] cannot be kept, or null.
   static String? settingsValidationError(Map<String, Object?> settings) {
     final unknown = settings.keys.where((key) => !openKeys.contains(key));
     if (unknown.isNotEmpty) return 'Not a setting: ${unknown.join(', ')}';
@@ -152,10 +142,8 @@ class LauncherConfig {
     return null;
   }
 
-  /// The client whose screens these are.
   static const tvClient = 'tv';
 
-  /// The settings that are the library's in the file.
   static const _libraryKeys = {'nodes', 'prefabs', 'overrides'};
 
   Map<String, Object?> get open {
@@ -182,7 +170,6 @@ class LauncherConfig {
     });
   }
 
-  /// Giving a [layout] makes it the user's unless [ownLayout] says not.
   LauncherConfig copyWith({
     Layout? layout,
     bool? ownLayout,
@@ -205,7 +192,6 @@ class LauncherConfig {
     updates: updates ?? this.updates,
   );
 
-  /// Throws [FormatException] for a save from a newer release.
   factory LauncherConfig.fromJson(Json saved) =>
       LauncherConfig._current(_upToDate(saved));
 
@@ -249,7 +235,6 @@ class LauncherConfig {
     );
   }
 
-  /// The [client]'s screens; null while it has none of its own.
   static Layout? _savedLayout(Json client) {
     if (!client.containsKey('screens')) return null;
     try {

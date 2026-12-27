@@ -13,8 +13,6 @@ import 'package:openlauncher/editor/modules/variables_editor.dart';
 import 'package:openlauncher/editor/modules/visibility_editor.dart';
 import 'package:openlauncher/editor/modules/wallpaper_editor.dart';
 
-/// Modules whose section needs more than fields generated from their own.
-/// A module not listed gets those.
 final moduleEditors = <String, ModuleEditor>{
   appWidgetModule.name: appWidgetEditor,
   styleModule.name: styleEditor,
@@ -29,6 +27,5 @@ final moduleEditors = <String, ModuleEditor>{
   visibilityModule.name: visibilityEditor,
 };
 
-/// The body of [edit]'s section.
 List<Widget> editModule(ModuleEdit edit) =>
     (moduleEditors[edit.type.name] ?? (edit) => edit.fields())(edit);

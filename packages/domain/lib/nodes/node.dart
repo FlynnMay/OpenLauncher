@@ -11,9 +11,6 @@ import 'package:openlauncher_domain/variables/variable.dart';
 
 export 'package:openlauncher_domain/nodes/transform.dart';
 
-/// Differences from a prefab, node by node, keyed by node id. Each is part of a
-/// node: `modules` (each a map of values), `transform`, `hidden`, `name`. A
-/// null value means "inherit".
 typedef Overrides = Map<String, Map<String, Object?>>;
 
 Overrides overridesFromJson(Object? json) => {
@@ -22,9 +19,6 @@ Overrides overridesFromJson(Object? json) => {
       if (key is String && value is Map<Object?, Object?>) key: value.cast(),
 };
 
-/// Sets [values] on node [id]: in module [module], or at the top level
-/// (`name`, `transform`) when [module] is null. Null values are
-/// removed, and so is anything left empty.
 Overrides withOverride(
   Overrides overrides,
   String id,
@@ -56,7 +50,6 @@ Overrides withOverride(
   };
 }
 
-/// Merges [over] onto [under], value by value.
 Overrides overridesOver(Overrides under, Overrides over) {
   var result = under;
   for (final MapEntry(key: id, value: set) in over.entries) {
@@ -91,10 +84,8 @@ Overrides _withModulesOver(
   return result;
 }
 
-/// Module values without [enabledKey], by the values they came from.
 final _bare = Expando<ModuleValues>();
 
-/// The modules of a node: module name -> its values.
 typedef Modules = Map<String, ModuleValues>;
 
 Modules modulesFromJson(Object? json) => {
@@ -103,9 +94,6 @@ Modules modulesFromJson(Object? json) => {
       if (key is String && value is Map<Object?, Object?>) key: value.cast(),
 };
 
-/// Everything on screen is a node in one tree: what it draws, how it
-/// arranges its children and how it behaves come from its modules. An
-/// instance of a prefab stores only what differs from it.
 @immutable
 class Node {
   const Node({
@@ -123,9 +111,6 @@ class Node {
     this.inbox = false,
   });
 
-  /// A node that holds others: laid out as [mode] ([LayoutMode.free] for no
-  /// Layout), with [layout] adding Layout values. Cells scroll down unless
-  /// [scroll] says otherwise.
   factory Node.layout({
     required String id,
     String name = '',
@@ -165,7 +150,6 @@ class Node {
     );
   }
 
-  /// An instance of [prefab] handed [nodeId] in its [variable].
   factory Node.of(
     String nodeId, {
     required String id,
@@ -213,50 +197,37 @@ class Node {
     return sizing.isEmpty ? null : sizing;
   }
 
-  /// Deepest nesting, counting the root. A docked node counts as one.
   static const maxDepth = 4;
 
-  /// Unique in the layout, or within its prefab.
   final String id;
 
-  /// What the editor calls it.
   final String name;
 
-  /// The prefab this is an instance of, if any.
   final String? prefab;
 
-  /// The prefab variant; null for the first.
   final String? variant;
 
-  /// Where it sits in a parent without a Layout.
   final NodeTransform transform;
 
   final Modules modules;
 
   final List<Node> children;
 
-  /// An instance's differences from its prefab's nodes.
   final Overrides overrides;
 
-  /// Who can reach it as a child of another node.
   final NodeAccess access;
 
-  /// Who can reach each module by name; the ones not named are private.
   final Map<String, NodeAccess> moduleAccess;
 
-  /// What the editor groups and sorts it with, e.g. `app`.
   final String category;
 
-  /// Whether it goes to the inbox as a card while it is nowhere on screen.
   final bool inbox;
 
-  /// Who can reach [module].
   NodeAccess accessOfModule(String module) =>
       moduleAccess[module] ?? NodeAccess.private;
 
   bool get isInstance => prefab != null;
 
-  /// The values of [module], if it has it switched on.
   ModuleValues? values(String module) => switch (modules[module]) {
     final values? when switchedOff(values) => null,
     final values? when values.containsKey(enabledKey) => _bare[values] ??= {
@@ -265,17 +236,12 @@ class Node {
     final values => values,
   };
 
-  /// Whether it has [module] switched on.
   bool has(String module) => values(module) != null;
 
-  /// Whether it has [module], switched on or off.
   bool added(String module) => modules.containsKey(module);
 
-  /// Whether it has [module] switched off.
   bool isOff(String module) => switchedOff(modules[module]);
 
-  /// With [module] set to [values]; null removes it. It stays switched on or
-  /// off unless [values] says.
   Node withModule(String module, ModuleValues? values) => _put(
     module,
     values == null
@@ -284,8 +250,6 @@ class Node {
             ..removeWhere((key, value) => key == enabledKey && value == null)),
   );
 
-  /// With [key] of [module] set, adding the module if it has none; null
-  /// removes the key.
   Node withValue(String module, String key, Object? value) => _put(
     module,
     {...?modules[module], key: value}..removeWhere((_, value) => value == null),
@@ -299,7 +263,6 @@ class Node {
     },
   );
 
-  /// This node with one [Overrides] entry applied.
   Node overridden(Map<String, Object?>? set) {
     if (set == null || set.isEmpty) return this;
     final over = modulesFromJson(set['modules']);
@@ -331,7 +294,6 @@ class Node {
     );
   }
 
-  /// This node and all its descendants.
   Iterable<Node> get all sync* {
     yield this;
     for (final child in children) {
@@ -339,9 +301,6 @@ class Node {
     }
   }
 
-  /// A readable id for an instance of [nodeId]: from the dotted name its
-  /// id ends in (an app's package), else from its [name], else from the end
-  /// of its id.
   static String autoId(String nodeId, [String? name]) {
     final tail = nodeId.split(RegExp('[:/]')).last;
     return tail.contains('.')
@@ -377,7 +336,6 @@ class Node {
     inbox: inbox ?? this.inbox,
   );
 
-  /// Sets or clears the variant (copyWith cannot clear).
   Node withVariant(String? variant) => Node(
     id: id,
     name: name,
@@ -393,8 +351,6 @@ class Node {
     inbox: inbox,
   );
 
-  /// Throws [FormatException] on malformed JSON. An instance's nodes
-  /// variables become its children: one node per slot, holding its nodes.
   factory Node.fromJson(Map<Object?, Object?> json) {
     final id = jsonRequired<String>(json, 'id');
     final prefab = jsonOptional<String>(json, 'prefab');
@@ -429,7 +385,6 @@ class Node {
     return levels;
   }
 
-  /// One node per slot variable that holds nodes.
   static List<Node> _slotHolders(String id, ModuleValues variables) => [
     for (final MapEntry(key: name, :value) in variables.entries)
       if (_heldNodes(value) case final nodes?) _slotHolder(id, name, nodes),
@@ -459,7 +414,6 @@ class Node {
         ],
       );
 
-  /// [modules] without the variables that [holders] hold.
   static Modules _withoutHeldVariables(Modules modules, List<Node> holders) {
     if (holders.isEmpty) return modules;
     final rest = {
@@ -474,7 +428,6 @@ class Node {
     };
   }
 
-  /// [modules] without those every node has that say nothing.
   static Modules _kept(Modules modules) => {
     for (final MapEntry(:key, :value) in modules.entries)
       if (value.isNotEmpty || moduleNamed(key)?.nothingWhenEmpty != true)

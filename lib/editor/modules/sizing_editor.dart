@@ -5,7 +5,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 
-/// Cells or share in the parents' Layouts: only what applies in all of them.
 List<Widget> sizingEditor(ModuleEdit edit) {
   final parents = edit.parents;
   if (parents.isEmpty ||

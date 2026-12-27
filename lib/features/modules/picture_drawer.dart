@@ -6,17 +6,9 @@ import 'package:openlauncher/features/home/picture.dart';
 import 'package:openlauncher/features/modules/style_drawer.dart';
 import 'package:openlauncher/features/modules/visual_look.dart';
 
-/// A picture from a web address or from a value, such as the cover of
-/// what is playing.
-///
-/// Values: `source` (a template: a web address, a file, or a drawing as
-/// SVG), `fit` (`cover`, or `contain` to show all of it), `pad` (room
-/// left around it), `alt` (what to say when there is none), `badge` (text
-/// in a pill over its lower right). Look: `radius` (of its corners).
 class PictureVisual extends ConsumerWidget {
   const PictureVisual({super.key, required this.values});
 
-  /// Its module's values, with its style under `style`.
   final Map<String, Object?> values;
 
   @override
@@ -28,7 +20,6 @@ class PictureVisual extends ConsumerWidget {
     final fit = visualText(context, ref, values['fit']) == 'contain'
         ? BoxFit.contain
         : BoxFit.cover;
-    // No picture: the alt text, or a placeholder.
     final none = Center(
       child: alt.isEmpty
           ? const Icon(Icons.image_outlined, color: Colors.white24)

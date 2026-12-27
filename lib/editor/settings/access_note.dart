@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/access/access.dart';
 import 'package:openlauncher/core/actions/actions.dart';
 
-/// Says that the TV does not allow [access], with a way to its screen for
-/// it. Nothing while it is allowed.
 class AccessNote extends ConsumerWidget {
   const AccessNote(this.access, {super.key});
 

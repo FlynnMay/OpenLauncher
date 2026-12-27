@@ -162,7 +162,6 @@ void main() {
     );
     final before = sent.length;
     await expectLater(step(), throwsA(isA<http.ClientException>()));
-    // The follow up is not run for an action that failed: only the POST.
     expect(sent.length, before + 1);
   });
 

@@ -21,7 +21,6 @@ import 'package:openlauncher_domain/modules/surface/overlay_module.dart';
 import 'package:openlauncher_domain/modules/surface/wallpaper_module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
-/// Every module, in the order the editor lists them. A new one goes here.
 const moduleTypes = <ModuleType>[
   visibilityModule,
   textModule,
@@ -49,12 +48,10 @@ final _byName = {for (final type in moduleTypes) type.name: type};
 
 ModuleType? moduleNamed(String name) => _byName[name];
 
-/// The modules that draw something.
 Iterable<ModuleType> get visualModules =>
     moduleTypes.where((type) => type.visual);
 
 extension NodeModules on Node {
-  /// What it draws, if anything.
   ModuleType? get visual {
     for (final name in modules.keys) {
       if (_byName[name] case final type? when type.visual && has(name)) {
@@ -64,10 +61,8 @@ extension NodeModules on Node {
     return null;
   }
 
-  /// A node of its own that draws nothing: it holds and arranges others.
   bool get isContainer => !isInstance && visual == null;
 
-  /// [key] of [type] as set, else that field's default.
   Object? valueOf(ModuleType type, String key) =>
       values(type.name)?[key] ??
       type.fields.where((field) => field.key == key).firstOrNull?.defaultValue;

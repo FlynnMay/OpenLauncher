@@ -15,8 +15,6 @@ import 'package:openlauncher/editor/tv/tv_api.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 import 'package:openlauncher/server/config_server.dart';
 
-/// Provider overrides that run the launcher in a browser: config, entities
-/// and wallpapers come from the TV, and config changes go back to it.
 final List<Override> tvOverrides = [
   commandsProvider.overrideWith(
     (ref) => TvCommands(
@@ -25,7 +23,6 @@ final List<Override> tvOverrides = [
     ),
   ),
   configStoreProvider.overrideWith(
-    // A new store per state, so the config is re-read.
     (ref) => TvConfigStore(ref.watch(tvStateProvider.future)),
   ),
   nodesProvider.overrideWith(
@@ -59,22 +56,17 @@ final List<Override> tvOverrides = [
     }, fireImmediately: true);
     return platform;
   }),
-  // Browsers cannot make cross-site requests; the TV can.
   webFetcherProvider.overrideWith((ref) {
     final api = ref.watch(tvApiProvider);
     return (fetch) => api.sourceValue(fetch.id);
   }),
-  // The page is the config server's guest; it does not run one.
   configServerProvider.overrideWith((ref) async => null),
-  // Uploaded files are reached on the TV.
   mediaPathProvider.overrideWith(
     (ref) async =>
         (_, id) => ref.watch(tvApiProvider).mediaUrl(id),
   ),
 ];
 
-/// The TV's config, as the TV last said it. The page does not keep it: it
-/// sends edits, and the TV answers with the new state.
 class TvConfigStore implements ConfigStore {
   TvConfigStore(this._state);
 
@@ -89,8 +81,6 @@ class TvConfigStore implements ConfigStore {
   }
 }
 
-/// The browser's "device": nothing of its own. Entities arrive from the TV
-/// and device actions are sent to it.
 class BrowserPlatform extends FakeLauncherPlatform {
   BrowserPlatform() : super(const [], const []);
 
@@ -100,18 +90,12 @@ class BrowserPlatform extends FakeLauncherPlatform {
   }
 }
 
-/// Where a step goes depends on the [EditorMode]. Editing sends device
-/// operations to the TV, as the step that asked for them, and runs the rest
-/// here. Testing runs the rest here and says what the TV would have done.
-/// Remote sends everything to the TV.
 class TvActionRunner extends ActionRunner {
   TvActionRunner(super.ref, this._api, this._mode);
 
   final TvApi _api;
   final EditorMode Function() _mode;
 
-  /// The TV's own updater, its sources and web requests (it holds the secrets), as well as
-  /// what only the TV can do.
   static bool _onTv(Operation operation) =>
       operation.onDevice ||
       operation.address.startsWith('${Operation.launcher}updates/') ||

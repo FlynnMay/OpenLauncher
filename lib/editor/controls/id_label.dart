@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// An id as `(ID: spotify)`; pressing it copies the id.
 class IdLabel extends StatelessWidget {
   const IdLabel(this.id, {super.key});
 

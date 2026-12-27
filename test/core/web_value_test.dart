@@ -4,10 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
 void main() {
   test('a failed fetch is tried again soon, not after its interval', () {
     fakeAsync((async) {
@@ -38,10 +34,6 @@ void main() {
     });
   });
 }
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 final _halfHourly = WebFetch(
   'system:weather',

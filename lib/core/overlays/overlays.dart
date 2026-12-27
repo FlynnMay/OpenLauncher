@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// A node drawn over the screen, with what is behind it dimmed or blurred.
 @immutable
 class OpenOverlay {
   const OpenOverlay(
@@ -14,45 +13,36 @@ class OpenOverlay {
 
   final String id;
 
-  /// 0 to 1.
   final double dim;
 
   final double blur;
 
-  /// Back closes it, and the focus cannot leave it.
   final bool modal;
 
-  /// What had the focus when it opened; it gets it back on closing.
   final FocusNode? opener;
 }
 
-/// The overlays open on the screen, lowest first, in the order they opened.
 final overlaysProvider = NotifierProvider<Overlays, List<OpenOverlay>>(
   Overlays.new,
 );
 
 class Overlays extends Notifier<List<OpenOverlay>> {
-  /// Backdrops asked for by an action, for nodes about to open.
   final _asked = <String, OpenOverlay>{};
 
   @override
   List<OpenOverlay> build() => const [];
 
-  /// Puts [overlay] on top, moving it there if it is open.
   void open(OpenOverlay overlay) => state = [
     for (final open in state)
       if (open.id != overlay.id) open,
     overlay,
   ];
 
-  /// Opens [id] as an action asked for it, else as [otherwise].
   void opened(String id, OpenOverlay otherwise) =>
       open(_asked.remove(id) ?? otherwise);
 
-  /// Has the next [opened] of [overlay]'s node use it.
   void ask(OpenOverlay overlay) => _asked[overlay.id] = overlay;
 
-  /// Takes [id] off.
   void remove(String id) {
     if (state.every((open) => open.id != id)) return;
     state = [

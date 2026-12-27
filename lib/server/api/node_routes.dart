@@ -12,8 +12,6 @@ import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
-/// What the TV knows about its entities: pictures, source values, actions, and
-/// what is playing.
 class NodeRoutes implements ApiRoutes {
   NodeRoutes(this._ref);
 
@@ -32,7 +30,6 @@ class NodeRoutes implements ApiRoutes {
     final node = await _existingNode(request);
     if (node == null) return errorResponse(404, 'Unknown entity');
     final path = node.data[NodePicture.icon] as String?;
-    // Line art may be SVG markup rather than a file.
     if (path != null &&
         path.startsWith('<') &&
         node.data[NodePicture.shape] == NodePicture.lineArt) {
@@ -41,7 +38,6 @@ class NodeRoutes implements ApiRoutes {
     return serveImmutableFile(request, path, 'No icon');
   }
 
-  /// Serves the cover of what is playing, if the id still names it.
   Future<Response> _nowPlayingCover(Request request) async {
     final id = request.url.queryParameters['id'];
     final path = (await _ref.read(nowPlayingProvider.future))?.artPath;
@@ -52,17 +48,12 @@ class NodeRoutes implements ApiRoutes {
     );
   }
 
-  /// What the source `id` reads, fetched by the TV because the page cannot
-  /// make cross-site requests. `id` is an entity's, or a pack source asked
-  /// with arguments (see [AskedSourceId]).
   Future<Response> _sourceValueFetchedByTv(Request request) async {
     final id = request.url.queryParameters['id'];
     final at = await (id == null ? null : _sourceOf(id));
-    // Only the web's: the editor reads the rest itself.
     if (at == null || at.source.answeredHere) {
       return errorResponse(404, 'No such fetch');
     }
-    // Reuse the value if the TV already shows it; otherwise wait for one.
     final provider = sourceValueProvider(at);
     final held = _ref.listen(provider, (_, _) {});
     try {
@@ -86,8 +77,6 @@ class NodeRoutes implements ApiRoutes {
     return node?.source?.at(node.id);
   }
 
-  /// The pack source asked as [asked] says. Only what the source declares is
-  /// filled, so the page cannot choose the address.
   Future<SourceAt?> _askedSource(AskedSourceId asked) async {
     final contents = await _ref.read(packContentsProvider.future);
     final source = contents
@@ -99,9 +88,6 @@ class NodeRoutes implements ApiRoutes {
     return request == null ? null : (id: asked.text, source: request);
   }
 
-  /// Runs the action in the body and answers `{message}`; 400 if it names no
-  /// entity that can do it. There is no screen, so screen-only actions do
-  /// nothing.
   Future<Response> _runStep(Request request) async {
     final step = Step.fromJson(await readJsonObject(request));
     if (step == null) {

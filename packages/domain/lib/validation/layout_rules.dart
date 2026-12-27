@@ -3,7 +3,6 @@ import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 import 'package:openlauncher_domain/validation/layout_validator.dart';
 
-/// The rules every layout must follow, in the order they are checked.
 const List<LayoutRule> standardLayoutRules = [
   HasAScreen(),
   UniqueNodeIds(),

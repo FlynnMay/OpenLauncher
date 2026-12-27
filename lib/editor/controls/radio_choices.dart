@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// One of [choices] in a column of radio buttons.
 class RadioChoices extends StatelessWidget {
   const RadioChoices({
     super.key,
@@ -43,7 +42,6 @@ class RadioChoices extends StatelessWidget {
   );
 }
 
-/// One of [choices] as a row of joined buttons.
 class SegmentedChoice extends StatelessWidget {
   const SegmentedChoice({
     super.key,

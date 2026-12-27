@@ -36,7 +36,6 @@ void main() {
       ),
     );
     expect(find.text('picture a'), findsOneWidget);
-    // Full, but one picture can always be swapped for another.
     await tester.tap(find.text('Replace'));
     expect(asked, 2);
     expect(find.byIcon(Icons.chevron_right), findsNothing);
@@ -59,9 +58,7 @@ void main() {
       ),
     );
     expect(find.text('1 of 3'), findsOneWidget);
-    // The one in front is already first.
     expect(find.byTooltip('Show this one first'), findsNothing);
-    // And with three of three there is no room for another.
     expect(
       tester.widget<TextButton>(find.byType(TextButton)).onPressed,
       isNull,

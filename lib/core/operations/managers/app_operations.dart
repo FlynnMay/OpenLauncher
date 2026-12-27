@@ -2,7 +2,6 @@ import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// What can be done to an installed app, named by its `package`.
 class AppOperationsManager extends OperationsManager {
   AppOperationsManager(this._apps);
 

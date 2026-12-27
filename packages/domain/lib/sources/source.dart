@@ -7,11 +7,6 @@ import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/json/shallow_equality.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// Where values come from, from a pack's `sources/<name>.json` or written in
-/// place as a node's source: `{url, every, watch, rows, method, auth, body}`.
-/// `url` is `http(s)://...`, `os://<area>` (the TV) or `launcher://<area>`;
-/// in a pack the web's may be a template over `settings`, such as
-/// `{{settings.host}}/api/states`.
 @immutable
 class Source {
   const Source(
@@ -28,48 +23,31 @@ class Source {
 
   static const methods = ['GET', 'POST'];
 
-  /// Names a source's variables cannot take: what its fetch and its
-  /// generator read their own slots by.
   static const reservedVariables = {'settings', 'row', 'tables'};
 
-  /// The text of the address; a template when it holds `{{`.
   final String address;
 
-  /// Seconds between reads; null reads once, or on change if [watch].
   final int? every;
 
-  /// Read again when the source says it changed (not the web's).
   final bool watch;
 
-  /// Path to the list in the answer, e.g. `result.items`; empty for the
-  /// answer itself.
   final String rows;
 
-  /// The web's only: one of [methods].
   final String method;
 
-  /// The web's only: the pack's auth profile that signs the request.
   final String? auth;
 
-  /// The web's only: text sent as it is, or a map sent as JSON; may be a
-  /// template over `settings`.
   final Object? body;
 
-  /// The pack whose settings fill the templates. Never read from JSON: only
-  /// the launcher says whose a source is, as it reads the pack's files.
   final String? pack;
 
-  /// What a caller may give it, by name: `{{location}}` in its address or
-  /// body reads the value given, or the variable's own value.
   final Variables variables;
 
-  /// Whether the launcher answers it rather than the web.
   bool get answeredHere =>
       address.startsWith('os://') || address.startsWith('launcher://');
 
   bool get isTemplate => address.contains('{{');
 
-  /// The address up to its area, e.g. `os://apps`: what answers it here.
   String get endpoint {
     final url = Uri.parse(address);
     return '${url.scheme}://${url.host}';
@@ -77,7 +55,6 @@ class Source {
 
   Source inPack(String packId) => _copy(pack: packId);
 
-  /// This with another [address].
   Source withAddress(String address) => _copy(address: address);
 
   Source _copy({String? address, String? pack, Object? body = _same}) => Source(
@@ -94,10 +71,6 @@ class Source {
 
   static const Object _same = Object();
 
-  /// This asked with [given]: each variable is the one given, or when that
-  /// is blank its own value read over [settings]. The variables' slots of
-  /// the request are filled; `{{settings...}}` ones stay for the fetch. Null
-  /// while a required variable has no value.
   AskedSource? askedWith(
     Map<String, Object?> given,
     Map<String, Object?> settings,
@@ -189,7 +162,6 @@ class Source {
       },
   };
 
-  /// The rows in [answer]: the list at [rows], or what is there as one row.
   List<Object?> rowsOf(Object? answer) {
     final found = rows.isEmpty
         ? answer
@@ -220,16 +192,10 @@ class Source {
       Object.hash(address, every, watch, rows, method, auth, pack);
 }
 
-/// A source asked with arguments: the value of each of its variables, and the
-/// source with them filled in.
 typedef AskedSource = ({Map<String, Object?> params, Source request});
 
-/// A source, and what its fetch is known by: `<pack>:<name>` for a pack's,
-/// so every reader shares one, else the node it is for.
 typedef SourceAt = ({String id, Source source});
 
-/// One web source's fetch: what is asked, how often, and what it is known
-/// by.
 @immutable
 class WebFetch {
   const WebFetch(
@@ -241,25 +207,19 @@ class WebFetch {
     this.body,
   });
 
-  /// Bounds of the polling interval, in seconds.
   static const minEvery = 10, maxEvery = 24 * 60 * 60;
 
-  /// A pack's source as `<pack>:<name>`, else the node it is for.
   final String id;
   final Uri address;
 
-  /// Polling interval in seconds.
   final int every;
 
   final String method;
 
-  /// Signed in, so may hold a secret: never leaves the TV.
   final Map<String, String> headers;
 
-  /// Text sent as it is.
   final String? body;
 
-  /// The http(s) address [url] is, or null.
   static Uri? addressOf(Object? url) => switch (url) {
     final String url => switch (Uri.tryParse(url.trim())) {
       final uri?

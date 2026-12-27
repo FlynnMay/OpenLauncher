@@ -5,16 +5,8 @@ import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// Where its live values come from, laid over its variables: `from` an
-/// address or a source of its pack, or one written `inline`.
 const sourceModule = ModuleType('source', 'Source', use: ModuleUse.generated);
 
-/// A node's source: an address (`launcher://clock`), the name of a source in
-/// its pack (`states`), or one written in place (`{url: ..., every: 60}`).
 @immutable
 class NodeSource {
   const NodeSource(String this.name, {this.inline, this.shared})
@@ -24,18 +16,14 @@ class NodeSource {
     : name = null,
       shared = null;
 
-  /// An address, or a pack source's name.
   final String? name;
 
-  /// Kept as written, so a half typed one is not lost; or the pack's, found.
   final Map<String, Object?>? inline;
 
-  /// What a pack source's fetch is known by, once found: `<pack>:<name>`.
   final String? shared;
 
   bool get isAddress => name?.contains('://') ?? false;
 
-  /// The source, if it can be read.
   Source? get resolved => isAddress
       ? Source(name!, watch: true)
       : switch (shared) {
@@ -45,7 +33,6 @@ class NodeSource {
           _ => Source.fromJson(inline),
         };
 
-  /// The source and what its fetch is known by, for a node called [id].
   SourceAt? at(String id) => switch (resolved) {
     null => null,
     final source => (id: isAddress ? name! : shared ?? id, source: source),
@@ -91,7 +78,6 @@ extension NodeSources on Node {
     _ => null,
   };
 
-  /// With [source] as its source; null removes it.
   Node withSource(NodeSource? source) =>
       withModule(sourceModule.name, switch (source) {
         null => null,

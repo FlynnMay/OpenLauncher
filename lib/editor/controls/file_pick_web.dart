@@ -3,8 +3,6 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
-/// A file the user chose. The browser uploads it directly, so it is never
-/// held in memory here.
 class PickedFile {
   PickedFile._(this._file);
 
@@ -12,7 +10,6 @@ class PickedFile {
 
   String get name => _file.name;
 
-  /// Uploads the file with [method] to [uri].
   Future<({int status, String body})> send(
     String method,
     Uri uri, {
@@ -33,8 +30,6 @@ class PickedFile {
   }
 }
 
-/// Opens a file dialog for [accept] (as a file input's `accept`); null if
-/// cancelled.
 Future<PickedFile?> pickFile({required String accept}) {
   final chosen = Completer<PickedFile?>();
   final input = web.HTMLInputElement()

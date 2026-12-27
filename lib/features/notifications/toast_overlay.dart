@@ -11,7 +11,6 @@ final notificationsProvider = StreamProvider<AppNotification>(
   (ref) => ref.watch(launcherPlatformProvider).notifications,
 );
 
-/// Shows other apps' notifications one at a time in a corner, as configured.
 class ToastOverlay extends ConsumerStatefulWidget {
   const ToastOverlay({super.key});
 
@@ -20,7 +19,6 @@ class ToastOverlay extends ConsumerStatefulWidget {
 }
 
 class _ToastOverlayState extends ConsumerState<ToastOverlay> {
-  /// Beyond this the oldest are dropped.
   static const _maxWaiting = 5;
 
   final _waiting = Queue<AppNotification>();
@@ -30,7 +28,6 @@ class _ToastOverlayState extends ConsumerState<ToastOverlay> {
   ToastOptions get _options =>
       ref.read(configProvider).value?.toasts ?? const ToastOptions();
 
-  /// [own] is the launcher's, shown whatever is set for other apps'.
   void _add(AppNotification notification, {bool own = false}) {
     if (!own && !_options.enabled) return;
     _waiting.add(notification);
@@ -59,7 +56,6 @@ class _ToastOverlayState extends ConsumerState<ToastOverlay> {
     ref.listen(notificationsProvider, (_, next) {
       if (next case AsyncData(:final value)) _add(value);
     });
-    // Once for each release found.
     ref.listen(
       updateStateProvider.select(
         (update) => update.available ? update.latest : null,
@@ -91,7 +87,6 @@ class _ToastOverlayState extends ConsumerState<ToastOverlay> {
           ToastPosition.bottomRight => Alignment.bottomRight,
         },
         child: Padding(
-          // Inside the TV's overscan margin.
           padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 27),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),

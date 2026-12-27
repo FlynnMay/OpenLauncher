@@ -5,8 +5,6 @@ import 'package:openlauncher/core/screens/last_screen_store.dart';
 
 export 'package:openlauncher/core/screens/last_screen_store.dart';
 
-/// The screen shown, if one was opened since starting, and those it was
-/// opened from, oldest first.
 @immutable
 class ShownScreens {
   const ShownScreens([this.id, this.back = const []]);
@@ -19,7 +17,6 @@ final shownScreensProvider = NotifierProvider<ShownScreen, ShownScreens>(
   ShownScreen.new,
 );
 
-/// The screen drawn: the one opened, else the one [Startup] says.
 final currentScreenProvider = Provider<Screen?>((ref) {
   final layout = ref.watch(layoutViewProvider).value;
   final last = ref.watch(lastScreenProvider);
@@ -27,7 +24,6 @@ final currentScreenProvider = Provider<Screen?>((ref) {
   return _current(layout, ref.watch(shownScreensProvider).id, last.value);
 });
 
-/// The screen shown last, loaded before the first one is drawn.
 final lastScreenProvider = AsyncNotifierProvider<LastScreen, String?>(
   LastScreen.new,
 );
@@ -51,8 +47,6 @@ class ShownScreen extends Notifier<ShownScreens> {
   @override
   ShownScreens build() => const ShownScreens();
 
-  /// Shows [id], keeping the screen before it for [back]; false if it is
-  /// already shown.
   bool open(String id) {
     final layout = ref.read(layoutViewProvider).value;
     final now = layout == null
@@ -63,7 +57,6 @@ class ShownScreen extends Notifier<ShownScreens> {
     return true;
   }
 
-  /// Shows the screen before; false if there is none.
   bool back() {
     final layout = ref.read(layoutViewProvider).value;
     final back = [

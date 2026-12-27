@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A dropdown that filters as you type, with its choices under headings.
 class SearchBox extends StatefulWidget {
   const SearchBox({
     super.key,
@@ -12,7 +11,6 @@ class SearchBox extends StatefulWidget {
 
   final String? value;
 
-  /// Choices with their labels, by heading; an empty heading shows none.
   final Map<String, Map<String, String>> groups;
   final void Function(String value) onChanged;
   final String hint;
@@ -36,7 +34,6 @@ class _SearchBoxState extends State<SearchBox> {
   @override
   void didUpdateWidget(SearchBox old) {
     super.didUpdateWidget(old);
-    // Its label may arrive after it does.
     if (!_focus.hasFocus && _text.text != _label) _text.text = _label;
   }
 
@@ -52,7 +49,6 @@ class _SearchBoxState extends State<SearchBox> {
     final theme = Theme.of(context);
     return Focus(
       focusNode: _focus,
-      // What was typed and not picked is dropped.
       onFocusChange: (focused) {
         if (!focused && _text.text != _label) _text.text = _label;
       },

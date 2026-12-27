@@ -34,10 +34,8 @@ void main() {
     expect(layout.itemIdFor('YouTube'), 'youtube-2');
     expect(layout.itemIdFor('Netflix'), 'netflix');
     expect(layout.containerIdFor(), 'layout-2');
-    // A folder is a container: one id space for everything.
     expect(layout.containerIdFor('Games', 'folder'), 'games-2');
     expect(layout.containerIdFor('', 'folder'), 'folder');
-    // Nothing can take the id of the home layer, there or not.
     expect(layout.containerIdFor('Home'), 'home-2');
     expect(layout.itemIdFor('Quick actions'), 'quick-actions');
   });
@@ -48,7 +46,6 @@ void main() {
     expect(packageSlug('au.com.ninenow.ctv'), 'ninenow-ctv');
     expect(packageSlug('com.github.damontecres.wholphin'), 'wholphin');
     expect(packageSlug('com.netflix.ninja'), 'netflix-ninja');
-    // Something is always left.
     expect(packageSlug('tv'), 'tv');
     expect(packageSlug('com.github'), 'github');
   });

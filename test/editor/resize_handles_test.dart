@@ -21,16 +21,13 @@ void main() {
         ),
       ),
     );
-    // One at each corner and the middle of each side.
     expect(find.byType(GestureDetector), findsNWidgets(8));
 
-    // The handle in the middle of the right-hand side.
     final gesture = await tester.startGesture(const Offset(300, 150));
     await gesture.moveBy(const Offset(30, 0));
     await gesture.moveBy(const Offset(25, 5));
     await gesture.up();
     expect(dragged.last.$1, ResizeHandle.right);
-    // What is reported is the whole way since it was taken hold of.
     expect(dragged.last.$2.dx, greaterThan(40));
     expect(done, [true]);
   });

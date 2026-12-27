@@ -20,7 +20,6 @@ void main() {
     expect(snapTo(2.5, 1), 3);
     expect(snapTo(13, freeStep), 16);
     expect(snapTo(11.9, freeStep), 8);
-    // A fraction of a step comes out clean.
     expect(snapTo(0.1499999, 0.05), 0.15);
     expect(snapTo(-0.02, 0.05), 0);
   });

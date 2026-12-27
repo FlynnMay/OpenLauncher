@@ -22,9 +22,6 @@ import 'package:openlauncher_domain/tree/screen.dart';
 import 'package:openlauncher_domain/tree/tree_repair.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// A pack's nodes, sources, generators, prefabs and screens. A pack writes
-/// short names; each is its own unless it says another pack's, `other:name`,
-/// and is read as `<pack>:<name>`.
 @immutable
 class PackContents {
   PackContents(
@@ -40,29 +37,21 @@ class PackContents {
 
   final Pack pack;
 
-  /// The node the pack is; the nodes it defines are its children.
   final Node node;
 
   List<Node> get nodes => node.children;
 
-  /// By file name.
   final Map<String, Source> sources;
   final Map<String, Generator> generators;
 
   final List<Prefab> prefabs;
 
-  /// Screens to start from, by id, in file order.
   final Map<String, Screen> screens;
 
-  /// The screen marked `"start": true`, if any: what the launcher opens on
-  /// when this pack's screens are the layout.
   final String? start;
 
-  /// The container named by the [start] screen's `"inbox"`: where new apps
-  /// go.
   final String? inbox;
 
-  /// Its screens as a layout opening on [start]; null without one.
   Layout? get starting => switch (start) {
     final start? => Layout(
       screens: [...screens.values],
@@ -72,8 +61,6 @@ class PackContents {
     null => null,
   };
 
-  /// Whether [path] is one of the files read here. Files of the old layout
-  /// and entity files are, so that [parse] can say so.
   static bool reads(String path) =>
       PackFile.isPackDefs(path) ||
       PackFile.defsFeatureOf(path) != null ||
@@ -81,8 +68,6 @@ class PackContents {
       PackFile.isOld(path) ||
       PackFile.isEntity(path);
 
-  /// Reads [files], JSON text by path, giving the names in them their full
-  /// ids. Throws a [FormatException] saying what is wrong.
   static PackContents parse(Pack pack, Map<String, String> files) {
     if (pack.outdated case final outdated?) throw FormatException(outdated);
     final old = files.keys.where(PackFile.isOld).firstOrNull;
@@ -125,7 +110,6 @@ class PackContents {
   }
 }
 
-/// A pack's files being read into its [PackContents].
 class _Reading {
   _Reading(this.pack, Map<String, Object?> decoded)
     : items = [
@@ -214,7 +198,6 @@ class _Reading {
         _readPrefab(item);
       case PackType.screen:
         _readScreen(item);
-      // Premade fields are read with pack.json, not here.
       case PackType.field:
         break;
     }
@@ -246,7 +229,6 @@ class _Reading {
       ) ??
       (throw FormatException('${item.where} needs "from" and "node"'));
 
-  /// The names the source called [name] takes, which its generator reads.
   Set<String> _variablesOfSource(Object? name) => {
     for (final (type, item) in items)
       if (type == PackType.source && item.name == name)
@@ -315,12 +297,10 @@ class _Reading {
   }
 }
 
-/// What the installed packs call node categories, in their order.
 final categoriesProvider = Provider<Map<String, String>>(
   (ref) => Pack.categoriesOf(ref.watch(packsProvider).value ?? const []),
 );
 
-/// What each installed pack holds, or why it cannot be read, by pack id.
 final packReadingsProvider = FutureProvider<Map<String, PackReading>>((
   ref,
 ) async {
@@ -329,13 +309,11 @@ final packReadingsProvider = FutureProvider<Map<String, PackReading>>((
   return {for (final pack in packs) pack.id: await _readingOf(pack, read)};
 });
 
-/// What every installed pack holds; packs that cannot be read are left out.
 final packContentsProvider = FutureProvider<List<PackContents>>((ref) async {
   final readings = await ref.watch(packReadingsProvider.future);
   return [for (final reading in readings.values) ?reading.contents];
 });
 
-/// Why each pack that cannot be read cannot, by pack id.
 final packLoadErrorsProvider = FutureProvider<Map<String, String>>((ref) async {
   final readings = await ref.watch(packReadingsProvider.future);
   return {
@@ -343,7 +321,6 @@ final packLoadErrorsProvider = FutureProvider<Map<String, String>>((ref) async {
   };
 });
 
-/// A pack's contents, or the reason they could not be read.
 typedef PackReading = ({PackContents? contents, String? error});
 
 Future<PackReading> _readingOf(Pack pack, PackReader read) async {
@@ -359,21 +336,15 @@ Future<PackReading> _readingOf(Pack pack, PackReader read) async {
   }
 }
 
-/// Gives the names a pack writes their full ids. The ids it defines are its
-/// own; a name it refers to is its own too unless it says another pack's.
-/// Template roots are its own only where they name one of its nodes.
 class _Glue {
   _Glue(this.pack, this.nodes, this.fields);
 
   final Pack pack;
 
-  /// Names of the premade fields it defines in `fields/`.
   final Set<String> fields;
 
-  /// Short ids of the nodes it defines in `node.json` files.
   final Set<String> nodes;
 
-  /// The other packs it names.
   final named = <String>{};
 
   static final _slot = RegExp(r'\{\{(.*?)\}\}');
@@ -393,8 +364,6 @@ class _Glue {
     return name;
   }
 
-  /// [text] with the template roots that name its nodes given in full.
-  /// Quoted text is left as it is.
   String _text(String text) => !isTemplate(text)
       ? text
       : text.replaceAllMapped(
@@ -416,24 +385,16 @@ class _Glue {
         : root[0]!;
   });
 
-  /// What a generator's slots read besides nodes: a node of the same name is
-  /// still reached as `pack:name`.
   static const _readByGenerators = {'row', 'settings', 'tables'};
 
-  /// Names that are not nodes in what is being read: the variables a tree
-  /// declares, or those of the source a generator reads.
   Set<String> _local = const {};
 
   static final _unquoted = RegExp('(\'[^\']*\'|"[^"]*")|[^\'"]+');
 
-  /// A name where a value's path starts: at the start, or after a space,
-  /// bracket or comparison, and before a step, space, pipe or the end.
   static final _root = RegExp(
     r'(^|[\s(!=<>?:])([A-Za-z][\w-]*)(?=[.\s|\[/#]|$)',
   );
 
-  /// [json] with its prefabs (named as instances, cards, templates or in
-  /// rules), node variables, step nodes and template roots in full.
   Object? _tree(Object? json) => walkJson(
     json,
     onText: _text,
@@ -470,14 +431,12 @@ class _Glue {
       ? name
       : throw FormatException('"$name" is a word that starts an address');
 
-  /// Notes the packs whose premade fields [variables] are typed as.
   void nameFieldPacks(Variables variables) {
     for (final variable in variables.values) {
       if (variable.field case final field?) _ref(field);
     }
   }
 
-  /// Whether a variable's `type` names a premade field and not a plain type.
   bool _isPremadeField(String type) {
     if (fields.contains(type) && Variable.typeOf(type).$1 != VarType.field) {
       throw FormatException(
@@ -488,8 +447,6 @@ class _Glue {
     return Variable.typeOf(type).$1 == VarType.field;
   }
 
-  /// A source: [json] with the premade fields its variables are given in
-  /// full.
   Object? source(Object? json) => switch (json) {
     {'variables': final Map<Object?, Object?> variables} &&
         final Map<Object?, Object?> json =>
@@ -497,8 +454,6 @@ class _Glue {
     _ => json,
   };
 
-  /// A generator's node id is a template: its own text has no ":". Its
-  /// source's [variables] are read as they are.
   Object? generator(
     String path,
     Object? json, {
@@ -523,8 +478,6 @@ class _Glue {
     _ => json,
   };
 
-  /// A node, prefab or screen: [json] with its own id given in full. The
-  /// variables it declares are read as they are.
   Object? defined(String path, Object? json) => switch (json) {
     {'id': final Object? id} && final Map<Object?, Object?> json => {
       ...?_withLocal(_declaredIn(json), () => _tree({...json}..remove('id')))
@@ -543,7 +496,6 @@ class _Glue {
     }
   }
 
-  /// The names declared under `variables` anywhere in [json].
   static Set<String> _declaredIn(Object? json, [Set<String>? into]) {
     final names = into ?? <String>{};
     switch (json) {

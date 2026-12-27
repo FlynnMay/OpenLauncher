@@ -14,7 +14,6 @@ void main() {
   final prefabs = {for (final prefab in systemPrefabs) prefab.id: prefab};
   final text = drawn('badge', textModule.name, values: const {'text': 'New'});
 
-  /// The document with [prefab] in use, and nothing else.
   Document inUse(Prefab prefab) => Document(
     layout: Layout.blank(),
     settings: const {'prefabs': []},
@@ -22,7 +21,6 @@ void main() {
     shippedPrefabs: {prefab.id: prefab},
   );
 
-  /// [prefab] after [edit] to it.
   Prefab edited(Prefab prefab, SliceEdit edit) =>
       edit.apply(inUse(prefab)).document.prefabs[prefab.id]!;
 
@@ -30,8 +28,6 @@ void main() {
     final layout = prefabAsLayout(card);
     expect(layout.start.root.id, prefabStageId);
     expect(layout.start.root.children.single.toJson(), card.root.toJson());
-    // Its parts are found like anything on the screen, and new ids are free
-    // among them.
     final name = findItems(layout, {'name'}).single;
     expect(name.parent.id, 'root');
     expect(layout.itemIdFor('name'), 'name-2');
@@ -48,7 +44,6 @@ void main() {
       'name',
     ]);
     expect(added.variants.keys, card.variants.keys);
-    // Its root cannot be taken out.
     expect(
       () =>
           edited(card, SliceEdit(PrefabAddress(card.id), const [RemoveNode()])),
@@ -64,7 +59,6 @@ void main() {
         SetField('style', 'fontSize', 20),
       ]),
     );
-    // The tree and the other variant are as they were.
     expect(row.root.toJson(), card.root.toJson());
     expect(row.variants['stacked']!.overrides, isEmpty);
     final name = row.variants['row']!.overrides['name']!;
@@ -72,7 +66,6 @@ void main() {
         set['modules']! as Map;
     expect((modules(name)['visibility']! as Map)['visible'], false);
     expect(modules(name)['style'], {'textAlign': 'left', 'fontSize': 20});
-    // What the variant already said is kept.
     expect(
       modules(name)['sizing'],
       modules(card.variants['row']!.overrides['name']!)['sizing'],
@@ -81,11 +74,9 @@ void main() {
       row.variants['row']!.overrides['root'],
       card.variants['row']!.overrides['root'],
     );
-    // And it draws as edited.
     final drawn = row.rootAs('row').children.last;
     expect((drawn.hidden, drawn.style['fontSize']), (true, 20));
 
-    // Structure, variables and triggers are the tree's alone.
     expect(
       () => edited(
         card,
@@ -156,7 +147,6 @@ void main() {
                   },
                 },
               ),
-              // Another prefab's part of the same name is left alone.
               Node(
                 id: 'b',
                 prefab: folderPrefabId,
@@ -281,7 +271,6 @@ void main() {
                   },
                 },
               ),
-              // Something already called what a child would be.
               drawn('a-label', textModule.name),
             ],
           ),
@@ -292,19 +281,15 @@ void main() {
     final main = after.layout.container('main')!;
     expect(main.prefabRules, isEmpty);
     final [a, b, _] = main.children;
-    // A plain container where it stood, at its size, holding what it was
-    // handed.
     expect(
       (a.isInstance, a.isContainer, a.mode, a.w),
       (false, true, LayoutMode.column, 2),
     );
     expect(a.handed, ['system:app/a']);
     expect(a.vars['tint']!.value, '#ff0000ff');
-    // The container's rule is baked in, and ids stay unique.
     expect(a.children.single.id, 'a-label-2');
     expect(a.children.single.style['fontSize'], 30);
     expect(a.children.single.values('text')?['text'], '{{source.label}}');
-    // Its own values over the prefab's; what neither gave stays blank.
     expect(b.vars['tint']!.value, '#00ff00ff');
     expect(b.vars['source']!.value, isNull);
     expect(b.children.single.values('text')?['text'], 'Mine');
@@ -313,12 +298,10 @@ void main() {
       after.layout.all.map((part) => part.id).toSet().length,
       after.layout.all.length,
     );
-    // Inside another prefab too, with ids free among that prefab's.
     final held = after.prefabs.single.root.children.single;
     expect((held.id, held.isInstance), ('label', false));
     expect(held.children.single.id, 'label-label');
 
-    // One instance alone, the prefab kept.
     final one = SliceEdit(const NodeAddress('b'), const [
       Unpack(),
     ]).apply(Document(layout: layout, prefabs: all)).document.layout;
@@ -341,7 +324,6 @@ void main() {
     );
     final made = asPrefab(container, 'box', 'Box');
     expect((made.prefab.id, made.prefab.name), ('box', 'Box'));
-    // Its root has an id of its own among its parts, and no position.
     expect(made.prefab.root.id, 'root-2');
     expect((made.prefab.root.x, made.prefab.root.w), (null, 4));
     expect(made.prefab.root.vars.keys, ['city']);
@@ -364,12 +346,10 @@ void main() {
     expect(hidden.toJson(), {'value': 'x', 'exposed': false});
     expect(Variable.fromJson(hidden.toJson()).exposed, isFalse);
     expect(const Variable('x').toJson(), 'x');
-    // Through the editor's form and back.
     final form = variablesToForm(const {'a': hidden, 'b': Variable(1)});
     expect(form.map((one) => one['exposed']), [false, null]);
     final back = variablesFromForm(form);
     expect((back['a']!.exposed, back['b']!.exposed), (false, true));
-    // The launcher's own computed ones are kept off instances.
     final weather = prefabs['system:weather']!.root.vars;
     expect(
       {for (final entry in weather.entries) entry.key: entry.value.exposed},

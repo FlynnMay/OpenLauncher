@@ -5,10 +5,8 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 
-/// How it arranges its children, and whether new apps go in it.
 List<Widget> layoutEditor(ModuleEdit edit) => [
   ...edit.fields(),
-  // Not an instance or in a prefab, nor docked or in something docked.
   if (edit.changeDocument case final changeDocument?
       when edit.single &&
           !edit.node.isInstance &&

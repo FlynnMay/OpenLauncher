@@ -27,7 +27,6 @@ Node _entity(String name, {String? icon}) => thing(
 
 Node _node(String name, {String? icon}) => _entity(name, icon: icon);
 
-/// Operations that record what they were told.
 class _Manager extends OperationsManager {
   _Manager(List<String> verbs, [List<Object?>? said]) {
     operations = [
@@ -91,8 +90,6 @@ void main() {
           overrides: {
             'system:app/Plex': _pictured('host://files/c.png'),
             'system:app/Shim': _borrowing('system:app/Plex'),
-            // Borrowing from one that borrows is not followed, and a
-            // missing node is ignored: each keeps its own.
             'system:app/Loop': _borrowing('system:app/Shim'),
             'system:app/Lost': _borrowing('system:app/Gone'),
           },
@@ -119,7 +116,6 @@ void main() {
       );
       expect(nodes.map((c) => c.name), ['Plex', 'Zebra']);
       expect(nodes.last.id, 'system:app/alpha');
-      // What the device calls it is kept, for ids in the layout.
       expect(nodes.map((c) => c.deviceName), ['Plex', 'alpha']);
     });
   });
@@ -143,12 +139,9 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      // Keep the providers alive for the duration of the test.
       container.listen(layoutViewProvider, (_, _) {});
     });
 
-    /// The apps and inputs on the home screen, in order. The launcher's
-    /// own Settings entity is there too, after them.
     Future<List<Node>> nodes() async {
       final all = await container.read(nodesProvider.future);
       return [
@@ -175,8 +168,6 @@ void main() {
         'system:app/a',
       ]);
 
-      // Removed entities are gone until they are placed again; they are not
-      // mistaken for new apps.
       await container.read(layoutServiceProvider).remove(what: 'system:app/b');
       expect(await ids(), ['system:app/a']);
       expect(store.config.layout.removed, {'system:app/b'});
@@ -246,7 +237,6 @@ void main() {
         await pumpEventQueue();
         final actions = container.read(actionRunnerProvider);
         final [input, app, _] = await nodes();
-        // As when the menu is opened for it: its `source` is set.
         Future<List<String>> offered(Node node) async {
           final view = await container.read(layoutViewProvider.future);
           container
@@ -266,21 +256,17 @@ void main() {
             actions.run(Step(name, node: node));
 
         expect(await offered(app), ['Open', 'App info', 'Uninstall', 'Remove']);
-        // An input is not an app: nothing to uninstall.
         expect(await offered(input), ['Open', 'Remove']);
 
         expect(await run('uninstall', app.id), isNull);
         expect(await run('info', app.id), isNull);
         expect(platform.appActions, ['uninstall a', 'info a']);
-        // Declined: not an input's to do, no entity named, an entity that
-        // is not there, an action nothing has.
         final improper = throwsA(isA<ImproperStep>());
         expect(run('uninstall', input.id), improper);
         expect(run('uninstall'), improper);
         expect(run('uninstall', ''), improper);
         expect(run('uninstall', 'system:app/gone'), improper);
         expect(run('teleport', app.id), improper);
-        // Nor is an owner guessed for an action only one entity has.
         expect(run('tvSettings'), improper);
         expect(run('playPause'), improper);
         expect(
@@ -293,8 +279,6 @@ void main() {
         await run('open', app.id);
         expect(platform.launched.last, 'a');
 
-        // Taking it off the screen is the launcher's to do, told what and
-        // from which screen.
         await actions.run(
           const Step(
             'launcher://layout/remove',
@@ -308,8 +292,6 @@ void main() {
           ),
           improper,
         );
-        // And putting it back: in the inbox, as what its category is drawn
-        // as.
         expect(
           await actions.run(
             const Step(
@@ -319,7 +301,6 @@ void main() {
           ),
           contains('A'),
         );
-        // It goes last in the inbox, after what is already there.
         expect(await ids(), [
           'system:input/tv/HW15',
           'system:app/b',
@@ -347,7 +328,6 @@ void main() {
 
     test('a thing does what was set for it, else the usual for its type', () {
       final node = cardOf('system:app/a', id: 'a');
-      // What an instance does is its prefab's to say, unless it says.
       Triggers does(Node item) =>
           resolved(item, {cardPrefabId: systemPrefabs.first}).on;
       expect(node.on, isEmpty);
@@ -426,11 +406,8 @@ void main() {
           input = all.byId('system:input/x')!;
       expect(app.actions.keys, ['open', 'info', 'uninstall']);
       expect(input.actions.keys, ['open']);
-      // The same name, done as each defines it.
       expect(app.actions['open']!.operation, 'os://apps/launch');
       expect(input.actions['open']!.operation, 'os://inputs/switch');
-      // None belongs to nothing: the rest are the device's, the media
-      // player's...
       for (final MapEntry(key: action, value: owner) in const {
         'access': 'system:device',
         'tvSettings': 'system:device',
@@ -440,8 +417,6 @@ void main() {
         expect(all.byId(owner)!.actions, contains(action), reason: action);
         expect(app.actions, isNot(contains(action)), reason: action);
       }
-      // Whatever an entity names to run is there to be run. What no entity
-      // runs is called by its address.
       final operations = c.read(operationsRegistryProvider);
       expect(
         {for (final operation in operations.all) operation.address},
@@ -533,17 +508,13 @@ void main() {
         isProper(const Step('dim', node: 'hall', args: {'value': 40}), all),
         isFalse,
       );
-      // The editor offers an entity's own actions; every one there is for
-      // a target only known as it runs.
       expect(actionsOf('desk', all).keys, ['toggle', 'dim']);
       expect(actionsOf('hall', all).keys, ['toggle']);
       expect(actionsOf(sourceNode, all).keys, containsAll(['dim', 'open']));
-      // Aimed elsewhere, a step keeps only what the new action lets it add.
       expect(
         retargeted(dim, 'hall', 'toggle', actionsOf('hall', all)['toggle']),
         const Step('toggle', node: 'hall'),
       );
-      // A step adds only what the action lets it: `var` stays as bound.
       await c.read(actionRunnerProvider).run(dim);
       expect(c.read(runtimeVarsProvider), {
         'lamps': {'desk': 40},
@@ -591,7 +562,6 @@ void main() {
         const Step('open', node: 'plex', args: {'package': 'x'}),
       );
       expect(platform.launched, ['com.plexapp']);
-      // What it runs has to be there.
       expect(
         actions.run(const Step('lost', node: 'plex')),
         throwsA(
@@ -714,14 +684,12 @@ void main() {
       );
       addTearDown(c.dispose);
       final all = await c.read(nodesProvider.future);
-      // Listed after what the launcher has, and placed like any.
       expect(all.last.id, 'desk');
       final view = await c.read(layoutViewProvider.future);
       expect(
         view.start.root.ownContents.map((entry) => entry.handed.firstOrNull),
         contains('desk'),
       );
-      // What it holds is read like anything else's.
       final read = c.listen(templateProvider('{{desk}}'), (_, _) {});
       addTearDown(read.close);
       expect(c.read(nodeDataProvider('desk')), {
@@ -772,7 +740,6 @@ void main() {
     test('the launcher has its own, which are not put on the screen', () async {
       final c = container();
       final all = await c.read(nodesProvider.future);
-      // The System pack's, the rest in the order its files are.
       expect(all.map((node) => node.id), [
         'system:app/a',
         'system:settings',
@@ -781,7 +748,6 @@ void main() {
         'system:media',
         'system:updates',
       ]);
-      // Only what is placed of itself lands in the inbox.
       final view = await c.read(layoutViewProvider.future);
       expect(
         view.start.root.ownContents.map((entry) => entry.handed.firstOrNull),
@@ -797,7 +763,6 @@ void main() {
         final app = await data(container(), 'system:app/a');
         expect((app['label'], app['category']), ('A', appCategory));
         expect(app['package'], isA<String>());
-        // How its picture sits in a frame is the card's to work out.
         expect(app.keys, isNot(contains('fit')));
         expect(app.keys, isNot(contains('pad')));
       },
@@ -819,14 +784,12 @@ void main() {
         (media['title'], media['app'], media['text']),
         ('Song', 'Player', 'Song'),
       );
-      // Its commands are actions it presents, and no other entity's.
       final all = await c.read(nodesProvider.future);
       final player = all.firstWhere((node) => node.id == 'system:media');
       final app = all.first;
       final actions = c.read(actionRunnerProvider);
       expect(player.actions, contains('next'));
       expect(app.actions, isNot(contains('next')));
-      // There is the one player, and it is named all the same.
       await actions.run(const Step('next', node: 'system:media'));
       await actions.run(const Step('playPause', node: 'system:media'));
       expect(

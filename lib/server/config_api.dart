@@ -32,8 +32,6 @@ final configApiProvider = Provider<ConfigApi>((ref) {
   return api;
 });
 
-/// The HTTP API for the web editor. It uses the same providers and controller
-/// as the TV UI; each group of endpoints lives in its own `ApiRoutes`.
 class ConfigApi {
   ConfigApi(this._ref);
 

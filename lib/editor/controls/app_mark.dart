@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:openlauncher/editor/controls/app_mark_svg.dart';
 
-/// The app's mark, in the colour of the icons around it.
 class AppMark extends StatelessWidget {
   const AppMark({super.key, this.size = 28});
 

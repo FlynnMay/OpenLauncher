@@ -8,7 +8,6 @@ import 'package:openlauncher/core/wallpaper/wallpaper.dart';
 import 'package:openlauncher/features/home/picture.dart';
 import 'package:video_player/video_player.dart';
 
-/// Fills its parent with the wallpaper, dimmed so entities stay readable.
 class WallpaperBackground extends ConsumerWidget {
   const WallpaperBackground({super.key});
 
@@ -21,7 +20,6 @@ class WallpaperBackground extends ConsumerWidget {
       children: [
         switch (wallpaper.type) {
           WallpaperType.image => Image(
-            // Decoded at screen size; full-size photos are slow and heavy.
             image: ResizeImage(
               pictureAt(wallpaper.path),
               width:
@@ -29,7 +27,6 @@ class WallpaperBackground extends ConsumerWidget {
                           MediaQuery.devicePixelRatioOf(context))
                       .round(),
             ),
-            // A new upload has a new path, so this also restarts animations.
             key: ValueKey(wallpaper.path),
             fit: BoxFit.cover,
             gaplessPlayback: true,
@@ -46,7 +43,6 @@ class WallpaperBackground extends ConsumerWidget {
   }
 }
 
-/// A muted looping video, paused while the launcher is not on screen.
 class _VideoWallpaper extends StatefulWidget {
   const _VideoWallpaper({super.key, required this.path});
 
@@ -57,10 +53,8 @@ class _VideoWallpaper extends StatefulWidget {
 }
 
 class _VideoWallpaperState extends State<_VideoWallpaper> {
-  /// Retries before giving up until the launcher is next resumed.
   static const _tries = 5;
 
-  /// Null until a player works.
   VideoPlayerController? _controller;
   late final AppLifecycleListener _lifecycle;
   Timer? _retry;
@@ -87,9 +81,7 @@ class _VideoWallpaperState extends State<_VideoWallpaper> {
 
   Future<void> _start() async {
     _retry?.cancel();
-    // Never take audio focus from whatever else is playing.
     final options = VideoPlayerOptions(mixWithOthers: true);
-    // A URL in the browser.
     final controller = kIsWeb
         ? VideoPlayerController.networkUrl(
             Uri.parse(widget.path),
@@ -114,7 +106,6 @@ class _VideoWallpaperState extends State<_VideoWallpaper> {
       return;
     }
     _failures = 0;
-    // A player can also fail later, when another app takes the decoder.
     controller.addListener(() {
       if (controller.value.hasError && _controller == controller) {
         setState(() => _controller = null);
@@ -125,8 +116,6 @@ class _VideoWallpaperState extends State<_VideoWallpaper> {
     setState(() => _controller = controller);
   }
 
-  /// TVs have few video decoders and another app may still hold one, so a
-  /// failed video is retried.
   void _failed(Object? error) {
     debugPrint('Wallpaper video failed: $error');
     if (!mounted || ++_failures >= _tries) return;

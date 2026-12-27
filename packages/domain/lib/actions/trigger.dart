@@ -1,10 +1,5 @@
 import 'package:openlauncher_domain/actions/step.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// An event on a node that runs a list of steps.
 enum Trigger {
   press('On press'),
   hold('On hold'),
@@ -19,10 +14,8 @@ enum Trigger {
   final String label;
 }
 
-/// An empty list disables the prefab's default.
 typedef Triggers = Map<Trigger, List<Step>>;
 
-/// Skips what it cannot read.
 Triggers triggersFromJson(Object? json) => {
   if (json is Map)
     for (final trigger in Trigger.values)
@@ -34,10 +27,6 @@ Map<String, Object?> triggersToJson(Triggers triggers) => {
   for (final MapEntry(key: trigger, value: steps) in triggers.entries)
     trigger.name: _stepsToJson(steps),
 };
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 List<Step> _stepsFromJson(List<Object?> json) => [
   for (final step in json) ?Step.fromJson(step),

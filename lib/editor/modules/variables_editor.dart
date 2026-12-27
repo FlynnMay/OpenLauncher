@@ -4,8 +4,6 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 
-/// Its variables, one node at a time. An instance first shows a field for
-/// each its prefab exposes, then its own.
 List<Widget> variablesEditor(ModuleEdit edit) {
   if (!edit.single) {
     return const [Text('Select one to change its variables.')];
@@ -16,7 +14,6 @@ List<Widget> variablesEditor(ModuleEdit edit) {
   final fielded = node.isInstance
       ? InstanceVariables.shown(declared, node.vars)
       : const <String>{};
-  // Kept when it has none, so the module stays.
   Node withVariables(Node node, Variables vars) =>
       node.withModule(variablesModule.name, variablesToJson(vars));
   return [

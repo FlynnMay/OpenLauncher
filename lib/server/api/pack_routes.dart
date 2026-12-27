@@ -21,14 +21,11 @@ class PackRoutes implements ApiRoutes {
       ..get('/api/packs/<packId>/<pathInPack|.*>', _serveFileOfPack)
       ..post('/api/packs', _installPack)
       ..delete('/api/packs', _deletePack)
-      // A secret setting is only ever sent this way, and never read back.
       ..get('/api/field-options', _fieldOptions)
       ..put('/api/secret', _setSecret)
       ..delete('/api/secret', _clearSecret);
   }
 
-  /// Checked with the TV each time: a pack can be replaced by one of the same
-  /// version.
   Future<Response> _serveFileOfPack(
     Request request,
     String packId,
@@ -54,8 +51,6 @@ class PackRoutes implements ApiRoutes {
     return emptyJsonResponse();
   }
 
-  /// The options a choice from the web finds, proxied so the page only
-  /// talks to the TV.
   Future<Response> _fieldOptions(Request request) async {
     final query = request.url.queryParameters;
     try {
@@ -78,7 +73,6 @@ class PackRoutes implements ApiRoutes {
 
   Future<Response> _setSecret(Request request) async {
     final body = await readJsonObject(request);
-    // Without a value this would clear it; that is DELETE's job.
     if (body['value'] == null) throw const FormatException('"value" is needed');
     await _keepSecret(request, body['value']);
     return emptyJsonResponse();

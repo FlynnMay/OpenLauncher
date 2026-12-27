@@ -382,7 +382,6 @@ const _scrollbarKeys = {
   'scrollbarTrackRadius',
 };
 
-/// A `null` module is the node itself.
 (String?, String)? _movedOption(String kind, String key) => switch ((
   kind,
   key,
@@ -547,7 +546,6 @@ class _RowFiller {
   }
 }
 
-/// Anchored across, so it keeps its share of any width; pixels down.
 Json _anchored(_Cells cells, _CellRect at) {
   final columns = cells.columns;
   final top = at.y * (cells.cellHeight + cells.gapY);
@@ -645,7 +643,6 @@ class _OldNode {
   String get kind => prefab is String ? 'instance' : '${json['kind']}';
   bool get isPane => kind == 'pane';
 
-  /// An instance's options are its prefab root's, a pane's.
   String get optionsKind => kind == 'instance' ? 'pane' : kind;
 
   String get layoutMode => switch (options['mode']) {
@@ -666,7 +663,6 @@ class _OldNode {
       if (_scrollbarKeys.contains(key)) key: value,
   };
 
-  /// A pane on cells never took the focus; a button's prefab takes its own.
   bool get takesFocus =>
       (_runsActs('press') || _runsActs('hold')) &&
       (!isPane || inLine) &&
@@ -742,7 +738,6 @@ class _NodeConverter {
     _CellRect? at,
     _Cells? parentCells,
   }) {
-    // Already a node with modules: run again, it is left as it is.
     if (json.containsKey('modules') && !json.containsKey('kind')) return json;
     final node = _OldNode(json);
     final modules = _Modules()

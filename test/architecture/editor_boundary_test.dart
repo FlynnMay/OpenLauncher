@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// The web editor and the launcher talk through the TV's server. These keep
-/// the editor from reaching past that.
 void main() {
   final editorFiles = [
     for (final file in Directory('lib/editor').listSync(recursive: true))

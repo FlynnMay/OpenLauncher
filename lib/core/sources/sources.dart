@@ -1,7 +1,3 @@
-/// Sources of rows (`http(s)://`, `os://`) and the generators that make
-/// entities from them.
-library;
-
 export 'package:openlauncher_domain/sources/sources.dart';
 
 export 'pack_nodes.dart';

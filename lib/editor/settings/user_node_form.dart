@@ -3,16 +3,12 @@ import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-// Form values of `type`.
 const _text = 'text', _web = 'http';
 
 String _type(Map<String, Object?> one) => '${one['type'] ?? _web}';
 
-// A bound argument's key in an action's form row.
 const _with = 'with:';
 
-/// The editor's form for the user's own nodes, over [userNodeToForm]. An
-/// action is offered [operations] to run.
 Field userNodeOptions(Iterable<Operation> operations) => Field(
   'nodes',
   'Add value',
@@ -31,13 +27,11 @@ Field userNodeOptions(Iterable<Operation> operations) => Field(
       choices: {
         _web: 'URL (JSON)',
         _text: 'Static text',
-        // A source written by hand is kept.
         if (!const {_web, _text}.contains(_type(one))) _type(one): _type(one),
       },
     ),
     Field('text', 'Text', FieldType.text, when: (one) => _type(one) == _text),
     Field('url', 'URL', FieldType.text, when: (one) => _type(one) == _web),
-    // Polled by the TV while something shows it.
     Field(
       'every',
       'Refresh interval (s)',
@@ -69,14 +63,12 @@ List<Field> _actionFields(
     'Operation',
     FieldType.choice,
     choices: {
-      // Keeps one this build does not know.
       if (action['operation'] case final String operation) operation: operation,
       for (final operation in operations) operation.address: operation.label,
     },
   ),
   const Field('label', 'Label', FieldType.text),
   const Field('icon', 'Icon', FieldType.icon),
-  // What is left empty, the step may say.
   ...argFields(
     _argsOf(operations, action['operation']),
     keyPrefix: _with,
@@ -95,7 +87,6 @@ Map<String, List<String>> _argsOf(
         ?.args ??
     const {};
 
-/// [entity] as a row of the form.
 Map<String, Object?> userNodeToForm(Node node) => {
   'id': node.id,
   'name': node.name,
@@ -124,8 +115,6 @@ Map<String, Object?> _actionToForm(String name, Action action) => {
     '$_with$key': value,
 };
 
-/// The node a form row describes. What the form does not show is kept from
-/// [was], the node the row was made from.
 Node userNodeFromForm(
   Map<String, Object?> one,
   Iterable<Operation> operations, {

@@ -7,17 +7,12 @@ import 'package:openlauncher/features/modules/picture_drawer.dart';
 import 'package:openlauncher/features/modules/preview_drawer.dart';
 import 'package:openlauncher/features/modules/text_drawer.dart';
 
-/// What a visual module draws for [node]. [values] are its module's, with
-/// the node's style under `style`; [shrink] asks for its natural size where
-/// it has one.
 typedef VisualDrawer = Widget Function(
   Node node,
   Map<String, Object?> values,
   bool shrink,
 );
 
-/// Each visual module's drawer, by module name. A new visual module goes
-/// here.
 final visualDrawers = <String, VisualDrawer>{
   textModule.name: (_, values, shrink) =>
       TextVisual(values: values, shrink: shrink),
@@ -28,7 +23,6 @@ final visualDrawers = <String, VisualDrawer>{
   appWidgetModule.name: (node, _, _) => AppWidgetVisual(node: node),
 };
 
-/// What [node]'s visual module draws, if it has one.
 Widget? drawVisual(Node node, {bool shrink = false}) {
   final visual = node.visual;
   if (visual == null) return null;

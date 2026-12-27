@@ -7,15 +7,12 @@ final configProvider = AsyncNotifierProvider<ConfigController, LauncherConfig>(
   ConfigController.new,
 );
 
-/// The only place config is changed, so every change is saved and notified.
 class ConfigController extends AsyncNotifier<LauncherConfig> {
   @override
   Future<LauncherConfig> build() => ref.watch(configStoreProvider).load();
 
   Future<void> _lastUpdate = Future.value();
 
-  /// Changes run one after another, each reading what the one before left and
-  /// finishing its save first; a failed change does not block the next.
   Future<void> _update(LauncherConfig Function(LauncherConfig) change) {
     final turn = _lastUpdate.catchError((Object _) {}).then((_) async {
       final next = change(await future);
@@ -44,7 +41,6 @@ class ConfigController extends AsyncNotifier<LauncherConfig> {
     return config.copyWith(layout: layout, ownLayout: ownLayout);
   }
 
-  /// Sets the settings in [json], leaving the rest as it is.
   Future<void> patch(Map<String, Object?> json) =>
       _update((config) => config.patched(json));
 }

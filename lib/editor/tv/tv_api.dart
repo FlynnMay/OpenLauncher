@@ -17,7 +17,6 @@ import 'package:openlauncher/platform/launcher_platform.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/json/json_decode.dart';
 
-/// A node with one visual module, as the catalogue offers it.
 typedef VisualOffer = ({
   String module,
   String label,
@@ -26,10 +25,8 @@ typedef VisualOffer = ({
   Map<String, Object?> values,
 });
 
-/// A file uploaded to the TV; [used] if the TV's config points at it.
 typedef MediaFile = ({String id, String url, int bytes, bool used});
 
-/// The TV's state, with every picture as a URL.
 class TvState {
   const TvState({
     required this.nodes,
@@ -44,30 +41,23 @@ class TvState {
     this.update = const UpdateState(),
   });
 
-  /// With the user's names and pictures applied.
   final List<Node> nodes;
 
   final LauncherConfig config;
   final List<VisualOffer> visuals;
 
-  /// The packs installed on the TV.
   final List<Pack> packs;
 
-  /// Pack id -> why the TV could not read it.
   final Map<String, String> packErrors;
 
-  /// Pack id -> the keys of its secret settings that have a value.
   final Map<String, Set<String>> secrets;
 
-  /// App widget ids with their labels.
   final Map<String, String> widgetProviders;
 
-  /// What the TV's settings allow the launcher; allowed unless it says not.
   final Map<Access, bool> access;
 
   final NowPlaying? nowPlaying;
 
-  /// Where the TV stands against the latest release.
   final UpdateState update;
 }
 
@@ -77,17 +67,13 @@ final tvApiProvider = Provider<TvApi>(
   ),
 );
 
-/// The TV's state, updated on every change.
 final tvStateProvider = StreamProvider<TvState>(
   (ref) => ref.watch(tvApiProvider).states(),
-  // Retrying cannot fix a refused session; pairing can.
   retry: (count, error) => error is NeedsPairing
       ? null
       : ProviderContainer.defaultRetry(count, error),
 );
 
-/// The TV's HTTP API, at this page's origin.
-/// The TV answered with an error and its reason.
 class TvRefused implements Exception {
   const TvRefused(this.status, this.message);
 
@@ -106,19 +92,14 @@ class TvApi {
 
   final _base = Uri.base;
 
-  /// Line art by URL; the URL changes with the drawing.
   final _drawings = <String, Future<String>>{};
 
   Uri _at(String path) => _base.resolve(path);
 
-  /// Where the editor reaches uploaded file [id].
   String mediaUrl(String id) => _at('/api/media/$id').toString();
 
-  /// The id of the uploaded file at [url].
   static String mediaIdOf(String url) => Uri.parse(url).pathSegments.last;
 
-  /// Follows the TV's event stream, reconnecting when it drops. Fails only if
-  /// the first connection does.
   Stream<TvState> states() async* {
     var reached = false;
     var event = '';
@@ -163,15 +144,10 @@ class TvApi {
 
   final _editEntries = StreamController<EditLogEntry>.broadcast();
 
-  /// The newest revision of the TV's edits this page has heard of, which is
-  /// how far its view of the document can be trusted to go.
   int? knownRevision;
 
-  /// Each edit the TV does, as it hears of it on the event stream that
-  /// [states] follows.
   Stream<EditLogEntry> get editEntries => _editEntries.stream;
 
-  /// What the TV did after [revision]; null if it no longer keeps all of it.
   Future<List<EditLogEntry>?> editEntriesAfter(int revision) async {
     final reply = await _ask('GET', '/api/commands/log?after=$revision') as Map;
     if (reply['entries'] case final List<Object?> entries) {
@@ -193,13 +169,11 @@ class TvApi {
       nodes: await Future.wait([
         for (final Map node in json['nodes'] as List) _node(node),
       ]),
-      // Files arrive as ids.
       config: config.copyWith(
         wallpapers: [for (final id in config.wallpapers) mediaUrl(id)],
       ),
       visuals: [
         for (final Map visual in json['visuals'] as List)
-          // One offer per app widget.
           for (final Map? provider
               in visual['module'] == appWidgetModule.name ? providers : [null])
             (
@@ -261,7 +235,6 @@ class TvApi {
     final node = Node.fromJson(json);
     final icon = node.data[NodePicture.icon];
     if (icon is! String) return node;
-    // The icon arrives as a URL; line art is fetched as markup.
     return node.withData({
       NodePicture.icon: node.data[NodePicture.shape] == NodePicture.lineArt
           ? await _drawings.putIfAbsent(
@@ -272,7 +245,6 @@ class TvApi {
     });
   }
 
-  /// The error from the TV's reply body.
   static Exception _refused(int status, String body) {
     try {
       if (decodeJson(body, source: 'reply') case {
@@ -281,7 +253,7 @@ class TvApi {
         return TvRefused(status, error);
       }
     } on FormatException {
-      // Not one of the TV's own replies.
+      return Exception('The TV answered $status');
     }
     return Exception('The TV answered $status');
   }
@@ -300,7 +272,6 @@ class TvApi {
     return decodeJson(text, source: 'reply');
   }
 
-  /// The TV answers with a session cookie.
   Future<void> pair(String code, String label) =>
       _ask('POST', '/api/pair', {'code': code, 'label': label});
 
@@ -316,15 +287,12 @@ class TvApi {
 
   static String _id(String id) => '?id=${Uri.encodeQueryComponent(id)}';
 
-  /// [changed] config keys as the TV is sent them: files as ids.
   static Map<String, Object?> withMediaIds(Map<String, Object?> changed) => {
     ...changed,
     if (changed['wallpapers'] case final List<Object?> wallpapers)
       'wallpapers': [for (final url in wallpapers) mediaIdOf(url as String)],
   };
 
-  /// Uploads [file] and returns its URL; nothing points at it until the
-  /// config does.
   Future<String> upload(PickedFile file, {bool wallpaper = false}) async {
     final reply = await _sendFile(
       file,
@@ -333,7 +301,6 @@ class TvApi {
     return mediaUrl(reply['id'] as String);
   }
 
-  /// Every uploaded file, newest first.
   Future<List<MediaFile>> media() async => [
     for (final Map file in (await _ask('GET', '/api/media') as Map)['files'])
       (
@@ -344,31 +311,24 @@ class TvApi {
       ),
   ];
 
-  /// Deletes an unused file.
   Future<void> deleteMedia(String id) => _ask('DELETE', '/api/media${_id(id)}');
 
-  /// Deletes every unused file; returns how many.
   Future<int> deleteUnusedMedia() async =>
       ((await _ask('DELETE', '/api/media') as Map)['deleted'] as num).toInt();
 
-  /// A file of [pack] on the TV; null if it has none at [path].
   Future<Uint8List?> packFile(Pack pack, String path) async {
     final reply = await _client.get(_at('/api/packs/${pack.id}/$path'));
     return reply.statusCode == 200 ? reply.bodyBytes : null;
   }
 
-  /// Installs the pack in [file] (a `.zip`) and returns its id.
   Future<String> installPack(PickedFile file) async {
     final reply = await _sendFile(file, '/api/packs');
     return reply['id'] as String;
   }
 
-  /// What installing the pack in [file] would do, without doing it:
-  /// `change` is `new`, `same`, `older`, `newer` or `different`.
   Future<Map<Object?, Object?>> checkPack(PickedFile file) =>
       _sendFile(file, '/api/packs?check=true');
 
-  /// Streamed by the browser from disk, so not through [_client].
   Future<Map<Object?, Object?>> _sendFile(PickedFile file, String path) async {
     final reply = await file.send(
       'POST',
@@ -380,10 +340,8 @@ class TvApi {
     return decodeJson(reply.body, source: 'reply') as Map;
   }
 
-  /// Removes a pack nothing uses.
   Future<void> removePack(String id) => _ask('DELETE', '/api/packs${_id(id)}');
 
-  /// Keeps [value] as pack [pack]'s secret setting [key]; blank clears it.
   Future<void> setSecret(String pack, String key, Object value) => _ask(
     'PUT',
     '/api/secret?pack=${Uri.encodeQueryComponent(pack)}'
@@ -391,23 +349,19 @@ class TvApi {
     {'value': value},
   );
 
-  /// Forgets pack [pack]'s secret setting [key].
   Future<void> clearSecret(String pack, String key) => _ask(
     'DELETE',
     '/api/secret?pack=${Uri.encodeQueryComponent(pack)}'
         '&key=${Uri.encodeQueryComponent(key)}',
   );
 
-  /// What node [id]'s web source reads, fetched by the TV.
   Future<Object?> sourceValue(String id) async =>
       (await _ask('GET', '/api/fetch${_id(id)}') as Map)['value'];
 
-  /// Runs [step] on the TV; returns its message.
   Future<String?> step(Step step) async =>
       (await _ask('POST', '/api/act', step.toJson()) as Map)['message']
           as String?;
 
-  /// Has the TV do [edit]; returns the revision it left the document at.
   Future<int> runEdit(Map<String, Object?> edit, {int? basedOn}) =>
       _revision('/api/commands', {...edit, 'basedOn': ?basedOn});
 
@@ -424,7 +378,6 @@ class TvApi {
     }
   }
 
-  /// The options the choice [key] of pack [packId] finds for [text].
   Future<List<FieldHit>> fieldOptions(String packId, String key, String text) =>
       _hitsAt(
         '/api/field-options?pack=${Uri.encodeQueryComponent(packId)}'
@@ -432,7 +385,6 @@ class TvApi {
         '&q=${Uri.encodeQueryComponent(text)}',
       );
 
-  /// The options the premade field [fieldId] finds for [text].
   Future<List<FieldHit>> premadeFieldOptions(String fieldId, String text) =>
       _hitsAt(
         '/api/field-options?field=${Uri.encodeQueryComponent(fieldId)}'
@@ -452,14 +404,11 @@ class TvApi {
   }
 }
 
-/// Edits the TV does, for the page; the TV knows who is asking by the device
-/// the page paired as.
 class TvCommands implements Commands {
   const TvCommands(this._api, {this.onRan});
 
   final TvApi _api;
 
-  /// Told after the TV did an edit, which the editor can undo.
   final void Function()? onRan;
 
   @override

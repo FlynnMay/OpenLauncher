@@ -4,7 +4,6 @@ import 'package:openlauncher/editor/controls/controls.dart';
 
 void main() {
   const black = 0xFF000000, white = 0xFFFFFFFF, red = 0xFFFF0000;
-  // The bar itself is 200 wide, starting at x = 0 + the inset.
   const left = GradientBar.inset, width = 200.0;
 
   Future<List<List<ColourStop>>> show(
@@ -39,11 +38,9 @@ void main() {
       (colour: red, at: 0.5),
       (colour: white, at: 1),
     ]);
-    // The middle handle, just under the bar.
     final gesture = await tester.startGesture(const Offset(left + 100, 32));
     await gesture.moveBy(const Offset(30, 0));
     await gesture.moveBy(const Offset(30, 0));
-    // Nothing is changed until it is let go.
     expect(changes, isEmpty);
     await gesture.up();
     expect(changes, hasLength(1));

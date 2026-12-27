@@ -46,7 +46,6 @@ void main() {
     await tester.pump();
     expect(find.byType(PairScreen), findsOneWidget);
     expect(container.read(tvStateProvider).error, isA<NeedsPairing>());
-    // Not retried: only pairing can fix it.
     expect(sent, hasLength(1));
     expect(
       sent.single.headers,

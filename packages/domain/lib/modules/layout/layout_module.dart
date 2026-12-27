@@ -7,8 +7,6 @@ bool _inLine(Map<String, Object?> values) =>
     values['mode'] == 'row' || values['mode'] == 'column';
 bool _onCells(Map<String, Object?> values) => !_inLine(values);
 
-/// Arranges a node's children: on cells (flow or grid) or in a line (row or
-/// column). A node without one places its children by their transforms.
 class LayoutModule extends ModuleType {
   const LayoutModule()
     : super(
@@ -78,7 +76,6 @@ class LayoutModule extends ModuleType {
             },
             when: _inLine,
           ),
-          // Forced on every instance directly in it.
           Field(
             'itemW',
             'Item width (cells)',
@@ -104,18 +101,14 @@ class LayoutModule extends ModuleType {
 
   static const minRowHeight = 16.0, maxRowHeight = 400.0;
 
-  /// Default row height of a sidebar.
   static const barRowHeight = 36.0;
 
-  /// Cell gaps when spacing is unset.
   static const defaultSpacingX = 20.0, defaultSpacingY = 16.0;
   static const maxSpacing = 80.0;
 
-  /// Columns of a new screen's root.
   static const globalColumns = 12;
   static const maxColumns = 24;
 
-  /// Columns of a layout that scrolls across.
   static const maxReach = 999;
 }
 
@@ -129,7 +122,6 @@ extension NodeLayout on Node {
     _ => null,
   };
 
-  /// How it arranges its children; [LayoutMode.free] without a layout.
   LayoutMode get mode => !has(layoutModule.name)
       ? LayoutMode.free
       : LayoutMode.values.asNameMap()[_layout['mode']] ?? LayoutMode.flow;
@@ -139,27 +131,19 @@ extension NodeLayout on Node {
     _ => LayoutModule.defaultColumns,
   };
 
-  /// Cell gap in TV pixels, both axes; null for the default.
   double? get spacing => _measure('spacing');
   double get spacingX => spacing ?? LayoutModule.defaultSpacingX;
   double get spacingY => spacing ?? LayoutModule.defaultSpacingY;
 
-  /// Row height in TV pixels; null derives it from the cell width.
   double? get rowHeight => _measure('rowHeight');
 
-  /// Size forced on every instance directly in it; null leaves it to each.
   double? get itemW => _measure('itemW');
   double? get itemH => _measure('itemH');
 
-  /// Gap between children in a row or column.
   double get gap => _measure('gap') ?? 0;
 
-  /// Children take their natural size, then the whole row or column is
-  /// scaled to fit its box.
   bool get fit => _layout['fit'] == true;
 
-  /// Cross axis alignment in a row or column: `start`, `center`, `end` or
-  /// `stretch`.
   String? get align => switch (_layout['align']) {
     final String align => align,
     _ => null,

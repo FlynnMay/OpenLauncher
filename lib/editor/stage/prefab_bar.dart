@@ -8,12 +8,9 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 
-/// Over the stage while a prefab is open: the way back, the variant shown
-/// and what its empty variables are previewed with.
 class PrefabBar extends ConsumerWidget {
   const PrefabBar({super.key});
 
-  /// The key standing for "no variants" in the dropdown.
   static const _none = '';
 
   @override
@@ -62,7 +59,6 @@ class PrefabBar extends ConsumerWidget {
                 onPressed: () => closePrefab(ref),
                 child: const Text('Home screen'),
               ),
-              // The prefabs this one was opened through.
               for (final (index, step) in trail.indexed)
                 if (index < trail.length - 1) ...[
                   const Icon(Icons.chevron_right, size: 18),
@@ -108,7 +104,6 @@ class PrefabBar extends ConsumerWidget {
                       value: () => renameVariant(context, ref, shown),
                       child: const Text('Rename'),
                     ),
-                  // The default is the tree itself and stays.
                   if (shown != null && !byDefault) ...[
                     PopupMenuItem(
                       value: () => makeDefaultVariant(context, ref, shown),
@@ -153,7 +148,6 @@ class PrefabBar extends ConsumerWidget {
                 ),
               ],
             ),
-          // A variant made for another shape of cell is seen in one.
           SizedBox(
             width: 250,
             child: NumberField(

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Whether the stage draws nodes that are hidden, faded; off, they are left
-/// out as the TV leaves them.
 final showHiddenProvider = NotifierProvider<ShowHidden, bool>(ShowHidden.new);
 
 class ShowHidden extends Notifier<bool> {

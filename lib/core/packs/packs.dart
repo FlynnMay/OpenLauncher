@@ -1,7 +1,3 @@
-/// Packs: installable content: fonts, icon sets, pictures, nodes and
-/// prefabs.
-library;
-
 export 'icon_set.dart';
 export 'icon_sets.dart';
 export 'pack.dart';

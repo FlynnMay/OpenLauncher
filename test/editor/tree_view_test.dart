@@ -90,7 +90,6 @@ void main() {
     tester,
   ) async {
     final pressed = <String>[];
-    // Made anew each time, as a tree of what is on the screen is.
     List<TreeNode<String>> made() => [
       TreeNode(
         id: 'fruit',
@@ -128,7 +127,6 @@ void main() {
     await tester.pump();
     expect(pressed, ['box']);
     expect(find.text('Apple'), findsNothing);
-    // Still closed though the lines are new ones.
     await tester.tap(find.text('Pear'));
     await tester.pump();
     expect(pressed, ['box', 'pear']);

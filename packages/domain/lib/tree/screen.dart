@@ -4,12 +4,10 @@ import 'package:openlauncher_domain/modules/layout/layout_mode.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
-/// One screen: a tree of nodes under [root], which fills it.
 @immutable
 class Screen {
   const Screen({required this.id, required this.root});
 
-  /// A screen with an empty root container.
   Screen.empty(this.id) : root = _emptyRoot(id);
 
   final String id;
@@ -26,9 +24,6 @@ class Screen {
 
   Screen withRoot(Node root) => Screen(id: id, root: root);
 
-  /// The node [reference] names on this screen: one of that id, else this
-  /// screen's own copy of it (see [copied]). A prefab can name a node of the
-  /// screen it is on without knowing which screen that is.
   Node? find(String reference) {
     Node? copy;
     for (final node in root.all) {
@@ -52,8 +47,6 @@ class Screen {
   Map<String, Object?> toJson() => {'id': id, 'root': root.toJson()};
 }
 
-/// Which screen the launcher opens on: [screen], or the one shown last if it
-/// should [remember] and there is one.
 @immutable
 class Startup {
   const Startup(this.screen, {this.remember = false});
@@ -82,13 +75,9 @@ class Startup {
   int get hashCode => Object.hash(screen, remember);
 }
 
-/// A copy of a screen: new nodes, with ids under the new screen's.
 typedef ScreenCopy = ({Screen screen, Map<String, String> renamed});
 
 extension CopiedScreen on Screen {
-  /// This screen as [newId]. Every node gets an id of the form `newId/name`,
-  /// and what names one of them (an `of` argument, an entity variable) names
-  /// the new node. Prefabs stay shared; what they name resolves by [find].
   ScreenCopy copied(String newId) {
     final renamed = <String, String>{};
     String named(String old) {

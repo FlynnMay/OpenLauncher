@@ -9,8 +9,6 @@ import 'package:openlauncher/editor/modules/module_edit_context.dart';
 import 'package:openlauncher/editor/modules/module_editors.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
-/// A section per module the selected nodes all have, in registry order, then
-/// a way to add one. Sizing shows whenever their parents lay them out.
 class ModuleSections extends ConsumerWidget {
   const ModuleSections({
     super.key,
@@ -24,16 +22,12 @@ class ModuleSections extends ConsumerWidget {
     this.scope = const {},
   });
 
-  /// As saved.
   final List<Node> nodes;
 
-  /// Their parents; none for a screen's root.
   final List<Node> parents;
 
-  /// Makes [how] on each of the nodes, as one step.
   final void Function(void Function(Handle node) how) changeEach;
 
-  /// Makes [how] on the document, for what is not a change to the nodes.
   final void Function(void Function(Document doc) how)? changeDocument;
   final bool inPrefab, exposable, inOverlay;
   final Variables scope;
@@ -81,7 +75,6 @@ class ModuleSections extends ConsumerWidget {
     );
   }
 
-  /// Whether Add module offers [type] for nodes drawn as [drawn].
   bool _offered(ModuleType type, List<Node> drawn) =>
       !type.inLayout &&
       !type.mandatory &&
@@ -93,14 +86,12 @@ class ModuleSections extends ConsumerWidget {
         ModuleUse.generated => false,
       } &&
       !drawn.any((node) => node.added(type.name)) &&
-      // One visual each.
       !(type.visual &&
           drawn.any(
             (node) => visualModules.any((visual) => node.added(visual.name)),
           ));
 }
 
-/// One module's section: a switch, a menu to remove it, and its fields.
 class ModuleSection extends StatelessWidget {
   const ModuleSection(this.edit, {super.key});
 
@@ -111,8 +102,6 @@ class ModuleSection extends StatelessWidget {
     final type = edit.type;
     final theme = Theme.of(context);
     final on = shared(edit.on);
-    // An instance cannot take away what its prefab gives, only switch it
-    // off.
     final added = edit.drawn.every((node) => node.added(type.name));
     final removable =
         edit.nodes.every((node) => node.added(type.name)) &&
@@ -187,7 +176,6 @@ class ModuleSection extends StatelessWidget {
   }
 }
 
-/// A search over the modules the nodes can take.
 class _AddModule extends StatelessWidget {
   const _AddModule({required this.offered, required this.onAdded});
 
@@ -200,7 +188,6 @@ class _AddModule extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: SearchBox(
-        // Empty again once one is added.
         key: ValueKey(offered.map((type) => type.name).join(' ')),
         value: null,
         hint: 'Add module',

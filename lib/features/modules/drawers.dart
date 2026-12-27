@@ -1,6 +1,3 @@
-/// Drawing per module: one drawer per module, composed by [NodeView].
-library;
-
 export 'app_widget_drawer.dart';
 export 'cells_layout.dart';
 export 'focus_drawer.dart';

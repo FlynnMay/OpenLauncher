@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:openlauncher/editor/controls/labelled_row.dart';
 
-/// A number in an editable box with a button either side; whole unless
-/// [decimal]. A null [value] is unset, or mixed when [mixed].
 class NumberField extends StatefulWidget {
   const NumberField({
     super.key,
@@ -27,17 +25,13 @@ class NumberField extends StatefulWidget {
   final bool mixed, decimal;
   final int min, max;
 
-  /// May be a fraction when [decimal].
   final num step;
 
-  /// What an unset value reads as.
   final String? placeholder;
 
-  /// Where stepping from unset begins; [min] if null.
   final int? start;
   final void Function(num value) onChanged;
 
-  /// Returns it to unset; null if it cannot be.
   final VoidCallback? onCleared;
 
   @override
@@ -51,7 +45,6 @@ class _NumberFieldState extends State<NumberField> {
       if (!_focus.hasFocus) _take();
     });
 
-  /// The value while a button is held; committed on release.
   num? _held;
   Timer? _repeat;
 
@@ -62,21 +55,18 @@ class _NumberFieldState extends State<NumberField> {
     final value => value.toStringAsFixed(2),
   };
 
-  /// Within the limits; a whole number is an int.
   num _clamped(num value) {
     final kept = (widget.decimal ? (value * 10000).round() / 10000 : value)
         .clamp(widget.min, widget.max);
     return widget.decimal && kept != kept.roundToDouble() ? kept : kept.round();
   }
 
-  /// The value [times] steps on from [from].
   num _stepped(double? from, int times) => from == null
       ? _clamped(widget.start ?? widget.min)
       : _clamped((widget.decimal ? from : from.round()) + widget.step * times);
 
   void _step(int times) {
     final next = _stepped(_typed ?? widget.value, times);
-    // A changed value comes back through didUpdateWidget.
     if (next == widget.value) {
       _text.text = _shown;
     } else {
@@ -84,7 +74,6 @@ class _NumberFieldState extends State<NumberField> {
     }
   }
 
-  /// What the box holds, if it is a number.
   double? get _typed => double.tryParse(_text.text.trim());
 
   void _take() {

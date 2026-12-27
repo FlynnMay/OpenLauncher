@@ -14,16 +14,8 @@ import 'package:openlauncher_domain/save/save_json.dart';
 
 export 'package:openlauncher_domain/save/save_json.dart' show Json;
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// Counts format changes; a shipped [Migration] never changes.
 const saveVersion = 4;
 
-/// One change to a save's JSON, named so it can be run on its own. Run on a
-/// save without what it changes, it changes nothing; run twice, it changes
-/// nothing more.
 class Rule {
   const Rule(this.name, this.what, this.apply);
 
@@ -43,7 +35,6 @@ class Migration {
   final int from;
   final int to;
 
-  /// The release that brought it.
   final String since;
 
   final List<Rule> rules;
@@ -55,7 +46,6 @@ class Migration {
   }
 }
 
-/// One step per release. Those from 0.1.0 and 0.1.1 are frozen in `legacy/`.
 const migrations = <Migration>[
   Migration(
     from: 1,
@@ -157,7 +147,6 @@ const migrations = <Migration>[
   ),
 ];
 
-/// A save with no version is current.
 int versionOf(Map<Object?, Object?> save) => switch (save) {
   {'v': final num version} => version.toInt(),
   {'layout': {'v': final num version}} => version.toInt(),
@@ -174,7 +163,6 @@ Iterable<Migration> pending(
   return steps.where((step) => step.from >= version);
 }
 
-/// Throws [FormatException] if a rule fails or the save [isNewer].
 Json migrate(Map<Object?, Object?> save, {List<Migration> steps = migrations}) {
   if (isNewer(save)) {
     throw FormatException(switch (save['app']) {
@@ -196,13 +184,11 @@ Json migrate(Map<Object?, Object?> save, {List<Migration> steps = migrations}) {
   return next;
 }
 
-/// The rule called [name], in any step.
 Rule? ruleNamed(String name) =>
     [for (final step in migrations) ...step.rules]
         .where((rule) => rule.name == name)
         .firstOrNull;
 
-/// [save] with [rule] alone run on a copy; its version is left as it was.
 Json applyRule(Map<Object?, Object?> save, Rule rule) {
   final next = _deepCopy(save);
   rule.apply(next);
@@ -223,17 +209,12 @@ Json migrateLayout(Map<Object?, Object?> layout) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
-
 Json _deepCopy(Map<Object?, Object?> json) =>
     jsonObject(jsonDecode(jsonEncode(json)));
 
 const _popupClose = 'launcher://popups/close';
 const _overlayClose = 'launcher://overlay/close';
 
-/// Closing a popup is closing the overlay the step fired in.
 void _popupCloseAsOverlayClose(Json save) => _closesRewritten(save);
 
 void _closesRewritten(Object? json) {
@@ -246,7 +227,6 @@ void _closesRewritten(Object? json) {
   }
 }
 
-/// A step is `{do, node, with}`: `run` held the address, `entity` the node.
 void _stepsInOneShape(Json save) => _reshaped(save);
 
 const _triggers = {'press', 'hold', 'focus', 'blur', 'reveal', 'hide'};
@@ -262,7 +242,6 @@ void _reshaped(Object? json) {
   }
 }
 
-/// The steps a trigger lists and the actions a node offers, wherever kept.
 void _reshapeHeld(Json map) {
   for (final key in map.keys.toList()) {
     switch (map[key]) {
@@ -311,7 +290,6 @@ Object? _actionOf(Object? old) {
   };
 }
 
-/// What followed an action is a step: its address and what it gave.
 Object? _thenStep(Object? old) => switch (old) {
   {'run': final String address} => {
     'do': address,
@@ -320,7 +298,6 @@ Object? _thenStep(Object? old) => switch (old) {
   _ => old,
 };
 
-/// A feed is a source; the module names it `from`.
 void _feedsAreSources(Json save) {
   for (final node in objectsIn(save, 'entities')) {
     if (node.remove('feed') case final Object source) node['source'] = source;
@@ -347,10 +324,8 @@ void _feedModuleRenamed(Json modules) {
   };
 }
 
-/// A dock is an overlay: `position` is its `dock`, `center` is `middle`.
 void _docksAreOverlays(Json save) => _docksJoined(save, false);
 
-/// [partial]: under an instance or overrides, which add to a docked prefab.
 void _docksJoined(Object? json, bool partial) {
   switch (json) {
     case final Json map:
@@ -392,7 +367,6 @@ bool _off(Json module) => module[enabledKey] == false;
 const _systemPack = 'system';
 const _oldWeatherPrefab = 'system:weather';
 
-/// The weather place is the System pack's location; old prefab copies go.
 void _weatherAsPackData(Json save) {
   _placeAsLocationSetting(save);
   _oldWeatherCopyDropped(save);
@@ -422,13 +396,10 @@ bool _readsOldWeatherEntity(Object? prefab) {
   return jsonObject(variables['source'])['value'] == _oldWeatherPrefab;
 }
 
-/// The client a 0.2.0 save's screens become.
 const _tvClient = 'tv';
 
 const _userCategory = 'value';
 
-/// Nodes and prefabs are the library, as node JSON; the screens and where new
-/// apps go are the TV client's.
 void _oneLibraryAndClients(Json save) {
   final library = jsonObject(save['library']);
   if (library.containsKey('nodes') || save.containsKey('clients')) return;
@@ -453,7 +424,6 @@ void _oneLibraryAndClients(Json save) {
   };
 }
 
-/// Entity JSON as node JSON: its data are public variables.
 Json _nodeOfEntity(Json entity) {
   final name = switch (entity['label']) {
     final String label when label.isNotEmpty => label,
@@ -489,15 +459,10 @@ Json _nodeOfEntity(Json entity) {
 
 Json _public(Object? value) => {'value': value, 'access': 'public'};
 
-/// What an uploaded file is saved as: `host://files/<id>`.
 const _uploadedFile = 'host://files/';
 
-/// The key a picture of a node on a screen had.
 const _screenNodePicture = 'node:';
 
-/// Names and pictures given to nodes: an override for a pack's node, set on
-/// the node itself for the user's own and for one on a screen. A borrowed
-/// picture reads the other node's.
 void _overridesInTheLibrary(Json save) {
   final names = jsonStringKeyed(save.remove('names'));
   final pictures = jsonStringKeyed(save.remove('iconOverrides'));
@@ -560,8 +525,6 @@ Json _overrideWith(Json was, String? name, Json variables) {
   };
 }
 
-/// What the user gave a pack's settings: an override of the variables of the
-/// pack's node. One already there stays.
 void _packSettingsAreVariables(Json save) {
   final settings = jsonStringKeyed(save.remove('packSettings'));
   if (settings.isEmpty) return;
@@ -584,8 +547,6 @@ void _packSettingsAreVariables(Json save) {
   };
 }
 
-/// Whether [id] is one of the user's nodes, now given [name] and
-/// [variables]: node JSON in the library, or entity JSON before it.
 bool _givenToOwnNode(Json save, String id, String? name, Json variables) {
   for (final node in objectsIn(jsonObject(save['library']), 'nodes')) {
     if (node['id'] != id) continue;
@@ -607,8 +568,6 @@ bool _givenToOwnNode(Json save, String id, String? name, Json variables) {
   return false;
 }
 
-/// Gives node [id] on a screen picture [file]; a node no longer there
-/// drops it.
 void _pictureOnScreenNode(Json save, String id, String file) {
   final screens = [
     ...objectsIn(jsonObject(jsonObject(save['clients'])[_tvClient]), 'screens'),

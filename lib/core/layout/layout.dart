@@ -1,6 +1,3 @@
-/// The layout model, placement and navigation.
-library;
-
 export 'package:openlauncher_domain/modules/modules.dart';
 export 'package:openlauncher_domain/nodes/nodes.dart';
 export 'package:openlauncher_domain/style/box_style.dart';

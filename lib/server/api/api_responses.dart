@@ -7,7 +7,6 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:shelf_static/shelf_static.dart';
 
-/// A group of related endpoints of the editor's API.
 abstract interface class ApiRoutes {
   void addTo(Router router);
 }
@@ -39,12 +38,9 @@ Future<Map<String, Object?>> readJsonObject(Request request) async {
 Future<Response> revisionResponse(Future<int> revisionAfterChange) async =>
     jsonResponse({'revision': await revisionAfterChange});
 
-/// Undo is per device: the one that paired is who is editing.
 String editingSessionOf(Request request) =>
     request.context[Authenticator.deviceKey] as String? ?? 'editor';
 
-/// Serves a versioned, immutable file with byte ranges (browsers need them
-/// for video).
 Future<Response> serveImmutableFile(
   Request request,
   String? path,
@@ -56,7 +52,6 @@ Future<Response> serveImmutableFile(
       : response.change(headers: _cachedForGood);
 }
 
-/// Serves a file that can be replaced, so a browser asks again every time.
 Future<Response> serveFileChecked(
   Request request,
   String? path,

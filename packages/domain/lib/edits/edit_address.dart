@@ -1,15 +1,9 @@
 import 'package:openlauncher_domain/edits/edit.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// Where in a document an edit is done; made by its handles.
 sealed class EditAddress {
   const EditAddress();
 
-  /// Reads what [toJson] wrote. Throws [EditRefused] for anything else.
   factory EditAddress.fromJson(Object? json) => switch (json) {
     {'node': final String path} => NodeAddress(path),
     {'screen': final String id} => ScreenAddress(id),
@@ -25,7 +19,6 @@ sealed class EditAddress {
   Json toJson();
 }
 
-/// The whole document.
 class DocumentAddress extends EditAddress {
   const DocumentAddress();
 
@@ -39,7 +32,6 @@ class DocumentAddress extends EditAddress {
   int get hashCode => 0;
 }
 
-/// A prefab's root or [child], as [variant] overrides it if given.
 class PrefabAddress extends EditAddress {
   const PrefabAddress(this.prefabId, {this.variant, this.child});
 
@@ -61,14 +53,11 @@ class PrefabAddress extends EditAddress {
   int get hashCode => Object.hash(prefabId, variant, child);
 }
 
-/// A node on the screens, or an instance's child; ids may hold `/`.
 class NodeAddress extends EditAddress {
   const NodeAddress(this.path);
 
-  /// A node and a child of its prefab.
   NodeAddress.child(String nodeId, String child) : path = '$nodeId/$child';
 
-  /// The node id, or the node id and the child's id after a `/`.
   final String path;
 
   @override
@@ -81,7 +70,6 @@ class NodeAddress extends EditAddress {
   int get hashCode => path.hashCode;
 }
 
-/// A screen as a whole: its label, its place among the screens.
 class ScreenAddress extends EditAddress {
   const ScreenAddress(this.screenId);
 

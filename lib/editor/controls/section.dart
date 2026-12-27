@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A collapsible group of settings. Its open state is remembered by [title]
-/// for the life of the page.
 class Section extends StatefulWidget {
   const Section(
     this.title,
@@ -15,10 +13,8 @@ class Section extends StatefulWidget {
   final String title;
   final List<Widget> children;
 
-  /// Before and after the title, such as a switch and a menu.
   final Widget? leading, trailing;
 
-  /// Initial state.
   final bool open;
 
   @override
@@ -36,7 +32,6 @@ class _SectionState extends State<Section> {
   @override
   void didUpdateWidget(Section old) {
     super.didUpdateWidget(old);
-    // Reused for another section when one appears above it.
     if (old.title != widget.title) _open = _remembered;
   }
 
@@ -71,9 +66,6 @@ class _SectionState extends State<Section> {
   );
 }
 
-/// The row heading a collapsible group. Without [onTap] it cannot be closed.
-/// One at a [depth] below another is drawn as a branch of a tree: indented,
-/// its arrow before it.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(
     this.title, {

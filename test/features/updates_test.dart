@@ -55,10 +55,8 @@ void main() {
     expect(source.checks, 1);
     expect(find.text('Update available'), findsOneWidget);
     expect(find.textContaining('Version $later'), findsOneWidget);
-    // Nothing is installed unasked.
     expect(platform.installed, isEmpty);
 
-    // The next day's check finds the same release: no second toast.
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
     expect(find.text('Update available'), findsNothing);
@@ -83,10 +81,8 @@ void main() {
     await tester.pump(firstUpdateCheck);
     await tester.pumpAndSettle();
     expect(source.checks, 1);
-    // It installs itself, so nothing is announced.
     expect(find.text('Update available'), findsNothing);
 
-    // A key pressed four minutes in starts the wait again.
     await tester.pump(const Duration(minutes: 4));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump(const Duration(minutes: 4));
@@ -95,7 +91,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(platform.installed, ['/cache/update.apk']);
 
-    // It failed here; it is not tried again each minute.
     await tester.pump(const Duration(minutes: 10));
     expect(platform.installed, hasLength(1));
   });
@@ -111,7 +106,6 @@ void main() {
     await tester.pump(const Duration(minutes: 10));
     expect(source.checks, 1);
     expect(platform.installed, isEmpty);
-    // Back on the launcher, and left alone.
     pass(const [.hidden, .inactive, .resumed]);
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
@@ -150,7 +144,6 @@ void main() {
     await tester.tap(find.text('Install'));
     await tester.pumpAndSettle();
     expect(platform.installed, ['/cache/update.apk']);
-    // The fake TV refused; the tile says why.
     expect(find.text('There is no TV here.'), findsOneWidget);
   });
 
@@ -187,7 +180,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(platform.installed, ['/cache/update.apk']);
 
-    // Automatic updates: Off.
     await tester.tap(find.text('Notify'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Off').last);

@@ -10,22 +10,13 @@ import 'package:openlauncher_domain/variables/variable.dart';
 export 'package:openlauncher_domain/schema/schema_parts.dart'
     show schemaBaseUrl, schemaText;
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// The file a [type] of pack file is checked by.
 String schemaFileOf(PackType type) => '${type.name}.schema.json';
 
 const packManifestSchemaFile = 'pack.schema.json';
 const defsSchemaFile = 'defs.schema.json';
 
-/// The URL a pack file names in its `$schema` to be checked as a [type].
 String schemaUrlOf(PackType type) => '$schemaBaseUrl${schemaFileOf(type)}';
 
-/// Every schema, by the file it is written to. They are made from the same
-/// descriptions the launcher reads packs by, so a new module or style
-/// property is in them without being written twice.
 Map<String, Schema> packSchemas() => {
   commonFile: _commonSchema(),
   packManifestSchemaFile: _document(
@@ -37,10 +28,6 @@ Map<String, Schema> packSchemas() => {
   for (final type in PackType.values)
     schemaFileOf(type): _typeDocument(type, _oneOf(type)),
 };
-
-// ---------------------------------------------------------------------------
-// Private: whole files
-// ---------------------------------------------------------------------------
 
 const _draft = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -99,7 +86,6 @@ Schema _defsFile() => {
   'additionalProperties': false,
 };
 
-/// A file of [type]: one object of it, or several by name.
 Schema _typeDocument(PackType type, Schema one) =>
     _document(schemaFileOf(type), 'Pack ${type.name} file', {
       r'$defs': {'one': one},
@@ -123,11 +109,6 @@ Schema _typeDocument(PackType type, Schema one) =>
       },
     });
 
-// ---------------------------------------------------------------------------
-// Private: what each type of pack file holds
-// ---------------------------------------------------------------------------
-
-/// The schema of the one thing a file of [type] holds.
 Schema _oneOf(PackType type) => switch (type) {
   PackType.node => common('node'),
   PackType.source => common('source'),
@@ -216,10 +197,6 @@ Schema _manifest() => objectOf(
   description: 'What a pack is, in its pack.json.',
 );
 
-// ---------------------------------------------------------------------------
-// Private: nodes and their modules
-// ---------------------------------------------------------------------------
-
 Schema _transform() => objectOf({
   'anchors': _four('Left, top, right and bottom anchors, 0 to 1.'),
   'offsets': _four('Left, top, right and bottom offsets, in pixels.'),
@@ -275,10 +252,6 @@ Schema _node() => objectOf(
   required: ['id'],
   description: 'One thing on screen, with the modules that make it so.',
 );
-
-// ---------------------------------------------------------------------------
-// Private: steps and variables
-// ---------------------------------------------------------------------------
 
 Schema _step() => objectOf(
   {
@@ -336,10 +309,6 @@ Schema _variable() => {
   },
 };
 
-// ---------------------------------------------------------------------------
-// Private: actions and sources
-// ---------------------------------------------------------------------------
-
 Schema _action() => objectOf(
   {
     'do': text(description: 'The operation to run.'),
@@ -386,10 +355,6 @@ Schema _source() => objectOf(
   required: ['url'],
   description: 'Where values come from.',
 );
-
-// ---------------------------------------------------------------------------
-// Private: fields
-// ---------------------------------------------------------------------------
 
 Schema _fieldSpec() => objectOf(
   _fieldProperties(),

@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 
-/// How a pack signs its requests, from `auth` in its `pack.json`: headers
-/// that may hold secret settings, sent only to the address in [host].
 @immutable
 class PackAuthProfile {
   const PackAuthProfile(this.name, this.host, this.headers);
@@ -12,10 +10,8 @@ class PackAuthProfile {
 
   final String name;
 
-  /// A template over the plain settings; where the headers may be sent.
   final String host;
 
-  /// Header name -> template over `settings`, secrets included.
   final Map<String, String> headers;
 
   static PackAuthProfile? fromJson(String name, Object? json) {
@@ -42,10 +38,6 @@ class PackAuthProfile {
 
   Map<String, Object?> toJson() => {'host': host, 'headers': headers};
 
-  /// The headers for a request to [target], or null when [target] is not the
-  /// profile's host or a setting it needs has no value. [settings] are the
-  /// plain values and [secrets] the secret ones; a secret is never read into
-  /// [host].
   Map<String, String>? headersFor(
     Uri target, {
     required Map<String, Object?> settings,
@@ -71,8 +63,6 @@ class PackAuthProfile {
 
   static final _settingNamed = RegExp(r'settings\.([\w.]*\w)');
 
-  /// Whether every `settings.x`, or `settings.group.x`, the template names
-  /// has a value.
   static bool _hasValues(String template, Map<String, Object?> values) =>
       _settingNamed
           .allMatches(template)
@@ -81,8 +71,6 @@ class PackAuthProfile {
                 '${FieldSpec.valueAt(values, named[1]!) ?? ''}'.isNotEmpty,
           );
 
-  /// [settings] with each secret put in its place, by its path: a secret of
-  /// `login.token` is in `login`, beside the plain settings of the group.
   static Map<String, Object?> _withSecrets(
     Map<String, Object?> settings,
     Map<String, String> secrets,

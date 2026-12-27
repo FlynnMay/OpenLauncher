@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A picture with a name and an optional corner note, as the catalogue and
-/// pickers show things.
 class PictureTile extends StatelessWidget {
   const PictureTile({
     super.key,
@@ -17,13 +15,11 @@ class PictureTile extends StatelessWidget {
   final String label;
   final Widget picture;
 
-  /// Whether the picture gets a card background.
   final bool backed;
   final String? badge;
   final String? tooltip;
   final VoidCallback? onTap;
 
-  /// A small control over the picture's top left corner.
   final Widget? corner;
 
   @override
@@ -78,7 +74,6 @@ class PictureTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            // A second line only where there is the room for it.
             Flexible(
               child: Text(
                 label,
@@ -95,7 +90,6 @@ class PictureTile extends StatelessWidget {
   }
 }
 
-/// The grid layout for [PictureTile]s.
 const pictureTileGrid = SliverGridDelegateWithMaxCrossAxisExtent(
   maxCrossAxisExtent: 104,
   mainAxisSpacing: 8,

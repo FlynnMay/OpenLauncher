@@ -17,36 +17,27 @@ export 'launcher_api.g.dart'
         TvInputType,
         WidgetProvider;
 
-/// What the launcher needs from the device. Faked on desktop and in tests.
 abstract class LauncherPlatform {
   Future<List<InstalledApp>> listApps();
   Future<void> launchApp(String packageName);
 
-  /// Fires when a package is installed, removed or updated.
   Stream<void> get appsChanged;
 
   Future<List<TvInput>> listInputs();
   Future<void> switchToInput(String inputId);
 
-  /// Fires when an input is added, removed or renamed.
   Stream<void> get inputsChanged;
 
-  /// Whether the user has allowed [access] in the TV's settings.
   Future<bool> hasAccess(Access access);
 
-  /// Opens the TV's screen where [access] is allowed or withdrawn. Throws
-  /// if the TV has none.
   Future<void> changeAccess(Access access);
 
   Future<void> openTvSettings();
 
-  /// Has the TV install the APK at [path] over the launcher, which restarts
-  /// it. Only returns if it was not installed, with why.
   Future<String> installUpdate(String path);
 
   Future<void> openAppInfo(String packageName);
 
-  /// The device confirms with the user.
   Future<void> uninstallApp(String packageName);
 
   Future<NowPlaying?> nowPlaying();
@@ -54,13 +45,10 @@ abstract class LauncherPlatform {
 
   Stream<void> get nowPlayingChanged;
 
-  /// Notifications posted while the launcher runs.
   Stream<AppNotification> get notifications;
 
   Future<List<WidgetProvider>> listWidgetProviders();
 
-  /// The native widget id for a component, or null if refused. The device
-  /// may ask the user first.
   Future<int?> bindWidget(String itemId, String provider);
   Future<void> pruneWidgets(List<String> itemIds);
 }

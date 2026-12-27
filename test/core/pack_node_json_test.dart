@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 
 void main() {
-  // Every node the System pack writes, and the node its generators make, in
-  // the shape a node reads and writes back.
   Iterable<Map<String, Object?>> written() sync* {
     for (final file in Directory('packs/system').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.json')) continue;

@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import 'package:openlauncher/platform/launcher_platform.dart';
 
-/// Stand-in used off-device (desktop runs, widget tests).
 class FakeLauncherPlatform implements LauncherPlatform {
   FakeLauncherPlatform([List<InstalledApp>? apps, List<TvInput>? inputs])
     : inputs =
@@ -37,7 +36,6 @@ class FakeLauncherPlatform implements LauncherPlatform {
   List<InstalledApp> apps;
   List<TvInput> inputs;
 
-  /// Package names and input ids, in the order they were opened.
   final launched = <String>[];
   final _appsChanged = StreamController<void>.broadcast();
   final _inputsChanged = StreamController<void>.broadcast();
@@ -64,7 +62,6 @@ class FakeLauncherPlatform implements LauncherPlatform {
 
   void notifyInputsChanged() => _inputsChanged.add(null);
 
-  /// What the user has allowed, and what they were sent to change.
   final access = {for (final access in Access.values) access: true};
   final accessChanged = <Access>[];
   int tvSettingsOpened = 0;
@@ -72,7 +69,6 @@ class FakeLauncherPlatform implements LauncherPlatform {
   @override
   Future<bool> hasAccess(Access access) async => this.access[access]!;
 
-  /// As on a TV whose settings have no screen for it.
   bool noAccessScreen = false;
 
   @override
@@ -84,7 +80,6 @@ class FakeLauncherPlatform implements LauncherPlatform {
   @override
   Future<void> openTvSettings() async => tvSettingsOpened++;
 
-  /// The APKs handed over to install, and why the device installs none.
   final installed = <String>[];
   String installRefusal = 'There is no TV here.';
 
@@ -94,7 +89,6 @@ class FakeLauncherPlatform implements LauncherPlatform {
     return installRefusal;
   }
 
-  /// What was done to apps, e.g. `uninstall fake.plex`.
   final appActions = <String>[];
 
   @override

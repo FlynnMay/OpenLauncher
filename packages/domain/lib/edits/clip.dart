@@ -3,8 +3,6 @@ import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
-/// Something lifted out of the document as plain data, to be put somewhere
-/// else. It holds no place in the document.
 sealed class Clip {
   const Clip();
 
@@ -23,8 +21,6 @@ sealed class Clip {
   Map<String, Object?> toJson();
 }
 
-/// A node and everything in it. A cut one keeps its ids where they are free;
-/// a copy gets new ones where they are taken.
 class NodeClip extends Clip {
   const NodeClip(this.node, {this.cut = false});
 
@@ -41,7 +37,6 @@ class NodeClip extends Clip {
   };
 }
 
-/// The values of one module.
 class ModuleClip extends Clip {
   const ModuleClip(this.module, this.values);
 

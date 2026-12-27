@@ -9,21 +9,12 @@ import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/modules/module_registry.dart';
 import 'package:openlauncher_domain/schema/schema_parts.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// The name a module's schema goes by in the shared file.
 String moduleSchemaName(ModuleType type) => 'module_${type.name}';
 
-/// Each module's saved values as a schema, by [moduleSchemaName]. A module's
-/// fields describe what it saves; the three that save something else say so.
 Map<String, Schema> moduleSchemas() => {
   for (final type in moduleTypes) moduleSchemaName(type): _moduleSchema(type),
 };
 
-/// The properties for [fields], by key. A key that more than one field has
-/// (shown under different conditions) accepts any of them.
 Map<String, Schema> propertiesOf(List<Field> fields) {
   final byKey = <String, List<Schema>>{};
   for (final field in fields) {
@@ -35,7 +26,6 @@ Map<String, Schema> propertiesOf(List<Field> fields) {
   };
 }
 
-/// What a value of [field] looks like in JSON.
 Schema fieldSchema(Field field) {
   final schema = _valueOf(field);
   final help = field.help.isEmpty ? '' : ' ${field.help}';
@@ -45,10 +35,6 @@ Schema fieldSchema(Field field) {
     if (_isJson(field.defaultValue)) 'default': field.defaultValue,
   };
 }
-
-// ---------------------------------------------------------------------------
-// Private: one module
-// ---------------------------------------------------------------------------
 
 Schema _moduleSchema(ModuleType type) {
   final shaped = _shapedModules[type.name];
@@ -65,10 +51,6 @@ Schema _moduleSchema(ModuleType type) {
 }
 
 final _switch = toggle(description: 'Switches the module off when false.');
-
-// ---------------------------------------------------------------------------
-// Private: modules that save something other than their fields
-// ---------------------------------------------------------------------------
 
 final _shapedModules = <String, Schema Function()>{
   triggersModule.name: _triggers,
@@ -91,15 +73,10 @@ Schema _prefabRules() => _namedBy(
   'Per prefab, what every instance directly inside gets.',
 );
 
-/// An object of [values] by name, that can also be switched off.
 Schema _namedBy(Schema values, String description) => {
   ...mapOf(values, description: description),
   'properties': {enabledKey: _switch},
 };
-
-// ---------------------------------------------------------------------------
-// Private: the value of one field
-// ---------------------------------------------------------------------------
 
 Schema _valueOf(Field field) => switch (field.type) {
   FieldType.template when field.defaultValue is bool => orTemplate(toggle()),

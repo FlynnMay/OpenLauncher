@@ -89,13 +89,11 @@ void main() {
     expect(find.text('3.0 MB'), findsOneWidget);
     expect(find.text('Unused'), findsNWidgets(2));
 
-    // One at a time.
     await tester.tap(find.byTooltip('Delete').first);
     await tester.pumpAndSettle();
     expect(tv.files.map((file) => file.id), ['w.mp4', 'b.mkv']);
     expect(find.text('2 files, 1 unused (1 KB)'), findsOneWidget);
 
-    // Or all at once, once confirmed.
     await tester.tap(find.text('Delete unused'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));

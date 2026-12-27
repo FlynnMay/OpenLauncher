@@ -37,7 +37,6 @@ class _GoneActs {
     return name == 'forceStop' || (entity == 'system' && name == 'setup');
   }
 
-  /// Returns whether [json] is a button left with nothing to do.
   bool dropFrom(Object? json) {
     if (json is List<Object?>) {
       json.removeWhere(dropFrom);
@@ -56,7 +55,6 @@ class _GoneActs {
         triggers.values.every((acts) => acts is List && acts.isEmpty);
   }
 
-  /// Returns whether any act went.
   bool _tidied(List<Object?> acts) {
     final before = acts.length;
     acts

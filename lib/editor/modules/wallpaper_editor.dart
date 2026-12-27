@@ -6,7 +6,6 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
-/// The screen's own wallpapers, then how often they change.
 List<Widget> wallpaperEditor(ModuleEdit edit) => [
   _Files(edit: edit),
   if ((edit.shown.wallpaperFiles?.length ?? 0) > 1) ...edit.fields(),
@@ -48,7 +47,6 @@ class _FilesState extends ConsumerState<_Files> with Busy<_Files> {
         final url = await api.upload(file, wallpaper: true);
         set([...files, TvApi.mediaIdOf(url)]);
       }),
-      // The file stays on the TV; Media deletes it.
       onRemove: (id) => set([
         for (final other in files)
           if (other != id) other,

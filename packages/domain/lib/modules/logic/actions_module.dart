@@ -2,8 +2,6 @@ import 'package:openlauncher_domain/actions/action.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
-/// What it can be told to do: per name, the operation it runs and the
-/// arguments it gives it.
 const actionsModule = ModuleType(
   'actions',
   'Actions',
@@ -21,7 +19,6 @@ extension NodeActions on Node {
     null => const {},
   };
 
-  /// With [actions] as its actions.
   Node withActions(Map<String, Action> actions) => withModule(
     actionsModule.name,
     actions.isEmpty

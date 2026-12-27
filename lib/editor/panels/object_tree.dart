@@ -9,9 +9,7 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 
-/// A container's display name: its name, else where it docks.
 String containerName(Node container) {
-  // A written name reads variables; it is not one to show.
   final title = container.name.contains('{{') ? '' : container.name;
   if (title.isNotEmpty) return title;
   return switch (container.dock) {
@@ -21,9 +19,6 @@ String containerName(Node container) {
   };
 }
 
-/// A node's display name: for an instance its own, else its entity's or the
-/// node's it is handed, else its prefab's and where it docks; for others
-/// their own name, else what they draw.
 String objectName(
   Node item,
   Layout? layout,
@@ -61,13 +56,9 @@ IconData objectIcon(Node item) => item.isInstance
     ? Icons.layers_outlined
     : Icons.dashboard_outlined;
 
-/// What is being edited as a tree: each screen and what is on it, or the open
-/// prefab's parts by id. Clicking anything selects it; a docked container is
-/// held open on the screen while it or something in it is selected.
 class ObjectTree extends ConsumerWidget {
   const ObjectTree({super.key});
 
-  /// Prefix of a screen's row, which is not a component to select.
   static const _screen = 'screen:';
   static const _launcher = 'launcher:', _screens = 'screens:';
 
@@ -81,7 +72,6 @@ class ObjectTree extends ConsumerWidget {
     final selection = ref.watch(selectionProvider);
     final prefab = ref.watch(editedPrefabProvider);
     final prefabs = ref.watch(prefabsProvider);
-    // Handed nodes are named from the real layout.
     final real = ref.watch(configProvider).value?.layout;
     final theme = Theme.of(context);
 
@@ -91,11 +81,9 @@ class ObjectTree extends ConsumerWidget {
         TreeNode(
           id: item.id,
           value: item.id,
-          // A prefab's parts go by the id that overrides name them by.
           label: prefab != null
               ? item.id
               : objectName(item, layout, nodes, prefabs: prefabs),
-          // An instance is marked as one, in colour, and says of what.
           leading: item.isInstance
               ? Tooltip(
                   message:
@@ -119,7 +107,6 @@ class ObjectTree extends ConsumerWidget {
           children: under(item),
         ),
     ];
-    // An instance lists what it holds; a node per slot only with several.
     under = (container) =>
         container.isInstance && container.children.length == 1
         ? listed(container.children.single)
@@ -234,7 +221,6 @@ class ObjectTree extends ConsumerWidget {
                     id: '$_screen${screen.id}',
                     value: '$_screen${screen.id}',
                     label: screenName(screen),
-                    // A dot marks the screen on the stage, a star the startup.
                     leading: _icon(
                       screen.id == startup?.screen
                           ? Icons.star
@@ -263,7 +249,6 @@ class ObjectTree extends ConsumerWidget {
               showScreen(value.substring(_screen.length));
               ref.read(selectionProvider.notifier).clear();
             } else {
-              // A node of another screen brings that screen up.
               for (final screen in layout.screens) {
                 if (screen.root.all.any((node) => node.id == value)) {
                   showScreen(screen.id);

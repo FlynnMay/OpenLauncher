@@ -1,25 +1,19 @@
 part of 'slice_edit.dart';
 
-/// A place nodes are kept as they are: the layout, or the tree of a prefab.
 abstract class _Tree {
   Node? find(String id);
 
-  /// The container node [id] is in; null for a root.
   Node? parentOf(String id);
 
   void replace(String id, Node Function(Node node) change);
 
   EditAddress addressOf(String id);
 
-  /// Puts the node of [op] [op.where] node [targetId] is; the node as put,
-  /// with ids that were free.
   Node insert(String targetId, Insert op);
 
-  /// Takes node [id] out; the edits that put back all it took.
   List<SliceEdit> remove(String id);
 }
 
-/// A node that is stored as it is, so any operation can change it.
 class _StoredTarget extends _Target {
   _StoredTarget(this.applier, this.tree, this.id, this.address);
 
@@ -129,8 +123,6 @@ class _StoredTarget extends _Target {
     return withSizing(node, parent, field, (value as num?)?.toDouble());
   }
 
-  /// A prefab made of [node], and an instance of it in its place. What it
-  /// held is no longer on the screen in its own right, and is not put back.
   List<SliceEdit> _madePrefab(Node node, MakePrefab op) {
     if (tree is! _LayoutTree) {
       throw const EditRefused('A prefab is made of something on a screen.');
@@ -177,23 +169,18 @@ class _StoredTarget extends _Target {
   }
 }
 
-/// The values an instance or a prefab's variant sets over what a node gives.
-/// Only values change there: the prefab owns the modules.
 abstract class _OverrideTarget extends _Target {
   _OverrideTarget(this.applier, this.address);
 
   final _Applier applier;
   final EditAddress address;
 
-  /// The id the overrides are kept under.
   String get key;
 
-  /// Why anything but a value cannot be changed here.
   String get whyOnlyValues;
 
   Overrides get overrides;
 
-  /// What the node gives where nothing is overridden.
   Node get base;
 
   void setOverrides(Overrides next);
@@ -227,7 +214,6 @@ abstract class _OverrideTarget extends _Target {
   }
 }
 
-/// A prefab's variant: the overrides it keeps for a child, or the root.
 class _VariantTarget extends _OverrideTarget {
   _VariantTarget(_Applier applier, this.prefabId, this.variant, this.child)
     : super(applier, PrefabAddress(prefabId, variant: variant, child: child));
@@ -268,7 +254,6 @@ class _VariantTarget extends _OverrideTarget {
   }
 }
 
-/// A child of the prefab an instance shows: this instance's own overrides.
 class _InstanceChildTarget extends _OverrideTarget {
   _InstanceChildTarget(
     _Applier applier,
@@ -278,7 +263,6 @@ class _InstanceChildTarget extends _OverrideTarget {
     EditAddress address,
   ) : super(applier, address);
 
-  /// Where the instance is kept: the layout, or a prefab's tree.
   final _Tree tree;
 
   final String instanceId, child;
@@ -382,7 +366,6 @@ class _LayoutTree extends _Tree {
     return item;
   }
 
-  /// A docked node takes no cell, so it is put in as it is.
   Layout _docked(
     Layout layout,
     Node item,
@@ -421,7 +404,6 @@ class _LayoutTree extends _Tree {
     ];
   }
 
-  /// The edit that puts [node] back where it was in [layout].
   SliceEdit _putBack(Layout layout, Node node, {required bool cut}) {
     final found = findItems(layout, {node.id}).first;
     final siblings = found.parent.children;
@@ -536,8 +518,6 @@ class _PrefabTree extends _Tree {
   }
 }
 
-/// Things that belong to the whole config: the settings, the removed apps and
-/// the inbox, the startup screen and the screens as a list, the layout whole.
 class _ConfigTarget extends _Target {
   _ConfigTarget(this.applier);
 
@@ -659,7 +639,6 @@ class _ConfigTarget extends _Target {
     ];
   }
 
-  /// The layout replaced whole; the edit that puts the old one back.
   List<SliceEdit> _replacedLayout(Layout next, {required bool ownLayout}) {
     final was = _document.layout;
     final wasOwn = _document.layoutIsTheUsers;
@@ -673,7 +652,6 @@ class _ConfigTarget extends _Target {
   }
 }
 
-/// One screen as a whole.
 class _ScreenTarget extends _Target {
   _ScreenTarget(this.applier, this.screenId);
 
@@ -728,7 +706,6 @@ class _ScreenTarget extends _Target {
     ),
   );
 
-  /// Pictures are the nodes' own, so the copy has them too.
   List<SliceEdit> _duplicate() {
     final layout = _layout;
     final copyId = DuplicateScreen.copyIdIn(layout, screenId);
@@ -749,7 +726,6 @@ class _ScreenTarget extends _Target {
   }
 }
 
-/// A whole prefab, rather than a node of it.
 class _PrefabLevelTarget extends _Target {
   _PrefabLevelTarget(this.applier, this.prefabId, this.child);
 
@@ -762,7 +738,6 @@ class _PrefabLevelTarget extends _Target {
   Prefab? get _own =>
       applier.ownPrefabs.where((one) => one.id == prefabId).firstOrNull;
 
-  /// The edit that puts the user's copy of the prefab back as it is.
   SliceEdit? get _putBack => switch (_own) {
     final own? => SliceEdit(_address, [SavePrefab(own)]),
     null => null,
@@ -838,14 +813,12 @@ class _PrefabLevelTarget extends _Target {
     );
     final byId = {for (final one in renamed.prefabs) one.id: one};
     applier.setLayout(renamed.layout);
-    // In the order they were in.
     applier.setOwnPrefabs([for (final one in own) byId[one.id] ?? one]);
     return [
       SliceEdit(PrefabAddress(prefabId, child: to), [RenameChild(from)]),
     ];
   }
 
-  /// The edits that put back every node of [before] that [after] changed.
   List<SliceEdit> _restoring(Layout before, Layout after) {
     final now = {for (final node in after.all) node.id: node};
     return [

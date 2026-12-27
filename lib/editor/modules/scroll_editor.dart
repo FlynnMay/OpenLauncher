@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 
-/// Which ways it scrolls, then the bar's look once it has one.
 List<Widget> scrollEditor(ModuleEdit edit) => [
   ...edit.fields([
     for (final field in edit.type.fields)

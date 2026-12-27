@@ -19,12 +19,8 @@ import 'package:openlauncher_domain/validation/validation.dart';
 
 part 'slice_targets.dart';
 
-/// What applying an edit leaves: the document, and the edits that undo it,
-/// in the order to apply them.
 typedef SliceResult = ({Document document, List<SliceEdit> inverse});
 
-/// Operations on one address, as data. The same code applies them wherever
-/// they are sent: the editor to see the result, the TV to keep it.
 class SliceEdit {
   const SliceEdit(this.address, this.ops);
 
@@ -37,9 +33,6 @@ class SliceEdit {
   final EditAddress address;
   final List<SliceOp> ops;
 
-  /// [document] with the operations done, and the edits that undo them.
-  /// Throws [EditRefused] if they cannot be done, or leave the layout
-  /// broken in a way it was not.
   SliceResult apply(Document document) {
     final applier = _Applier(document);
     for (final op in ops) {
@@ -58,7 +51,6 @@ class SliceEdit {
     'ops': [for (final op in ops) op.toJson()],
   };
 
-  /// What this changes, as areas: see [areasOverlap].
   Set<String> get areas => {for (final op in ops) ..._areasOf(address, op)};
 }
 
@@ -89,10 +81,8 @@ Set<String> _areasOf(EditAddress address, SliceOp op) =>
       (NodeAddress(:final path), _) => {'node:$path'},
     };
 
-/// The setting the user's own prefabs are kept in.
 const prefabsSetting = 'prefabs';
 
-/// Why a variant cannot change what the prefab is made of.
 const variantsShareStructure =
     'Variants share the prefab\'s structure, variables and actions. Switch '
     'to the default variant to change them.';
@@ -103,13 +93,11 @@ const _nothingThere = 'There is nothing there to change.';
 const _overridesOnly =
     'Only values can be changed there, since the prefab owns its modules.';
 
-/// Does operations one at a time to a document, keeping what undoes them.
 class _Applier {
   _Applier(this.document);
 
   Document document;
 
-  /// In the order to apply: the undo of the last operation is first.
   final inverse = <SliceEdit>[];
 
   void run(EditAddress address, SliceOp op) {
@@ -137,8 +125,6 @@ class _Applier {
   Prefab _prefab(String id) =>
       document.prefabs[id] ?? (throw const EditRefused('That prefab is gone.'));
 
-  /// A node of a prefab's tree, or a child of an instance in that tree: the
-  /// instance's own overrides, kept in the prefab.
   _Target _prefabTarget(PrefabAddress address) {
     final tree = _PrefabTree(this, address.prefabId);
     final root = _prefab(address.prefabId).root;
@@ -191,16 +177,12 @@ class _Applier {
     throw const EditRefused(_nothingThere);
   }
 
-  /// The prefabs that are the user's own.
   List<Prefab> get ownPrefabs =>
       Prefab.listFromJson(document.settings[prefabsSetting]);
 
-  /// Sets the user's [prefab], and what every later operation sees of it.
   void setPrefab(Prefab prefab) =>
       setOwnPrefabs(withPrefab(ownPrefabs, prefab));
 
-  /// Sets all the user's prefabs; what every later operation sees is those on
-  /// top of the pack's.
   void setOwnPrefabs(List<Prefab> own) {
     document = document.copyWith(
       settings: {
@@ -214,22 +196,16 @@ class _Applier {
     );
   }
 
-  /// Every node of the tree an operation is in, for ids that must stay free.
   Iterable<Node> nodesIn(_Tree tree) =>
       tree is _PrefabTree ? tree._prefab.root.all : document.layout.all;
 
   void setLayout(Layout layout) => document = document.copyWith(layout: layout);
 }
 
-/// What an address points at, and how each operation changes it.
 abstract class _Target {
-  /// Does [op]; the edits that undo it.
   List<SliceEdit> apply(SliceOp op);
 }
 
-/// [node] with ids that are free among [used], which they are added to: the
-/// ids it has where they are free, else suffixed. An instance's holders go by
-/// its id.
 Node freshened(Node node, Set<String> used) {
   final id = freeId(node.id, used);
   used.add(id);

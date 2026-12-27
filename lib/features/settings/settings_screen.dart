@@ -13,7 +13,6 @@ class SettingsScreen extends ConsumerWidget {
   static Future<void> open(NavigatorState navigator) =>
       navigator.push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
 
-  /// Has the TV show where [access] is changed; says so if it has nowhere.
   Future<void> _change(
     BuildContext context,
     WidgetRef ref,
@@ -21,7 +20,6 @@ class SettingsScreen extends ConsumerWidget {
   ) async {
     final said = await _do(ref, 'os://access/change', {'access': access.name});
     if (!context.mounted || said == null) return;
-    // First line is the heading.
     final (title, message) = switch (said.indexOf('\n')) {
       -1 => (access.label, said),
       final at => (said.substring(0, at), said.substring(at + 1)),
@@ -42,7 +40,6 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  /// Checks for an update, or offers the one found and installs it.
   Future<void> _update(BuildContext context, WidgetRef ref) async {
     final update = ref.read(updateStateProvider);
     if (update.busy) return;
@@ -74,11 +71,9 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-    // The tile says how it goes, and why if it fails.
     if (install == true) await _do(ref, 'launcher://updates/install');
   }
 
-  /// Calls [address]; returns its message or the error.
   static Future<String?> _do(
     WidgetRef ref,
     String address, [

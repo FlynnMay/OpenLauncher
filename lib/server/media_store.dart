@@ -9,10 +9,8 @@ import 'package:path/path.dart' as p;
 
 final mediaStoreProvider = Provider<MediaStore>(MediaStore.new);
 
-/// An uploaded file; [used] if the config points at it.
 typedef MediaFile = ({String id, int bytes, bool used});
 
-/// Why an upload or a delete was turned down, as an HTTP status.
 class MediaRefused implements Exception {
   const MediaRefused(this.status, this.message);
 
@@ -20,8 +18,6 @@ class MediaRefused implements Exception {
   final String message;
 }
 
-/// The extension for a supported image, sniffed from its first bytes; null
-/// otherwise.
 String? sniffImageExtension(Uint8List bytes) {
   bool startsWith(List<int> magic, [int offset = 0]) {
     if (bytes.length < offset + magic.length) return false;
@@ -41,8 +37,6 @@ String? sniffImageExtension(Uint8List bytes) {
   return null;
 }
 
-/// The extension for MP4, WebM or Matroska, sniffed from [header]; null
-/// otherwise.
 String? sniffVideoExtension(Uint8List header) {
   bool has(String ascii, int offset) {
     if (header.length < offset + ascii.length) return false;
@@ -55,7 +49,6 @@ String? sniffVideoExtension(Uint8List header) {
   if (has('ftyp', 4)) return 'mp4';
   const ebml = [0x1A, 0x45, 0xDF, 0xA3];
   if (header.length >= 4 && [0, 1, 2, 3].every((i) => header[i] == ebml[i])) {
-    // WebM is Matroska with its own document type, named near the start.
     for (var i = 4; i < header.length - 3; i++) {
       if (has('webm', i)) return 'webm';
     }
@@ -64,12 +57,9 @@ String? sniffVideoExtension(Uint8List header) {
   return null;
 }
 
-/// Every uploaded file, by its unique file name. A file is only ever deleted
-/// by [delete] and [deleteUnused]; the config dropping it leaves it here.
 class MediaStore {
   MediaStore(this._ref);
 
-  // Enough of the file to recognise every supported format.
   static const _headerBytes = 64;
 
   static const _partial = '.tmp';
@@ -78,14 +68,12 @@ class MediaStore {
 
   static String idOf(String path) => p.basename(path);
 
-  /// [open] with its file paths as ids, as the editor is sent them.
   static Map<String, Object?> withIds(Map<String, Object?> open) => {
     ...open,
     if (open['wallpapers'] case final List<Object?> wallpapers)
       'wallpapers': [for (final path in wallpapers) idOf(path as String)],
   };
 
-  /// [sent] with its file ids as paths; an id with no file is left out.
   Future<Map<String, Object?>> withPaths(Map<String, Object?> sent) async => {
     ...sent,
     if (sent['wallpapers'] case final List<Object?> wallpapers)
@@ -112,7 +100,6 @@ class MediaStore {
     };
   }
 
-  /// Newest first.
   Future<List<MediaFile>> list() async {
     final used = await _usedIds();
     final files = [
@@ -139,7 +126,6 @@ class MediaStore {
     return null;
   }
 
-  /// Streams [body] to disk and returns its id. Nothing points at it yet.
   Future<String> add(Stream<List<int>> body, MediaUse use) async {
     final dir = await _dir(use);
     await dir.create(recursive: true);
@@ -179,14 +165,12 @@ class MediaStore {
                   : 'Not a PNG, JPEG, GIF or WebP image',
             );
     }
-    // A new name per upload defeats caches.
     final file = await temp.rename(
       p.join(dir.path, '${use.name}-$stamp.$extension'),
     );
     return idOf(file.path);
   }
 
-  /// Deletes [id] unless the config points at it.
   Future<void> delete(String id) async {
     final path = await pathOf(id);
     if (path == null) throw const MediaRefused(404, 'No such file');
@@ -196,7 +180,6 @@ class MediaStore {
     await File(path).delete();
   }
 
-  /// Deletes every file the config does not point at; returns how many.
   Future<int> deleteUnused() async {
     final used = await _usedIds();
     var deleted = 0;

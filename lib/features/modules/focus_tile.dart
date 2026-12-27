@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:openlauncher/features/modules/scroll_drawer.dart';
 
-/// Whether [key] is one of the remote's "OK" buttons.
 bool isSelectKey(LogicalKeyboardKey key) =>
     key == LogicalKeyboardKey.select ||
     key == LogicalKeyboardKey.enter ||
@@ -13,7 +12,6 @@ bool isSelectKey(LogicalKeyboardKey key) =>
     key == LogicalKeyboardKey.gameButtonA ||
     key == LogicalKeyboardKey.space;
 
-/// A focusable tile. OK selects; holding OK or pressing Menu opens its menu.
 class FocusTile extends StatefulWidget {
   const FocusTile({
     super.key,
@@ -29,15 +27,12 @@ class FocusTile extends StatefulWidget {
   final Widget Function(BuildContext context, bool focused) builder;
   final VoidCallback onSelect;
 
-  /// [held] is true when OK is still down.
   final void Function(bool held)? onMenu;
 
   final void Function(bool focused)? onFocus;
   final bool autofocus;
   final double focusedScale;
 
-  /// Takes the focus but does nothing when pressed; the editor selects with
-  /// the press instead.
   final bool still;
 
   static const duration = Duration(milliseconds: 150);
@@ -50,7 +45,6 @@ class FocusTile extends StatefulWidget {
 class _FocusTileState extends State<FocusTile> {
   bool _focused = false;
 
-  /// Running while OK is down but not yet held long enough.
   Timer? _hold;
 
   void _onFocusChange(bool focused) {
@@ -63,11 +57,8 @@ class _FocusTileState extends State<FocusTile> {
     _reveal();
   }
 
-  /// Margin kept around a tile when scrolling to it, for its focused size.
   static const _overhang = 12.0;
 
-  /// Scrolls the tile into view. A screen's root centres it; a container scrolls
-  /// as little as needed, showing the top of a tile taller than itself.
   void _reveal() {
     final object = context.findRenderObject();
     if (object == null) return;
@@ -79,7 +70,6 @@ class _FocusTileState extends State<FocusTile> {
     ) {
       around.add(scrollable);
     }
-    // Each scrollable has one viewport, nested the same way.
     var viewport = RenderAbstractViewport.maybeOf(object);
     for (final scrollable in around) {
       final position = scrollable.position;
@@ -96,13 +86,11 @@ class _FocusTileState extends State<FocusTile> {
       final top = viewport.getOffsetToReveal(object, 0).offset - _overhang;
       final bottom = viewport.getOffsetToReveal(object, 1).offset + _overhang;
       final fits = bottom <= top;
-      // How far down the container the tile starts, as things are.
       final from = top + _overhang - position.pixels;
       final target = top < position.pixels
           ? top
           : fits && bottom > position.pixels
           ? bottom
-          // Too tall to fit: bring its top up, unless it is already near it.
           : !fits && from > position.viewportDimension / 2
           ? top
           : position.pixels;
@@ -137,7 +125,6 @@ class _FocusTileState extends State<FocusTile> {
     }
     if (!isSelectKey(event.logicalKey)) return KeyEventResult.ignored;
     if (event is KeyDownEvent) {
-      // Select fires on release so a hold can become the menu.
       _hold = Timer(FocusTile.holdTime, () {
         _hold = null;
         (onMenu ?? (_) => widget.onSelect())(true);

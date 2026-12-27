@@ -27,8 +27,6 @@ class PairRefused implements Exception {
   final PairAttempt why;
 }
 
-/// Exists only between [open] and [close]; 5 wrong tries lock pairing,
-/// doubling each time.
 class PairingCode {
   PairingCode({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
@@ -43,7 +41,6 @@ class PairingCode {
   int _locks = 0;
   DateTime? _lockedUntil;
 
-  /// Null while pairing is closed.
   String? get value => _code.value;
 
   ValueListenable<String?> get listenable => _code;
@@ -59,10 +56,8 @@ class PairingCode {
 
   void close() => _code.value = null;
 
-  /// In the fragment, which browsers never send, so it stays out of logs.
   Uri link(Uri base) => base.replace(fragment: 'pair=${_code.value}');
 
-  /// A match rotates the code, so it pairs once.
   PairAttempt take(String code) {
     final current = _code.value;
     if (current == null) return PairAttempt.closed;
@@ -89,8 +84,6 @@ class PairingCode {
   }
 }
 
-/// Cookie sessions for the web API: [hostCheck] on every request, [sessions]
-/// on the API.
 class Authenticator {
   Authenticator(this._store, {DateTime Function()? clock})
     : pairing = PairingCode(clock: clock);
@@ -102,38 +95,30 @@ class Authenticator {
 
   static const cookie = 'openlauncher_session';
 
-  /// Where the paired device's id is on a request that got through.
   static const deviceKey = 'openlauncher.device';
 
-  /// Required on writes: another site cannot send it without a CORS
-  /// preflight, which the TV never answers.
   static const writeHeader = 'x-requested-with';
 
-  /// Browsers cap cookies at 400 days.
   static const _cookieAge = Duration(days: 400);
 
-  /// Throttles last-seen disk writes.
   static const _touchEvery = Duration(minutes: 5);
 
   static const _json = {'content-type': 'application/json; charset=utf-8'};
 
   static const _maxLabelLength = 60;
 
-  /// Read before pairing, so anyone on the network can send it.
   static const _maxPairBody = 4096;
 
   List<TrustedDevice>? _devices;
   Future<void>? _loading;
   Set<String>? _hosts;
 
-  /// Refuses a `Host` that is not the TV's own, against DNS rebinding.
   Middleware get hostCheck =>
       (inner) =>
           (request) async => await _hostAllowed(request)
           ? inner(request)
           : _refuse(403, 'This address is not the TV.');
 
-  /// Owns `api/pair` and `api/devices`; everything else needs a session.
   Middleware get sessions =>
       (inner) => (request) async {
         if (!_safe(request.method) && !_fromEditor(request)) {
@@ -166,18 +151,15 @@ class Authenticator {
         }
       };
 
-  /// Newest first, without token hashes.
   Future<List<Map<String, Object?>>> devices() async {
     await _ensureLoaded();
     return [for (final device in _devices!.reversed) device.forEditor()];
   }
 
-  /// Throws [PairRefused] unless [code] is the pairing code.
   Future<({String token, TrustedDevice device})> pair(
     String code,
     String label,
   ) async {
-    // Checked first, so a long name does not use up the code.
     if (label.trim().length > _maxLabelLength) {
       throw const FormatException('That name is too long');
     }
@@ -203,11 +185,9 @@ class Authenticator {
     return (token: token, device: device);
   }
 
-  /// Also ends the device's open event streams.
   Future<void> revoke(String id) async {
     await _ensureLoaded();
     _devices!.removeWhere((device) => device.id == id);
-    // Before saving, so a failed save still cuts the device off until reboot.
     _revoked.add(id);
     await _store.save(_devices!);
   }
@@ -246,7 +226,6 @@ class Authenticator {
     );
   }
 
-  /// Null past [max] bytes, without reading the rest.
   static Future<String?> _readCapped(Request request, int max) async {
     if ((request.contentLength ?? 0) > max) return null;
     final bytes = BytesBuilder(copy: false);
@@ -279,7 +258,6 @@ class Authenticator {
     return _devices![at];
   }
 
-  /// Only event streams; other responses are short.
   Response _closedOnRevoke(Response response, String id) {
     if (!(response.mimeType?.startsWith('text/event-stream') ?? false)) {
       return response;
@@ -323,7 +301,6 @@ class Authenticator {
     try {
       return Uri.parse(origin).origin == host.origin;
     } on Object {
-      // "null" and other origins without a scheme.
       return false;
     }
   }
@@ -341,8 +318,6 @@ class Authenticator {
   static const _clearCookie =
       '$cookie=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0';
 
-  /// From the raw `Host` header: `requestedUri` prefers `X-Forwarded-Host`,
-  /// which a page can set.
   static Uri? _hostOf(Request request) {
     final header = request.headers['host'];
     if (header == null) return null;
@@ -359,11 +334,9 @@ class Authenticator {
   }
 
   Future<bool> _hostAllowed(Request request) async {
-    // So a name rebound to the TV's address is refused.
     final host = _hostOf(request)?.host;
     if (host == null) return false;
     if ((_hosts ??= await _ownHosts()).contains(host)) return true;
-    // An address may have changed since the list was built; refresh once.
     return (_hosts = await _ownHosts()).contains(host);
   }
 
@@ -404,7 +377,6 @@ class Authenticator {
       .replaceAll('=', '');
 }
 
-/// Constant-time compare.
 bool _same(String a, String b) {
   if (a.length != b.length) return false;
   var diff = 0;

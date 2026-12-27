@@ -4,8 +4,6 @@ import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/editor/controls/choice_box.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
 
-/// Shows the icon picker. Gives the chosen icon's saved name (`set:name`),
-/// empty for none, or null if dismissed.
 Future<String?> pickIcon(BuildContext context, {String current = ''}) =>
     showDialog<String>(
       context: context,
@@ -22,15 +20,11 @@ Future<String?> pickIcon(BuildContext context, {String current = ''}) =>
       ),
     );
 
-/// Every icon of the installed packs: by set, by category, and searched by
-/// name or by what it shows.
 class IconPicker extends ConsumerStatefulWidget {
   const IconPicker({super.key, this.current = '', required this.onPicked});
 
-  /// The saved name of the icon in use.
   final String current;
 
-  /// Told the saved name picked; empty for none.
   final void Function(String name) onPicked;
 
   @override
@@ -42,7 +36,6 @@ class _IconPickerState extends ConsumerState<IconPicker> {
   int? _category;
   String _query = '';
 
-  /// What is shown, kept until the search changes.
   (IconSet, int?, String)? _searched;
   List<String> _found = const [];
 
@@ -146,7 +139,6 @@ class _IconPickerState extends ConsumerState<IconPicker> {
             _ when found.isEmpty => const Center(
               child: Text('No icon matches.'),
             ),
-            // Built as it scrolls: a set holds thousands.
             _ => GridView.builder(
               padding: const EdgeInsets.all(16),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 
-/// A swatch that opens the picker; an "add" square when there is no colour.
-/// [onChanged] gets null when the colour is removed.
 class ColourChip extends StatelessWidget {
   const ColourChip({
     super.key,
@@ -11,7 +9,6 @@ class ColourChip extends StatelessWidget {
     this.tooltip,
   });
 
-  /// 0xAARRGGBB.
   final int? colour;
   final String? tooltip;
   final void Function(int? colour) onChanged;
@@ -45,7 +42,6 @@ class ColourChip extends StatelessWidget {
           ),
           child: colour == null
               ? Icon(Icons.add, size: 18, color: outline)
-              // Over a checkerboard, to show transparency.
               : CustomPaint(
                   painter: const Checks(),
                   child: ColoredBox(color: Color(colour)),
@@ -56,7 +52,6 @@ class ColourChip extends StatelessWidget {
   }
 }
 
-/// The transparency checkerboard.
 class Checks extends CustomPainter {
   const Checks();
 
@@ -90,12 +85,26 @@ class _ColourDialog extends StatefulWidget {
 
 class _ColourDialogState extends State<_ColourDialog> {
   static const _swatches = [
-    0xFFFFFF, 0xBDBDBD, 0x616161, 0x212121, 0x000000, 0x5D4037, //
-    0xE53935, 0xFB8C00, 0xFDD835, 0x7CB342, 0x43A047, 0x00897B, //
-    0x00ACC1, 0x039BE5, 0x1E88E5, 0x3949AB, 0x8E24AA, 0xD81B60,
+    0xFFFFFF,
+    0xBDBDBD,
+    0x616161,
+    0x212121,
+    0x000000,
+    0x5D4037,
+    0xE53935,
+    0xFB8C00,
+    0xFDD835,
+    0x7CB342,
+    0x43A047,
+    0x00897B,
+    0x00ACC1,
+    0x039BE5,
+    0x1E88E5,
+    0x3949AB,
+    0x8E24AA,
+    0xD81B60,
   ];
 
-  /// RGB and alpha (0 to 255), separately.
   late int _rgb = (widget.initial ?? 0xFFFFFFFF) & 0xFFFFFF;
   late int _alpha = (widget.initial ?? 0xFFFFFFFF) >>> 24;
   late final _hex = TextEditingController(text: _css(_rgb));

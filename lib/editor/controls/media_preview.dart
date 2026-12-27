@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:openlauncher/core/wallpaper/wallpaper.dart';
 import 'package:openlauncher/features/home/picture.dart';
 
-/// A small view of an uploaded file: the picture, or a mark for a video.
 class MediaPreview extends StatelessWidget {
   const MediaPreview(this.url, {super.key});
 

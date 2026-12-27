@@ -5,7 +5,6 @@ import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 
-/// The rules of its Prefab rules module.
 List<Widget> prefabRulesEditor(ModuleEdit edit) => [
   PrefabRulesSettings(
     containers: edit.nodes,
@@ -14,9 +13,6 @@ List<Widget> prefabRulesEditor(ModuleEdit edit) => [
   ),
 ];
 
-/// Rules for instances directly in [containers]. Prefabs packs ship are
-/// always listed; a user prefab's rule appears once added. With several
-/// containers, a change applies to all.
 class PrefabRulesSettings extends ConsumerWidget {
   const PrefabRulesSettings({
     super.key,
@@ -28,11 +24,8 @@ class PrefabRulesSettings extends ConsumerWidget {
   final List<Node> containers;
   final Map<String, Prefab> prefabs;
 
-  /// Called with a function to apply to each container.
   final void Function(Node Function(Node container) change) onChanged;
 
-  /// Sets [key] of the container's rule for [prefab]; null removes it, and an
-  /// empty rule is dropped.
   static Node _ruled(Node container, String prefab, String key, Object? value) {
     final rule = {...?container.prefabRules[prefab], key: value}
       ..removeWhere((_, value) => value == null);
@@ -75,7 +68,6 @@ class PrefabRulesSettings extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: PopupMenuButton<Prefab>(
               tooltip: 'Add a prefab rule',
-              // A rule starts with the prefab's first variant.
               onSelected: (prefab) => onChanged(
                 (container) => _ruled(
                   container,
@@ -102,7 +94,6 @@ class PrefabRulesSettings extends ConsumerWidget {
     );
   }
 
-  /// A prefab's rule: its variant and each part's visibility.
   List<Widget> _rule(Prefab prefab, {required bool shipped}) => [
     LabelledRow(
       prefab.name,
@@ -119,7 +110,6 @@ class PrefabRulesSettings extends ConsumerWidget {
           ),
         ),
         choices: {
-          // A pack's may leave the variant to each instance.
           if (shipped ||
               containers.any(
                 (container) =>
@@ -201,6 +191,5 @@ class PrefabRulesSettings extends ConsumerWidget {
       ),
   ];
 
-  /// The "not decided by the container" choice.
   static const _each = 'each';
 }

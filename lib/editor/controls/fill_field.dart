@@ -5,7 +5,6 @@ import 'package:openlauncher/editor/controls/gradient_bar.dart';
 import 'package:openlauncher/editor/controls/labelled_row.dart';
 import 'package:openlauncher/editor/controls/slide_bar.dart';
 
-/// A fill: none, one colour, or a gradient.
 class FillField extends StatelessWidget {
   const FillField({
     super.key,
@@ -16,7 +15,6 @@ class FillField extends StatelessWidget {
 
   final String label;
 
-  /// In saved form; see [BoxStyle.backgroundOf].
   final Object? value;
   final void Function(Object? value) onChanged;
 

@@ -6,9 +6,6 @@ import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
-/// A drop target: [container], and either before child [before] (in order), at
-/// cell [x], [y] (a grid) or covering [rect] of a container of [size] (no
-/// layout). With none, wherever there is room.
 class Drop {
   const Drop(
     this.container, {
@@ -57,16 +54,12 @@ class Drop {
   int get hashCode => Object.hash(container, before, x, y, rect, size);
 }
 
-/// [item] moved to cover [rect] of a parent of [size]: anchored as it was,
-/// or pinned to the top left if it filled its last one.
 Node placedAt(Node item, Box rect, Extent size) => item.copyWith(
   transform: item.transform.isFill
       ? NodeTransform.atBox(rect)
       : item.transform.coveringBox(rect, size),
 );
 
-/// [item] anchored at [x] and [y] (each axis's min and max) in a parent of
-/// [size], staying where it is.
 Node withAnchors(
   Node item,
   (double, double) x,
@@ -81,8 +74,6 @@ Node withAnchors(
   ).coveringBox(item.transform.boxIn(size), size),
 );
 
-/// A container with its screen, the overlay it is or is in (if any),
-/// and its depth counted from that, or from the screen's root (1).
 typedef FoundContainer = ({
   Screen screen,
   Node container,
@@ -90,7 +81,6 @@ typedef FoundContainer = ({
   int depth,
 });
 
-/// An instance's id finds the node holding its first slot.
 FoundContainer? findContainer(Layout layout, String id) {
   FoundContainer? inside(
     Screen screen,
@@ -119,7 +109,6 @@ FoundContainer? findContainer(Layout layout, String id) {
       );
     }
     for (final inner in container.children) {
-      // What an instance holds is as deep as the instance.
       final deeper = container.isInstance ? depth : depth + 1;
       if (inside(screen, inner, overlay, deeper) case final found?) {
         return found;
@@ -143,8 +132,6 @@ int _deepest(Node container) =>
           : most,
     );
 
-/// Why [item] cannot go into [containerId], or null. Only containers are ever
-/// refused.
 String? refusal(Layout layout, Node item, String containerId) {
   final found = findContainer(layout, containerId);
   if (found == null) return 'That layout is gone.';
@@ -158,10 +145,6 @@ String? refusal(Layout layout, Node item, String containerId) {
   return null;
 }
 
-/// Gives each of [items] its own cell in a grid container. [fixed] gets exactly
-/// the cell it asks for; the rest keep theirs or take the nearest free one.
-///
-/// Overlays take no cells and are left as they are.
 List<Node> settle(List<Node> items, int columns, {String? fixed}) {
   if (items.any((item) => item.isOverlay)) {
     final rest = settle(
@@ -237,7 +220,6 @@ List<Node> settle(List<Node> items, int columns, {String? fixed}) {
           best = (x: x, y: y, distance: distance);
         }
       }
-      // With no wish, the first free place in reading order will do.
       if (!picky && best != null) break;
     }
     take(item, best.x, best.y);
@@ -245,8 +227,6 @@ List<Node> settle(List<Node> items, int columns, {String? fixed}) {
   return [for (final item in items) settled[item.id]!];
 }
 
-/// [layout] with every container's children changed, and [added] (a new docked
-/// container) put on the startup screen.
 Layout _rebuilt(
   Layout layout,
   List<Node> Function(Node container, List<Node> items) change, {
@@ -262,8 +242,6 @@ Layout _rebuilt(
         );
 }
 
-/// Moves or adds [item] at [drop]. [opens] is the new docked container it
-/// opens. The caller has checked [refusal].
 Layout dropItem(Layout layout, Node item, Drop drop, {Node? opens}) {
   final found = findContainer(layout, drop.container)!;
   final target = found.container;
@@ -277,7 +255,6 @@ Layout dropItem(Layout layout, Node item, Drop drop, {Node? opens}) {
         final index = items.indexWhere((other) => other.id == drop.before);
         return [...items]
           ..insert(index < 0 ? items.length : index, item.sized(w, h));
-      // A line takes it as it is, in its turn.
       case LayoutMode.row || LayoutMode.column:
         final index = items.indexWhere((other) => other.id == drop.before);
         return [...items]..insert(index < 0 ? items.length : index, item);
@@ -288,7 +265,6 @@ Layout dropItem(Layout layout, Node item, Drop drop, {Node? opens}) {
           fixed: drop.x == null ? null : item.id,
         );
       case LayoutMode.free:
-        // At the top left, when no place is given.
         return [
           ...items,
           switch ((drop.rect, drop.size)) {
@@ -311,13 +287,10 @@ Layout dropItem(Layout layout, Node item, Drop drop, {Node? opens}) {
       return container.id == target.id ? into(rest) : rest;
     },
     added: opens,
-    // Placing an entity un-removes it.
     removed: {...layout.removed}..removeAll(item.handed),
   );
 }
 
-/// Removes [id] and its contents, and the instances handed it.
-/// Entities left unplaced are marked removed so the TV does not re-add them.
 Layout removeItem(Layout layout, String id) {
   final gone = [
     for (final item in layout.all)
@@ -339,17 +312,13 @@ Layout removeItem(Layout layout, String id) {
       ...rest.removed,
       for (final item in gone)
         for (final source in item.handed)
-          // A node is not an entity to put back.
           if (!placed.containsKey(source) && rest.node(source) == null) source,
     },
   );
 }
 
-/// A component with its parent container, its screen and the overlay it is
-/// in, if any.
 typedef Found = ({Node item, Node parent, Screen screen, Node? overlay});
 
-/// The components [ids], in layout order; missing ids are skipped.
 List<Found> findItems(Layout layout, Set<String> ids) {
   final found = <Found>[];
   void under(Screen screen, Node container, Node? overlay) {
@@ -366,7 +335,6 @@ List<Found> findItems(Layout layout, Set<String> ids) {
     }
     for (final item in container.children) {
       if (!item.isInstance) under(screen, item, inside);
-      // What an instance holds is found in the node holding its slot.
       if (item.isInstance) {
         for (final holder in item.children) {
           under(screen, holder, item.isOverlay ? item : inside);
@@ -381,7 +349,6 @@ List<Found> findItems(Layout layout, Set<String> ids) {
   return found;
 }
 
-/// Replaces each of [ids] with what [change] returns.
 Layout changeItems(
   Layout layout,
   Set<String> ids,
@@ -394,15 +361,10 @@ Layout changeItems(
   ],
 );
 
-/// [node] with one Sizing field (`w`, `h`, `x`, `y`, `flex`, `aspect`) set
-/// within [parent]; null clears it. Setting x or y alone starts the other at
-/// 0, and clearing one clears both. Only [node] changes: what is beside it is
-/// left where it is.
 Node withSizing(Node node, Node parent, String key, double? value) {
   double fit(double length, double most) =>
       length.roundToDouble().clamp(1, most);
   switch (key) {
-    // 0 means none.
     case 'flex' || 'aspect':
       return node.withValue(sizingModule.name, key, value ?? 0);
     case 'w' || 'h':
@@ -413,7 +375,6 @@ Node withSizing(Node node, Node parent, String key, double? value) {
       return node.sized(
         wide,
         fit(key == 'h' ? value ?? node.h : node.h, SizingModule.maxRows * 1.0),
-        // Kept inside the container's width.
         x: node.x?.clamp(0, parent.reach - wide).toDouble(),
         y: node.y,
       );
@@ -430,8 +391,6 @@ Node withSizing(Node node, Node parent, String key, double? value) {
   }
 }
 
-/// Sets [key] of [module] on [container]. `mode` and `columns` also place the
-/// children.
 Node withRule(Node container, String module, String key, Object? value) =>
     switch ((module, key)) {
       ('layout', 'mode') => withMode(
@@ -442,7 +401,6 @@ Node withRule(Node container, String module, String key, Object? value) =>
         container,
         value is num ? value.toInt() : LayoutModule.defaultColumns,
       ),
-      // No longer scrolling across, its children go back inside its columns.
       ('scroll', 'across') when value != true && !container.mode.inLine =>
         withColumns(container.withValue(module, key, null), container.columns),
       ('overlay', 'width' || 'height') when value == OverlayModule.fill =>
@@ -450,8 +408,6 @@ Node withRule(Node container, String module, String key, Object? value) =>
       _ => container.withValue(module, key, value == '' ? null : value),
     };
 
-/// [container] back on its parent's cells; a docked one drops what only
-/// opening and closing ran.
 Node withoutOverlay(Node container) {
   final back = container.withModule(overlayModule.name, null);
   if (!container.isDocked) return back;
@@ -461,13 +417,9 @@ Node withoutOverlay(Node container) {
   });
 }
 
-/// Changes [container]'s mode, keeping children where they were as far as
-/// possible.
 Node withMode(Node container, LayoutMode mode) {
   final laid = container.withValue(layoutModule.name, 'mode', mode.name);
-  // A row or column keeps its children in order.
   if (mode.inLine) return laid;
-  // Without a layout before, in reading order of where they were.
   final placed = container.mode != LayoutMode.free
       ? placeItems(container.children, container.reach, container.mode)
       : [
@@ -479,7 +431,6 @@ Node withMode(Node container, LayoutMode mode) {
   double size(double value) => max(1.0, value.roundToDouble());
   final List<Node> items;
   if (mode == LayoutMode.flow) {
-    // In reading order of their old positions.
     final order = [for (var i = 0; i < placed.length; i++) i]
       ..sort((a, b) {
         final rows = placed[a].y.compareTo(placed[b].y);
@@ -508,9 +459,7 @@ Node withMode(Node container, LayoutMode mode) {
   );
 }
 
-/// Sets the column count, refitting what no longer fits.
 Node withColumns(Node container, int columns) {
-  // Nothing is past the end of one that scrolls across.
   final set = container.withValue(layoutModule.name, 'columns', columns);
   if (container.scrollsAcross) return set;
   final items = [
@@ -532,20 +481,16 @@ Node withColumns(Node container, int columns) {
   );
 }
 
-/// The screen edges a container can dock to.
 const dockEdges = ['left', 'right', 'top', 'bottom'];
 
-/// The container docked to [edge], if any.
 Node? dockedOn(Layout layout, String edge) =>
     layout.docked.where((container) => container.dock == edge).firstOrNull;
 
-/// Edges with no container docked, or an empty one.
 List<String> freeEdges(Layout layout) => [
   for (final edge in dockEdges)
     if (dockedOn(layout, edge)?.isEmpty ?? true) edge,
 ];
 
-/// The edge of [among] nearest to ([x], [y]), if within [reach].
 String? edgeNear(
   double x,
   double y,
@@ -575,7 +520,6 @@ String? edgeNear(
 Layout withInbox(Layout layout, String containerId) =>
     layout.copyWith(inbox: containerId);
 
-/// How many times each entity is placed.
 Map<String, int> placedCounts(Layout layout) {
   final counts = <String, int>{};
   for (final item in layout.items) {
@@ -586,10 +530,7 @@ Map<String, int> placedCounts(Layout layout) {
   return counts;
 }
 
-/// [item] with [on] as its triggers, and the Focus module that a press or a
-/// hold needs to be felt.
 Node withPressable(Node item, Triggers on) {
-  // Kept when it has none, so the module stays.
   final next = item.withModule(triggersModule.name, triggersToJson(on));
   final presses = [
     Trigger.press,

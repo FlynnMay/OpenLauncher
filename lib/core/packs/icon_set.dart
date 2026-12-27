@@ -1,15 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-/// One icon of a set: its place in the font, its category (an index into
-/// [IconSet.categories], -1 for none) and the words it is found by.
 typedef Glyph = ({int code, int category, String words});
 
-/// The name an icon is saved by: `set:name`.
 typedef IconRef = ({String set, String name});
 
-/// A font of icons with its index, from a pack's `icons/<id>.json`:
-/// `{name, font, categories: [..], icons: {name: [codepoint, category,
-/// "search words"]}}`.
 @immutable
 class IconSet {
   const IconSet({
@@ -23,15 +17,12 @@ class IconSet {
 
   final String id, name;
 
-  /// A file in the pack's `fonts/`.
   final String font;
 
   final List<String> categories;
 
-  /// In the order a picker shows them.
   final Map<String, Glyph> icons;
 
-  /// The family [font] was loaded as; empty until it is.
   final String family;
 
   static IconSet? fromJson(String id, Object? json) {
@@ -80,11 +71,8 @@ class IconSet {
     family: family,
   );
 
-  /// The saved name of [icon].
   String ref(String icon) => '$id:$icon';
 
-  /// Icon names matching every word of [query], in [category] if given;
-  /// those matching by name come first.
   List<String> search(String query, {int? category}) {
     final terms = query
         .toLowerCase()
@@ -106,7 +94,6 @@ class IconSet {
   }
 }
 
-/// [value] as an icon's saved name; null if it is not one.
 IconRef? iconRef(Object? value) {
   if (value is! String) return null;
   final at = value.indexOf(':');

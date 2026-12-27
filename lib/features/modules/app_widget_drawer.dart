@@ -14,8 +14,6 @@ final _widgetIdProvider = FutureProvider.family<int?, _Binding>(
       .bindWidget(binding.itemId, binding.provider),
 );
 
-/// Tells the device which app widgets the layout still uses, so it can free
-/// the rest.
 final widgetCleanupProvider = Provider<void>((ref) {
   ref.listen(configProvider, (_, next) {
     final layout = next.value?.layout;
@@ -27,10 +25,6 @@ final widgetCleanupProvider = Provider<void>((ref) {
   }, fireImmediately: true);
 });
 
-/// A widget from an installed app, drawn by Android inside the layout. It is
-/// shown but cannot be focused with the remote.
-///
-/// Values: `provider`, the id of the `WidgetProvider` to show.
 class AppWidgetVisual extends ConsumerWidget {
   const AppWidgetVisual({super.key, required this.node});
 

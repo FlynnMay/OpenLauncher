@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Release build: the packs, the web editor, then one APK for 32- and 64-bit ARM.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

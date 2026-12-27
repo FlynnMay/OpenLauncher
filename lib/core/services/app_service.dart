@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
-/// What can be done to an installed app, named by its package.
 class AppService {
   AppService(this._ref);
 

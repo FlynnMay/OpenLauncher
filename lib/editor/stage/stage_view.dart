@@ -19,16 +19,11 @@ import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
-/// The TV's screen, or the open prefab on it. While [editing], components are
-/// selectable and draggable and the screen is a drop target; otherwise it is
-/// the plain launcher.
 class Stage extends ConsumerStatefulWidget {
   const Stage({super.key, required this.editing});
 
   final bool editing;
 
-  /// The size of the box [id] places its children in, in its own pixels, if
-  /// it is drawn.
   static Size? sizeOf(String id) =>
       _StageState._box(_StageState._current?._grids[id])?.size;
 
@@ -53,17 +48,12 @@ class _StageState extends ConsumerState<Stage> {
 
   final _screen = GlobalKey();
 
-  /// Keys for each container's grid, and for the box of each nested container
-  /// and of each child of a row or column.
   final _grids = <String, GlobalKey>{}, _boxes = <String, GlobalKey>{};
 
-  /// What is being edited: each component's parent container, by id.
   var _parents = const <String, Node>{};
 
-  /// Where the dragged thing would land.
   Rect? _marker;
 
-  /// The docked container being dragged over.
   String? _over;
 
   static RenderBox? _box(GlobalKey? key) =>
@@ -72,7 +62,6 @@ class _StageState extends ConsumerState<Stage> {
         _ => null,
       };
 
-  /// A slot's grid goes by the node holding what is put in it.
   Widget _grid(Node container, Widget grid) => KeyedSubtree(
     key: _grids.putIfAbsent(
       container.slotHolder ?? container.id,
@@ -91,10 +80,8 @@ class _StageState extends ConsumerState<Stage> {
   Widget _plainTile(Node item, Widget tile) => tile;
 
   Widget _editTile(Node item, Widget tile) {
-    // A part of an instance is not a thing of its own.
     final parent = _parents[item.id];
     if (parent == null) return tile;
-    // A prefab's root stays where it is.
     final fixed = item.id == ref.read(editedPrefabProvider)?.root.id;
     Widget handle(String label, Widget picture, Widget child) => fixed
         ? child
@@ -107,14 +94,12 @@ class _StageState extends ConsumerState<Stage> {
             ),
             child: child,
           );
-    // In a row or column its box is what a drop goes before or after.
     Widget boxed(Widget child) => item.isContainer || parent.mode.inLine
         ? KeyedSubtree(
             key: _boxes.putIfAbsent(item.id, GlobalKey.new),
             child: child,
           )
         : child;
-    // Absorbs the tile's own gestures so a tap or drag starts on it.
     final still = _Selectable(
       id: item.id,
       child: AbsorbPointer(child: tile),
@@ -128,7 +113,6 @@ class _StageState extends ConsumerState<Stage> {
               ? 'Layout'
               : 'Empty',
           const SymbolArt(Icons.dashboard_outlined),
-          // Outlined so a container with no background can be seen and grabbed.
           _Selectable(
             id: item.id,
             shape: shapeOf(item),
@@ -160,8 +144,6 @@ class _StageState extends ConsumerState<Stage> {
     );
   }
 
-  /// The drop for [dragged] at [pointer] and its marker rect; null where
-  /// nothing accepts it.
   ({Drop? drop, String? dockTo, Rect marker})? _target(
     Offset pointer,
     Dragged dragged,
@@ -169,7 +151,6 @@ class _StageState extends ConsumerState<Stage> {
     final layout = ref.read(editedLayoutProvider);
     if (layout == null) return null;
     if (dragged.docking) {
-      // A new docked container only goes to a free edge.
       final screen = _box(_screen);
       if (screen == null) return null;
       final at = screen.globalToLocal(pointer);
@@ -184,12 +165,9 @@ class _StageState extends ConsumerState<Stage> {
       return (drop: null, dockTo: edge, marker: dockRect(layout, edge));
     }
     final item = dragged.item;
-    // The last docked container showing under the pointer, else the home
-    // screen.
     var container = layout.start.root;
     String? dockTo;
     for (final dock in layout.docked) {
-      // What an instance holds goes in its slot.
       final into = dock.isInstance ? dock.children.firstOrNull : dock;
       final grid = _grids[into?.id];
       if (into == null || _box(grid) == null) continue;
@@ -201,9 +179,7 @@ class _StageState extends ConsumerState<Stage> {
         dockTo = dock.id;
       }
     }
-    // A docked container dragged over opens.
     if (dockTo != _over) setState(() => _over = dockTo);
-    // The innermost container under the pointer, excluding the dragged one.
     for (Node? inner = container; inner != null;) {
       container = inner;
       inner = null;
@@ -237,8 +213,6 @@ class _StageState extends ConsumerState<Stage> {
       ),
     );
 
-    // The marker is computed from the resulting layout so it cannot disagree
-    // with it.
     final after = findContainer(
       dropItem(layout, item, drop, opens: dragged.opens),
       container.id,
@@ -251,9 +225,6 @@ class _StageState extends ConsumerState<Stage> {
     );
   }
 
-  /// The drop for [item] at [pointer] in the row or column [container]: before
-  /// the first child whose middle is past the pointer. The marker is a bar
-  /// between the two.
   ({Drop? drop, String? dockTo, Rect marker})? _inLine(
     Node container,
     Offset pointer,
@@ -271,7 +242,6 @@ class _StageState extends ConsumerState<Stage> {
     final whole = on(box);
     const thick = 4.0;
     String? before;
-    // Where the bar goes along the line: the start, or after the last child.
     var along = row ? whole.left : whole.top;
     for (final child in container.children) {
       final rect = switch (child.id == item.id
@@ -297,8 +267,6 @@ class _StageState extends ConsumerState<Stage> {
     );
   }
 
-  /// The single selected node, if its place can be found: its rect and what
-  /// resizing needs.
   ({
     Found found,
     Placement placed,
@@ -333,13 +301,10 @@ class _StageState extends ConsumerState<Stage> {
     );
   }
 
-  /// The layout as it would be on release, shown by the marker.
   Layout? _resized;
 
-  /// What releasing the handle does to the node.
   void Function(Handle node)? _resizing;
 
-  /// The new size and position for [handle] dragged by [moved].
   void _resize(ResizeHandle handle, Offset moved) {
     final picked = _picked();
     final layout = ref.read(editedLayoutProvider);
@@ -348,7 +313,6 @@ class _StageState extends ConsumerState<Stage> {
     final container = found.parent;
     final grid = _box(_grids[container.id]), screen = _box(_screen);
     if (grid == null || screen == null) return;
-    // In the container's own pixels, which a prefab's are enlarged from.
     final by = moved / grid.getTransformTo(screen).getMaxScaleOnAxis();
     final step = stepIn(
       container,
@@ -382,7 +346,6 @@ class _StageState extends ConsumerState<Stage> {
     setState(() {
       _resized = next;
       _resizing = resize;
-      // Computed from the resulting layout, as for a drop.
       _marker = MatrixUtils.transformRect(
         grid.getTransformTo(screen),
         rectIn(after.parent, after.item.id, metrics, size),
@@ -416,7 +379,6 @@ class _StageState extends ConsumerState<Stage> {
       for (final container in layout?.all ?? const <Node>[])
         for (final child in container.children) child.id: container,
     };
-    // The frames stay mounted so toggling editing keeps the launcher's state.
     final screen = LayoutFrame(
       wrap: _grid,
       child: TileFrame(
@@ -444,7 +406,6 @@ class _StageState extends ConsumerState<Stage> {
           builder: (context, held, _) => Stack(
             key: _screen,
             children: [
-              // Tapping empty space clears the selection.
               GestureDetector(
                 behavior: HitTestBehavior.translucent,
                 onTap: editing
@@ -468,7 +429,6 @@ class _StageState extends ConsumerState<Stage> {
                         a?.found.parent.mode == b?.found.parent.mode,
                     builder: (context, picked) => Stack(
                       children: [
-                        // Where its anchors are in its parent.
                         if (picked != null &&
                             picked.found.parent.mode == LayoutMode.free &&
                             !picked.found.item.isOverlay)
@@ -484,7 +444,6 @@ class _StageState extends ConsumerState<Stage> {
                           ),
                         if (picked != null)
                           ResizeHandles(
-                            // While resizing, around the new rect.
                             rect: _resized == null
                                 ? picked.rect
                                 : _marker ?? picked.rect,
@@ -500,8 +459,6 @@ class _StageState extends ConsumerState<Stage> {
                     ),
                   ),
                 ),
-              // While a new docked container is dragged, the edges that would
-              // take it.
               if (layout != null &&
                   !prefab &&
                   held.any((dragged) => dragged?.docking ?? false))
@@ -534,10 +491,7 @@ class _StageState extends ConsumerState<Stage> {
       ),
     );
     return DockHold(
-      // Open while edited, while something in it is selected or dragged over
-      // it.
       ids: {
-        // Released while previewing its opening.
         if (editing && !ref.watch(barReplayProvider)) ...{
           ?_over,
           for (final one in ref.watch(selectedProvider)) ...[
@@ -551,8 +505,6 @@ class _StageState extends ConsumerState<Stage> {
   }
 }
 
-/// A tap selects it; with Ctrl/Shift or multi-select it toggles. Selected
-/// things are outlined.
 class _Selectable extends ConsumerWidget {
   const _Selectable({
     required this.id,
@@ -565,7 +517,6 @@ class _Selectable extends ConsumerWidget {
   final Widget child;
   final BorderRadius shape;
 
-  /// Outline when not selected.
   final Color? resting;
 
   @override

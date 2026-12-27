@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// The variables in scope for the widgets below, by name. Checked before ids.
 class TemplateScope extends InheritedWidget {
   const TemplateScope({super.key, required this.values, required super.child});
 

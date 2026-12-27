@@ -11,7 +11,6 @@ void main() {
       multiLine: true,
     ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1);
     expect(appVersion, version);
-    // Plain X.Y.Z: the Android version code is worked out from it.
     expect(appVersion, matches(RegExp(r'^\d+\.\d{1,2}\.\d{1,2}$')));
   });
 
@@ -41,7 +40,6 @@ void main() {
           ),
         ),
       );
-      // Not read in part either.
       expect(() => LauncherConfig.fromJson(newer), throwsFormatException);
       expect(
         () => migrate({'v': saveVersion + 1}),
@@ -103,7 +101,6 @@ void main() {
         'backdrops': ['/w.png'],
         'layout': {'v': saveVersion + 2, 'layers': <Object?>[], 'by': 'me'},
       });
-      // The save handed in is left as it was.
       expect(old['wallpapers'], ['/w.png']);
     });
 
@@ -293,9 +290,7 @@ void main() {
     expect(side['modules'], {
       'overlay': {'closed': 96, 'dock': 'left'},
     });
-    // Never docked, it stays on its parent's cells.
     expect(plain['modules'], isEmpty);
-    // An instance and a variant add to a docked prefab.
     expect(bar['modules'], {
       'overlay': {'width': 500},
     });
@@ -421,8 +416,6 @@ void main() {
   });
 }
 
-/// The TV client's part of a migrated save.
 Map _tv(Json save) => (save['clients']! as Map)['tv'] as Map;
 
-/// One list of a migrated save's library.
 List _library(Json save, String key) => (save['library']! as Map)[key] as List;

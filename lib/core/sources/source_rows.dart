@@ -6,12 +6,10 @@ import 'package:openlauncher/core/sources/source_request.dart';
 import 'package:openlauncher/core/values/value_providers.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-/// A source's answer, read again on its interval or change while watched.
 final sourceValueProvider = FutureProvider.autoDispose
     .family<Object?, SourceAt>((ref, at) async {
       final source = at.source;
       if (!source.answeredHere) {
-        // The same fetch, size cap and interval for every web source.
         return ref.watch(webValueProvider(await requestOf(ref, at)).future);
       }
       if (source.every case final every?) {
@@ -25,7 +23,6 @@ final sourceValueProvider = FutureProvider.autoDispose
       return endpoint(ref, source.watch);
     }, retry: (_, _) => null);
 
-/// A source's rows, as its answer changes.
 final sourceRowsProvider = FutureProvider.autoDispose
     .family<List<Object?>, SourceAt>(
       (ref, at) async =>

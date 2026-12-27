@@ -7,10 +7,7 @@ import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Keeps what each session can undo and redo, so it survives the app
-/// restarting. What it keeps is JSON the history writes and reads itself.
 abstract interface class CommandHistoryStore {
-  /// Null if nothing was kept, or it cannot be read.
   Future<Object?> load();
 
   Future<void> save(Object? history);
@@ -20,10 +17,7 @@ final commandHistoryStoreProvider = Provider<CommandHistoryStore>(
   (ref) => FileCommandHistoryStore(),
 );
 
-/// `command_history.json` in the app support dir, written atomically, one save
-/// at a time.
 class FileCommandHistoryStore implements CommandHistoryStore {
-  /// [dir] is overridden in tests.
   FileCommandHistoryStore({Future<Directory> Function()? dir})
     : _dir = dir ?? getApplicationSupportDirectory;
 
@@ -45,7 +39,6 @@ class FileCommandHistoryStore implements CommandHistoryStore {
     }
   }
 
-  /// Encoded now, so saves land in call order with the history as it was.
   @override
   Future<void> save(Object? history) {
     final text = jsonEncode(history);
@@ -62,7 +55,6 @@ class FileCommandHistoryStore implements CommandHistoryStore {
   }
 }
 
-/// For tests.
 class MemoryCommandHistoryStore implements CommandHistoryStore {
   Object? _history;
 

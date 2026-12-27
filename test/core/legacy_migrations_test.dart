@@ -13,7 +13,6 @@ import 'package:openlauncher_domain/save/legacy/v2_to_v3_visibility.dart';
 
 import '../support/packs.dart';
 
-// The steps from the 0.1.0 and 0.1.1 formats, frozen in save/legacy/.
 void main() {
   test('hidden and keep become the Visibility module', () {
     final save = jsonDecode(
@@ -176,8 +175,6 @@ void main() {
     });
     expect(mine['feed'], {'url': 'http://ha/x', 'every': 30});
     expect(now['feed'], 'launcher://clock');
-    // The rest of the step makes nodes of them: triggers are a module, and
-    // one that put itself on a new layer is an Overlay.
     final modules =
         (next['layout']! as Map)['screens'][0]['root']['modules'] as Map;
     final on = modules['triggers'];
@@ -270,7 +267,6 @@ void main() {
     expect(next['iconSources'], {'system:app/a.b': 'system:input/hw1'});
     expect((next['entities']! as List).single['prefab'], 'system:clock');
     final prefab = (next['prefabs']! as List).single as Map;
-    // Their edit of the launcher's weather is still that weather, edited.
     expect(prefab['id'], 'system:weather');
     expect(
       prefab['root']['modules']['variables']['source']['value'],
@@ -286,7 +282,6 @@ void main() {
     final [card, note] = root['children'] as List;
     expect(card['prefab'], 'system:app-card');
     expect(card['modules']['variables']['source']['value'], 'system:settings');
-    // Quoted text and the user's own are left as they are.
     expect(
       note['modules']['text']['text'],
       "{{system:clock.time}} {{system:media.playing ? 'clock' : mine.x}}",
@@ -329,11 +324,9 @@ void main() {
         'modules': {
           'layout': {'mode': 'flow'},
           'scroll': {'down': true},
-          // The box the launcher gave it.
           'style': {'padding': 16, 'clip': true},
         },
       },
-      // Its own look is kept; what it was made with is the prefab's.
       {
         'id': 'quick-actions',
         'prefab': 'system:quick-actions',
@@ -415,8 +408,6 @@ void main() {
         },
       ],
     });
-    // Drawn, the folder closes on a press as its prefab does; the one
-    // opened in place and the sidebar do not.
     final layout = Layout.fromJson(_tv(next));
     final prefabs = {for (final prefab in systemPrefabs) prefab.id: prefab};
     expect(
@@ -457,13 +448,11 @@ void main() {
               'kind': 'pane',
               'transform': {'w': 7, 'h': 5, 'x': 5, 'y': 3},
             },
-            // No position: in a row below the rest.
             {
               'id': 'loose',
               'kind': 'text',
               'transform': {'w': 2},
             },
-            // Docked, by itself or by its prefab: drawn by its layer.
             {
               'id': 'side',
               'kind': 'pane',
@@ -477,8 +466,6 @@ void main() {
           ((save['layout']! as Json)['layers'] as List).single['root'] as Json;
       expect((root as Map).containsKey('modules'), isFalse);
       final [main, loose, side, menu] = children(root);
-      // As the launcher drew it on cells: 13 columns over 960 pixels, gaps
-      // of 20 across and 16 down, rows 1.45 times narrower than wide.
       const width = 960.0, columns = 13;
       const cell = (width - (columns - 1) * 20) / columns, row = cell / 1.45;
       Rect cells(double x, double y, double w, double h) => Rect.fromLTWH(
@@ -502,7 +489,6 @@ void main() {
 
       at(main, cells(5, 3, 7, 5));
       at(loose, cells(0, 8, 2, 1));
-      // Across it keeps its share of any width.
       expect((main['transform'] as Json)['anchors'], [
         closeTo(5 / 13, 0.0001),
         0,
@@ -587,7 +573,6 @@ void main() {
             },
           },
         },
-        // Cells scrolled down unless told not to.
         'scroll': {
           'across': true,
           'down': true,
@@ -669,7 +654,6 @@ void main() {
                 ],
               },
             },
-            // A pane on cells never took the focus.
             {
               'id': 'cells',
               'kind': 'pane',
@@ -702,7 +686,6 @@ void main() {
       expect(widget['modules'], {
         'appWidget': {'provider': 'a/b'},
       });
-      // A button is the System pack's, told its words.
       expect(go['prefab'], 'system:button');
       expect(go['modules']['variables'], {
         'label': 'Open',
@@ -799,7 +782,6 @@ void main() {
               },
               'children': [card],
             },
-            // A user's own template is linked too, and becomes a prefab.
             {
               'id': 'shelf',
               'name': 'Games',
@@ -809,7 +791,6 @@ void main() {
                 'dock': {'position': 'bottom'},
               },
             },
-            // One whose template is gone stays a plain pane.
             {'id': 'lost', 'template': 'acme:gone'},
           ],
         }),
@@ -832,8 +813,6 @@ void main() {
       final root =
           ((save['layout']! as Json)['layers'] as List).single['root'] as Json;
       final [right, shelf, lost] = children(root);
-      // Nearest the variant down a side; only what differs is its own, and
-      // where it docks always is. The chains it was made without stay unset.
       expect(right, {
         'id': 'right',
         'prefab': 'system:sidebar',
@@ -906,7 +885,6 @@ void main() {
       final dynamic prefab = (save['prefabs']! as List).single;
       expect(prefab['root']['modules']['sizing'], {'w': 2});
       expect(prefab['root']['modules']['layout'], {'mode': 'row', 'fit': true});
-      // The same key is a Layout's on a pane and a Picture's on a picture.
       expect(prefab['variants']['tight']['overrides'], {
         'root': {
           'modules': {
@@ -1030,7 +1008,6 @@ void main() {
           'content': {
             'modules': {
               'layout': {'mode': 'grid', 'columns': 4},
-              // It did not scroll.
               'scroll': {'down': false},
             },
           },
@@ -1043,17 +1020,13 @@ void main() {
           },
         },
       });
-      // Padded where it said nothing, cut off at its edges; rounded only
-      // where it paints.
       expect((plain as Map)['modules']['style'], {'padding': 4, 'clip': true});
       expect((line as Map)['modules'].containsKey('style'), isFalse);
-      // A name reading variables is read by the heading itself.
       expect((named as Map)['overrides']['heading'], {
         'modules': {
           'text': {'text': '{{system:clock.time}}'},
         },
       });
-      // The layer's root is as it was; a prefab's root gets its box.
       final root =
           ((next['layout']! as Map)['layers'] as List)[0]['root'] as Map;
       expect(root['modules'], {
@@ -1062,7 +1035,6 @@ void main() {
       final prefab = (next['prefabs']! as List).single as Map;
       expect(prefab['root']['modules']['style'], {'padding': 16, 'clip': true});
 
-      // Drawn, the Section lays out what it holds as the pane did.
       final drawn = resolved(Node.fromJson(apps as Json), systemPrefabMap);
       final [heading, content] = drawn.children;
       expect(heading.visual, textModule);
@@ -1116,15 +1088,12 @@ void main() {
                 button('home', [
                   {'do': 'homeButton', 'entity': 'system', 'enabled': true},
                 ]),
-                // The user's own action of that name is left alone; one
-                // that ran what is gone goes.
                 button('own', [
                   {'do': 'forceStop', 'entity': 'mine'},
                 ]),
                 button('kill', [
                   {'do': 'kill', 'entity': 'mine'},
                 ]),
-                // Not a button: it stays, doing nothing on a press.
                 {
                   'id': 'card',
                   'prefab': 'app-card',
@@ -1190,7 +1159,6 @@ void main() {
         'triggers': {'press': press},
       },
     };
-    // Mutable all through, as a save read from JSON is.
     final save = jsonDecode(
       jsonEncode({
         'layout': {
@@ -1264,20 +1232,17 @@ void main() {
     final [home] = layout['screens']! as List;
     expect((home as Map).keys, ['id', 'root']);
     final [first, top] = home['root']['children'] as List;
-    // A new layer then a raise opens what is raised, with the backdrop.
     expect(first['modules']['triggers']['press'], [
       {
         'run': 'launcher://overlay/open',
         'with': {'of': 'menu', 'dim': 40, 'modal': true},
       },
     ]);
-    // A layer above home is an Overlay on it.
     expect(top['id'], 'top/root');
     expect(top['name'], 'top');
     expect(top['modules'], {
       'overlay': {'dim': 25, 'modal': true},
     });
-    // What put itself on a layer as it showed is an Overlay.
     final bar = ((save['prefabs']! as List).single as Map)['root']['modules'];
     expect(bar['overlay'], <String, Object?>{});
     expect((bar['triggers'] as Map).keys, ['focus']);
@@ -1288,5 +1253,4 @@ void main() {
   });
 }
 
-/// The TV client's part of a save brought up to date.
 Map _tv(Json save) => (save['clients']! as Map)['tv'] as Map;

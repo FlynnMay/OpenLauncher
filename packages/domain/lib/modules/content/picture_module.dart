@@ -1,7 +1,6 @@
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 
-/// A picture from a web address, a file or a value.
 const pictureModule = ModuleType(
   'picture',
   'Picture',

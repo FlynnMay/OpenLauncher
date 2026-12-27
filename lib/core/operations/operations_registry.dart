@@ -16,10 +16,7 @@ import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/operations/web_operation.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// Every operation of every manager, by name.
 class OperationsRegistry {
-  /// Throws [StateError] if two operations share an address, or one is not
-  /// in its manager's area.
   OperationsRegistry(Iterable<OperationsManager> managers, {this.web}) {
     for (final manager in managers) {
       for (final operation in manager.operations) {
@@ -36,7 +33,6 @@ class OperationsRegistry {
 
   final _byName = <String, Operation>{};
 
-  /// What any `http(s)://` address runs.
   final Operation? web;
 
   Operation? operator [](String name) =>
@@ -44,18 +40,14 @@ class OperationsRegistry {
 
   Iterable<Operation> get all => _byName.values;
 
-  /// The areas there are, in the order their operations were added.
   Iterable<String> get areas => {for (final operation in all) operation.area};
 
-  /// What is at [area], e.g. `launcher://overlay`.
   List<Operation> inArea(String area) => [
     for (final operation in all)
       if (operation.area == area) operation,
   ];
 }
 
-/// The managers the registry is built from. A new group of operations is one
-/// manager added here.
 final operationsManagersProvider = Provider<List<OperationsManager>>((ref) {
   return [
     AppOperationsManager(ref.watch(appServiceProvider)),

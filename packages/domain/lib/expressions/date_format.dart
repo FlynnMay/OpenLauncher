@@ -26,11 +26,6 @@ final _letters = RegExp(
   "'[^']*'|EEEE|EEE|MMMM|MMM|MM|M|dd|d|yyyy|yy|HH|H|hh|h|mm|ss|a",
 );
 
-/// [time] written to [pattern], in which `HH` `H` are the hour of 24, `hh`
-/// `h` the hour of 12, `mm` minutes, `ss` seconds, `a` am or pm, `EEEE`
-/// `EEE` the day's name, `d` `dd` the day, `MMMM` `MMM` the month's name,
-/// `M` `MM` its number and `yyyy` `yy` the year. Anything else stands as it
-/// is, as do words between single quotes.
 String formatDateTime(DateTime time, String pattern) {
   String two(int n) => n.toString().padLeft(2, '0');
   final hour12 = time.hour % 12 == 0 ? 12 : time.hour % 12;

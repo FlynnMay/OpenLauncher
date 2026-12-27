@@ -5,9 +5,6 @@ import 'package:openlauncher/editor/controls/busy.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 
-/// A choice whose options are found by asking: [find] is given what was
-/// typed. What is chosen shows as chips; picking an option adds it, or
-/// replaces the one chosen when only one may be.
 class FoundChoice extends StatefulWidget {
   const FoundChoice({
     super.key,
@@ -23,7 +20,6 @@ class FoundChoice extends StatefulWidget {
 
   final String label, help;
 
-  /// What is chosen now, each as it is kept.
   final List<Object?> chosen;
   final Future<List<FieldHit>> Function(String text) find;
   final FieldFinding finding;
@@ -41,7 +37,6 @@ class _FoundChoiceState extends State<FoundChoice> with Busy<FoundChoice> {
   List<FieldHit>? _found;
   String? _failure;
 
-  /// Counts the questions, so a slow answer to an old one is ignored.
   var _asked = 0;
 
   FieldFinding get _finding => widget.finding;

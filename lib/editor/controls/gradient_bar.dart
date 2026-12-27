@@ -6,12 +6,8 @@ import 'package:openlauncher/editor/controls/colour_picker.dart';
 import 'package:openlauncher/editor/controls/labelled_row.dart';
 import 'package:openlauncher/editor/controls/number_field.dart';
 
-/// One gradient colour (0xAARRGGBB) and its position, 0 to 1.
 typedef ColourStop = ({int colour, double at});
 
-/// A gradient bar with a draggable handle per colour. Tapping the bar adds a
-/// colour; the selected handle's colour and position are edited below.
-/// Handles cannot pass their neighbours.
 class GradientBar extends StatefulWidget {
   const GradientBar({
     super.key,
@@ -22,13 +18,10 @@ class GradientBar extends StatefulWidget {
 
   final List<ColourStop> stops;
 
-  /// Maximum number of colours.
   final int max;
 
-  /// Called on release and on any other change.
   final void Function(List<ColourStop> stops) onChanged;
 
-  /// Half a handle's width.
   static const inset = 11.0;
 
   @override
@@ -38,24 +31,19 @@ class GradientBar extends StatefulWidget {
 class _GradientBarState extends State<GradientBar> {
   static const _barHeight = 28.0, _handleHeight = 22.0, _overlap = 6.0;
 
-  /// The selected handle.
   var _picked = 0;
 
-  /// The dragged handle's position before clamping; committed on release.
   double? _held;
 
-  /// Pointer and handle positions at drag start.
   var _grabbed = 0.0, _from = 0.0;
 
   int get _index => min(_picked, widget.stops.length - 1);
 
-  /// The range the handle at [index] can move in.
   (double, double) _room(int index) => (
     index == 0 ? 0 : widget.stops[index - 1].at,
     index == widget.stops.length - 1 ? 1 : widget.stops[index + 1].at,
   );
 
-  /// The stops as drawn, including the dragged one.
   List<ColourStop> get _shown {
     final held = _held;
     if (held == null) return widget.stops;
@@ -68,11 +56,9 @@ class _GradientBarState extends State<GradientBar> {
     ];
   }
 
-  /// Rounded to a whole percent.
   static double _whole(double at) => (at * 100).round() / 100;
 
   void _send(List<ColourStop> stops) {
-    // Keep them ascending.
     var last = 0.0;
     widget.onChanged([
       for (final stop in stops)
@@ -85,7 +71,6 @@ class _GradientBarState extends State<GradientBar> {
     if (stops.length >= widget.max) return;
     final after = stops.indexWhere((stop) => stop.at > at);
     final index = after < 0 ? stops.length : after;
-    // The gradient's colour at that point, so nothing jumps.
     final Color colour;
     if (index == 0) {
       colour = Color(stops.first.colour);
@@ -169,8 +154,6 @@ class _GradientBarState extends State<GradientBar> {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => setState(() => _picked = index),
-                        // From where it was pressed, so that the handle
-                        // stays under the pointer.
                         dragStartBehavior: DragStartBehavior.down,
                         onHorizontalDragStart: (drag) => setState(() {
                           _picked = index;

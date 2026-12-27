@@ -4,7 +4,6 @@ import 'package:openlauncher_domain/style/style.dart';
 
 bool _scrolling(Map<String, Object?> values) => values['overflow'] == 'scroll';
 
-/// Text made of values.
 const textModule = ModuleType(
   'text',
   'Text',
@@ -14,7 +13,6 @@ const textModule = ModuleType(
   styleKeys: textStyle,
   fields: [
     Field('text', 'Text', FieldType.template),
-    // Only applies with a fixed font size.
     Field(
       'overflow',
       'Overflow',

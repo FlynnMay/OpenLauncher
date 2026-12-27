@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlauncher/server/editor_files.dart';
 import 'package:shelf/shelf.dart';
 
-/// Holds what `tool/build_editor.sh` would have put in the app.
 class _Built extends CachingAssetBundle {
   _Built(Map<String, String> files)
     : _files = {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A side or corner a box can be resized by.
 enum ResizeHandle {
   topLeft(-1, -1),
   top(0, -1),
@@ -13,7 +12,6 @@ enum ResizeHandle {
 
   const ResizeHandle(this.dx, this.dy);
 
-  /// -1 for left/top, 1 for right/bottom, 0 for neither.
   final int dx, dy;
 
   MouseCursor get cursor => switch (this) {
@@ -24,8 +22,6 @@ enum ResizeHandle {
   };
 }
 
-/// Resize handles around [rect], for a [Stack]. Reports drag distance and
-/// release; the caller applies it.
 class ResizeHandles extends StatefulWidget {
   const ResizeHandles({
     super.key,
@@ -42,11 +38,9 @@ class ResizeHandles extends StatefulWidget {
   final Set<ResizeHandle> handles;
   final void Function(ResizeHandle handle, Offset moved) onDragged;
 
-  /// [kept] is false if the drag was cancelled.
   final void Function({required bool kept}) onDone;
   final Color colour;
 
-  /// Visible size and hit area.
   final double size, reach;
 
   @override
@@ -63,7 +57,6 @@ class _ResizeHandlesState extends State<ResizeHandles> {
       rect: widget.rect.inflate(reach / 2),
       child: Stack(
         children: [
-          // The box's outline; not draggable.
           Positioned.fill(
             child: IgnorePointer(
               child: Padding(

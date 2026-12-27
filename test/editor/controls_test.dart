@@ -35,7 +35,6 @@ void main() {
     await tester.pumpWidget(page(const ValueKey(1)));
     await tester.tap(find.text('Size'));
     await tester.pump();
-    // As when something else is picked out and its settings take over.
     await tester.pumpWidget(page(const ValueKey(2)));
     expect(find.text('Cells wide'), findsNothing);
   });
@@ -89,7 +88,6 @@ void main() {
       await tester.pump();
       expect(changes, [31, 80]);
       expect(find.text('80'), findsOneWidget);
-      // What is no number is dropped.
       await tester.enterText(find.byType(TextField), 'wide');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
@@ -122,7 +120,6 @@ void main() {
       expect(changes, [null]);
       expect(find.text('Default'), findsOneWidget);
       expect(find.byTooltip('Reset to default'), findsNothing);
-      // From unset, a step starts at the least.
       await tester.tap(find.byTooltip('Increase'));
       await tester.pump();
       await tester.tap(find.byTooltip('Reset to default'));

@@ -5,8 +5,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
 import 'package:openlauncher/features/modules/layout_drawer.dart';
 
-/// [node]'s children where their transforms put them, as for a node with no
-/// Layout. Without a height to anchor to it is as tall as what is in it.
 class FreeLayout extends StatelessWidget {
   const FreeLayout({super.key, required this.node, required this.tile});
 

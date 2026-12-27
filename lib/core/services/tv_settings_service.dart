@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
-/// The TV's own settings.
 class TvSettingsService {
   TvSettingsService(this._ref);
 

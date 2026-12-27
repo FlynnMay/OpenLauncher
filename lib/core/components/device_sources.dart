@@ -6,12 +6,10 @@ final installedAppsProvider =
       InstalledAppsNotifier.new,
     );
 
-/// The TV's inputs (HDMI ports, tuner).
 final tvInputsProvider = AsyncNotifierProvider<TvInputsNotifier, List<TvInput>>(
   TvInputsNotifier.new,
 );
 
-/// A device list that reloads when the device reports a change.
 abstract class _DeviceListNotifier<T> extends AsyncNotifier<List<T>> {
   Future<List<T>> load(LauncherPlatform platform);
   Stream<void> changes(LauncherPlatform platform);
@@ -21,7 +19,6 @@ abstract class _DeviceListNotifier<T> extends AsyncNotifier<List<T>> {
   @override
   Future<List<T>> build() {
     final platform = ref.watch(launcherPlatformProvider);
-    // Subscribed for the provider's lifetime so no change is missed.
     final sub = changes(platform).listen((_) => _refresh(platform));
     ref.onDispose(sub.cancel);
     return load(platform);
@@ -30,7 +27,6 @@ abstract class _DeviceListNotifier<T> extends AsyncNotifier<List<T>> {
   Future<void> _refresh(LauncherPlatform platform) async {
     final generation = ++_generation;
     final next = await AsyncValue.guard(() => load(platform));
-    // Only the newest of a burst of reloads publishes.
     if (ref.mounted && generation == _generation) state = next;
   }
 }
@@ -53,7 +49,6 @@ class TvInputsNotifier extends _DeviceListNotifier<TvInput> {
   Stream<void> changes(LauncherPlatform platform) => platform.inputsChanged;
 }
 
-/// Needs [Access.notifications].
 final nowPlayingProvider =
     AsyncNotifierProvider<NowPlayingNotifier, NowPlaying?>(
       NowPlayingNotifier.new,
@@ -68,7 +63,6 @@ class NowPlayingNotifier extends AsyncNotifier<NowPlaying?> {
     final subscription = platform.nowPlayingChanged.listen((_) async {
       final generation = ++_generation;
       final next = await AsyncValue.guard(platform.nowPlaying);
-      // Only the newest of a burst of reloads publishes.
       if (ref.mounted && generation == _generation) state = next;
     });
     ref.onDispose(subscription.cancel);
@@ -78,7 +72,6 @@ class NowPlayingNotifier extends AsyncNotifier<NowPlaying?> {
 
 final widgetProvidersProvider = FutureProvider<List<WidgetProvider>>((ref) {
   final platform = ref.watch(launcherPlatformProvider);
-  // New apps can bring new widgets.
   final subscription = platform.appsChanged.listen((_) => ref.invalidateSelf());
   ref.onDispose(subscription.cancel);
   return platform.listWidgetProviders();

@@ -1,7 +1,3 @@
-// Writes the JSON Schemas pack files are checked by into schemas/. They are
-// published from there, and a test fails when they are out of date:
-// dart run tool/build_schemas.dart
-
 import 'dart:io';
 
 import 'package:openlauncher_domain/schema/pack_schemas.dart';

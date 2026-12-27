@@ -18,9 +18,6 @@ import 'package:openlauncher/editor/controls/secret_field.dart';
 import 'package:openlauncher/editor/controls/template_field.dart';
 import 'package:openlauncher/editor/controls/tick_box.dart';
 
-/// Generated fields for [options] showing [values]. Reports the whole value
-/// map; a value reset to its default is removed. [mixed] keys show as mixed;
-/// [marked] keys as set over what they inherit, with [onRevert] to undo that.
 List<Widget> optionFields({
   required List<Field> options,
   required Map<String, Object?> values,
@@ -46,8 +43,6 @@ List<Widget> optionFields({
     entry.widget,
 ];
 
-/// The same, each widget with the [Field] it is for. [root] is the whole
-/// form's values when [values] are those of a group in it.
 List<({Field option, Widget widget})> fieldEntries({
   required List<Field> options,
   required Map<String, Object?> values,
@@ -68,7 +63,6 @@ List<({Field option, Widget widget})> fieldEntries({
     Field option, {
     ({Object? value, void Function(Object? next) set})? draft,
   }) {
-    // A secret is drawn around its own control, which edits a draft.
     if (option.secret case final secret? when draft == null) {
       return SecretField(
         label: option.label,
@@ -137,7 +131,6 @@ List<({Field option, Widget widget})> fieldEntries({
           placeholder: option.unset,
           start: fallback is num ? fallback.round() : null,
           onChanged: (number) => put(number),
-          // One with a default is cleared back to it.
           onCleared:
               values[option.key] != null &&
                   (option.unset != null || fallback != null)
@@ -192,7 +185,6 @@ List<({Field option, Widget widget})> fieldEntries({
           corners: BoxStyle.of({option.key: value}).corners,
           defaultValue: corner,
           max: option.max * 1.0,
-          // Collapsed to one value when all four match.
           onChanged: (corners) => set(
             option,
             corners?.toSet().length == 1 ? corners!.first : corners,
@@ -221,8 +213,6 @@ List<({Field option, Widget widget})> fieldEntries({
   ];
 }
 
-/// A choice of [option], drawn as its look says. [onChosen] gets the new
-/// value: one option, or a list of them for several; null for none.
 Widget _choiceField(
   Field option,
   Object? value,
@@ -253,7 +243,6 @@ Widget _choiceField(
     );
   }
   if (option.multiple) return _severalChoices(option, value, onChosen);
-  // One that may be left unmade has that among its choices.
   final choices = {'': ?option.unset, ...option.choices};
   final chosen = option.choices.containsKey(value)
       ? value as String
@@ -313,7 +302,6 @@ Widget _severalChoices(
   return LabelledColumn(option.label, control, help: option.help);
 }
 
-/// A field set over what it inherits: a bar beside it and a revert.
 class Overridden extends StatelessWidget {
   const Overridden({
     super.key,
@@ -327,7 +315,6 @@ class Overridden extends StatelessWidget {
   final Widget child;
   final VoidCallback? onRevert;
 
-  /// What the revert button says it goes back to.
   final String tip;
 
   @override
@@ -356,8 +343,6 @@ class Overridden extends StatelessWidget {
   }
 }
 
-/// The same for a thing saved as [json]: reports one key and its new value,
-/// null for the default.
 List<Widget> ruleFields({
   required List<Field> options,
   required Map<String, Object?> json,
@@ -375,7 +360,6 @@ List<Widget> ruleFields({
   onRevert: onRevert,
   onChanged: (next) {
     for (final option in options) {
-      // Two options may share a key, each applying at a different time.
       if ((option.when?.call(json) ?? true) &&
           next[option.key] != json[option.key]) {
         onChanged(option.key, next[option.key]);
@@ -384,8 +368,6 @@ List<Widget> ruleFields({
   },
 );
 
-/// A list option: each entry's fields, a remove button and an add button.
-/// Reports the whole list.
 class ListField extends StatelessWidget {
   const ListField({
     super.key,
@@ -399,7 +381,6 @@ class ListField extends StatelessWidget {
   final List<Map<String, Object?>> records;
   final void Function(List<Map<String, Object?>> records) onChanged;
 
-  /// Extra widgets under an entry.
   final List<Widget> Function(Map<String, Object?> one)? after;
 
   void _put(int index, Map<String, Object?>? changed) => onChanged([
@@ -438,7 +419,6 @@ class ListField extends StatelessWidget {
               values: one,
               onChanged: (changed) => _put(index, changed),
             );
-            // Without a heading field, the first field is the heading.
             final headed = heading != null || fields.isEmpty;
             return [
               Row(

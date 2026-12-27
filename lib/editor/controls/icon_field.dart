@@ -3,8 +3,6 @@ import 'package:openlauncher/editor/controls/icon_picker.dart';
 import 'package:openlauncher/editor/controls/template_field.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
 
-/// An icon's saved name: chosen from the picker, or typed, as a template
-/// that reads as one.
 class IconField extends StatelessWidget {
   const IconField({
     super.key,
@@ -15,13 +13,11 @@ class IconField extends StatelessWidget {
 
   final String label, value;
 
-  /// Told the new name; empty for none.
   final void Function(String value) onChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // A template names no one icon.
     final fixed = value.isNotEmpty && !value.contains('{{');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

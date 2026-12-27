@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Debug build: the packs, the web editor, then an APK for 32-bit ARM (the
-# TV's), the last two with assertions on.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

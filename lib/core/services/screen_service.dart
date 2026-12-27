@@ -6,9 +6,6 @@ import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/services/overlay_service.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
-/// Which screen is shown, and the screens there are. Where a screen is named
-/// by `id`, none means the one shown. Each returns a message for the user, or
-/// null.
 class ScreenService {
   ScreenService(this._ref);
 
@@ -28,15 +25,12 @@ class ScreenService {
 
   ShownScreen get _screens => _ref.read(shownScreensProvider.notifier);
 
-  /// What was open over the screen left behind.
   void _closeOverlays() => _ref.read(overlayServiceProvider).closeAll();
 
-  /// Done as the launcher's own edit, so it is logged and shown to editors.
   Future<void> _change(void Function(Document doc) how) async => _ref
       .read(commandsProvider)
       .change(await _ref.read(documentProvider.future), how);
 
-  /// An empty screen. [id] is wanted, not promised; [name] is its label.
   Future<String?> add({String? id, String name = ''}) async {
     String? free;
     await _change((doc) => free = doc.addScreen(id: id, label: name));
@@ -69,8 +63,6 @@ class ScreenService {
     return 'Screen "$copyId" was added.';
   }
 
-  /// The screen to open on, none to keep it; [remember] opens on the screen
-  /// shown last instead, none to keep that.
   Future<String?> startup({String? id, bool? remember}) async {
     if (id != null && await _screenNamed(id) == null) {
       return 'There is no screen "$id".';
@@ -82,7 +74,6 @@ class ScreenService {
   Future<Layout> _layout() async =>
       (await _ref.read(configProvider.future)).layout;
 
-  /// The screen [id] names; none, the one shown. Null if there is none.
   Future<Screen?> _screenNamed(String? id) async => id == null
       ? _ref.read(currentScreenProvider)
       : (await _layout()).screen(id);

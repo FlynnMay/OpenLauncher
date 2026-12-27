@@ -3,7 +3,6 @@ import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/services/services.dart';
 import 'package:openlauncher/platform/launcher_platform.dart';
 
-/// Commands for whatever is playing.
 class MediaOperationsManager extends OperationsManager {
   MediaOperationsManager(this._media);
 

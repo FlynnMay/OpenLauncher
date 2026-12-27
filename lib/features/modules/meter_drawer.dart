@@ -4,14 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/features/modules/visual_look.dart';
 
-/// How far a number is between two others, as a bar or a ring.
-///
-/// Values: `value` (a template that reads as a number), `min` (0), `max`
-/// (100), `shape` (`bar` or `ring`). Look: `color`.
 class MeterVisual extends ConsumerWidget {
   const MeterVisual({super.key, required this.values});
 
-  /// Its module's values, with its style under `style`.
   final Map<String, Object?> values;
 
   @override
@@ -90,7 +85,6 @@ class _MeterPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round;
     }
     canvas.drawArc(circle, 0, 2 * math.pi, false, track);
-    // From the top, clockwise.
     canvas.drawArc(circle, -math.pi / 2, 2 * math.pi * part, false, fill);
   }
 

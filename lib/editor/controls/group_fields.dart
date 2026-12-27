@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Fields kept together under a heading and laid out on a grid [columns]
-/// wide. Each part takes its span of the columns; a row wraps when the next
-/// part would not fit, and a row that is short leaves its end empty.
 class GroupFields extends StatelessWidget {
   const GroupFields({
     super.key,
@@ -16,7 +13,6 @@ class GroupFields extends StatelessWidget {
   final int columns;
   final List<({Widget child, int span})> parts;
 
-  /// The parts in rows, a part never wider than the grid.
   List<List<({Widget child, int span})>> get rows {
     final rows = <List<({Widget child, int span})>>[];
     var used = columns;
@@ -53,7 +49,6 @@ class GroupFields extends StatelessWidget {
               children: [
                 for (final part in row)
                   Expanded(flex: part.span, child: part.child),
-                // A short row keeps the widths of the rows above it.
                 if (row.fold(0, (sum, part) => sum + part.span) < columns)
                   Spacer(
                     flex: columns - row.fold(0, (sum, part) => sum + part.span),

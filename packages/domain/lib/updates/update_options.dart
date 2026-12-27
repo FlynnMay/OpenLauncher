@@ -2,7 +2,6 @@ import 'package:meta/meta.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/save/app_version.dart';
 
-/// What the launcher does about a newer release of itself.
 enum UpdateMode { off, notify, auto }
 
 @immutable
@@ -11,7 +10,6 @@ class UpdateOptions {
 
   final UpdateMode mode;
 
-  /// The editor's form is generated from this.
   static const options = [
     Field(
       'mode',
@@ -29,14 +27,12 @@ class UpdateOptions {
   Map<String, Object?> toJson() => {'mode': mode.name};
 }
 
-/// The numbers of a version such as `0.1.2` or `v0.1.2`; null if it is none.
 List<int>? versionNumbers(String version) {
   final match = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)$').firstMatch(version.trim());
   if (match == null) return null;
   return [for (var part = 1; part <= 3; part++) int.parse(match[part]!)];
 }
 
-/// Whether [version] is a later release than [than].
 bool isLaterVersion(String version, String than) {
   final a = versionNumbers(version), b = versionNumbers(than);
   if (a == null || b == null) return false;
@@ -46,7 +42,6 @@ bool isLaterVersion(String version, String than) {
   return false;
 }
 
-/// A published release that has an APK.
 @immutable
 class Release {
   const Release({
@@ -57,17 +52,13 @@ class Release {
     this.notes = '',
   });
 
-  /// As in `0.1.2`.
   final String version;
   final Uri apk;
   final int bytes;
 
-  /// The APK's hash in hex, when the host gives one.
   final String? sha256;
   final String notes;
 
-  /// Read from GitHub's JSON for a release; null if its tag is not a version
-  /// or it has no APK.
   static Release? fromGitHub(Object? json) {
     if (json case {
       'tag_name': final String tag,
@@ -106,7 +97,6 @@ class Release {
 
 enum UpdateStatus { idle, checking, downloading, installing, failed }
 
-/// Where the launcher stands against the latest release.
 @immutable
 class UpdateState {
   const UpdateState({
@@ -118,20 +108,15 @@ class UpdateState {
     this.error,
   });
 
-  /// The release that is running.
   final String current;
 
-  /// The latest release found, if a check has found one.
   final String? latest;
 
-  /// What [latest] says of itself.
   final String notes;
   final UpdateStatus status;
 
-  /// Of the download, 0 to 1.
   final double progress;
 
-  /// Why it [UpdateStatus.failed].
   final String? error;
 
   bool get available => latest != null && isLaterVersion(latest!, current);
@@ -141,7 +126,6 @@ class UpdateState {
       status == UpdateStatus.downloading ||
       status == UpdateStatus.installing;
 
-  /// Where it stands, in a line.
   String get summary => switch (status) {
     UpdateStatus.checking => 'Checking for updates…',
     UpdateStatus.downloading =>

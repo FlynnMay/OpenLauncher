@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 
 enum NavDirection { left, right, up, down }
 
-/// A focusable thing: its rect and the containers it is in, outermost first.
 @immutable
 class NavSpot<T> {
   const NavSpot(this.id, this.rect, [this.containers = const []]);
@@ -15,7 +14,6 @@ class NavSpot<T> {
   final List<String> containers;
 }
 
-/// How a spot's container relates to the focused one, in order of preference.
 enum NavKinship { same, child, parent, other }
 
 NavKinship navKinship(List<String> from, List<String> to) {
@@ -31,22 +29,6 @@ NavKinship navKinship(List<String> from, List<String> to) {
       : NavKinship.parent;
 }
 
-/// Where the focus goes from [from] when the D-pad is pressed towards
-/// [direction], or null if there is nowhere to go.
-///
-/// Only spots lying in that direction count. Among them:
-///
-/// 1. What is in the same container always comes first.
-/// 2. Then what is in line with where the focus is (overlapping it across
-///    the direction of travel) beats what is off to the side.
-/// 3. Then the container decides (see [NavKinship]): a container inside,
-///    the container around, any other.
-/// 4. Then the nearest wins.
-///
-/// Being in line is put before the type of container so that, leaving a
-/// container, the focus goes to what is straight ahead rather than to
-/// something of the container around it that happens to lie far off to one
-/// side.
 NavSpot<T>? navigate<T>(
   NavSpot<T> from,
   Iterable<NavSpot<T>> spots,
@@ -60,7 +42,6 @@ NavSpot<T>? navigate<T>(
   for (final spot in spots) {
     final c = spot.rect;
     if (identical(spot, from) || spot.id == from.id) continue;
-    // In that direction: its middle is past ours, and it reaches further.
     final (ahead, gap, apart, askew) = switch (direction) {
       NavDirection.right => (
         c.center.dx > a.center.dx && c.right > a.right + slack,
@@ -90,8 +71,6 @@ NavSpot<T>? navigate<T>(
     if (!ahead) continue;
     final kinship = navKinship(from.containers, spot.containers);
     final inLine = apart < 0;
-    // Distance, with a heavy penalty for being off to the side and a light
-    // one for not being level.
     final score = max(0.0, gap) + 3 * max(0.0, apart) + 0.25 * askew;
     final same = kinship == NavKinship.same;
     final better = best == null

@@ -20,8 +20,6 @@ void main() {
     registry = container.read(operationsRegistryProvider);
   });
 
-  // Addresses are written out in full in data, so they are listed in full
-  // here: renaming one is a decision, not a side effect.
   test('every operation there is, by its full address', () {
     expect(registry.all.map((operation) => operation.address).toSet(), {
       'os://apps/launch',

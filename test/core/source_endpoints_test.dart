@@ -18,7 +18,6 @@ Iterable<File> _packJsonFiles() =>
         .whereType<File>()
         .where((file) => file.path.endsWith('.json'));
 
-/// The `os://` and `launcher://` areas an entity fetch or a source url names.
 Iterable<String> _launcherAddressesIn(File file) {
   final json = jsonDecode(file.readAsStringSync());
   if (json is! Map) return const [];

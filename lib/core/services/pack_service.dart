@@ -6,7 +6,6 @@ import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-/// Installed packs, as the user's config sees them.
 class PackService {
   PackService(this._ref);
 
@@ -14,16 +13,11 @@ class PackService {
 
   PackStore get _store => _ref.read(packStoreProvider);
 
-  /// Removes pack [id] unless it is built in or another pack needs it. What
-  /// the config uses of it is left to show as missing; the editor warns first.
   Future<void> delete(String id) async {
     await _store.delete(id);
     await _ref.read(packSecretsProvider.notifier).forget(id);
   }
 
-  /// Keeps [value], one the setting accepts, as the secret setting [key] of
-  /// [packId]. No value (a delete) clears it; a blank one is refused, so a
-  /// secret is only ever cleared on purpose.
   Future<void> setSecret(String? packId, String? path, Object? value) async {
     final leaf = fieldOf(await _ref.read(packsProvider.future), packId, path);
     if (leaf == null || !leaf.secret) {
@@ -44,8 +38,6 @@ class PackService {
         );
   }
 
-  /// The options the choice at [path] of [packId] finds for [query], each as
-  /// it is listed, and the value choosing it keeps.
   Future<List<FieldHit>> options(
     String? packId,
     String? path,
@@ -55,8 +47,6 @@ class PackService {
     return _search(leaf?.spec, packId, '$packId:$path', query);
   }
 
-  /// The same for the premade field [fieldId], `system:location`, which a
-  /// variable of a card may be.
   Future<List<FieldHit>> optionsOfField(String? fieldId, String? query) async {
     final packId = fieldId?.split(':').first;
     final name = fieldId?.split(':').last;
@@ -92,7 +82,6 @@ class PackService {
     return [for (final row in from.source.rowsOf(answer)) ?from.hitFrom(row)];
   }
 
-  /// [source] with what was typed put in its address.
   Source _asking(Source source, String typed) => source.withAddress(
     '${Template.parse(source.address).fill(const {'query'}, (root) => root == 'query' ? Uri.encodeQueryComponent(typed) : null)}',
   );

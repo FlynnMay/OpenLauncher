@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A text field committed on Enter or blur.
 class CommitField extends StatefulWidget {
   const CommitField({
     super.key,
@@ -16,14 +15,10 @@ class CommitField extends StatefulWidget {
   final String label, value;
   final void Function(String value) onChanged;
 
-  /// Shown while empty, and under the field.
   final String hint, help;
 
-  /// Whether it takes several lines; Enter is then a new line and only
-  /// leaving the field commits.
   final bool multiline;
 
-  /// Whether a text is acceptable; one that is not is marked and not kept.
   final bool Function(String text)? fits;
 
   @override
@@ -47,7 +42,6 @@ class _CommitFieldState extends State<CommitField> {
   @override
   void didUpdateWidget(CommitField old) {
     super.didUpdateWidget(old);
-    // Updated from outside while not focused.
     if (widget.value != old.value && !_focus.hasFocus) {
       _text.text = widget.value;
     }

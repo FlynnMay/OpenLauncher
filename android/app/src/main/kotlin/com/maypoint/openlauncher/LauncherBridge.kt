@@ -24,10 +24,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/**
- * Android side of the Pigeon bridge: installed apps, TV inputs, artwork,
- * launching, and what other apps are playing and announcing.
- */
 class LauncherBridge(
     private val context: Context,
     messenger: BinaryMessenger,
@@ -38,8 +34,6 @@ class LauncherBridge(
     private val iconDir = File(context.cacheDir, "icons")
     private val access = SystemAccess(context)
 
-    // Package broadcasts arrive in bursts, so queries can overlap; an older one
-    // must not prune artwork a newer one just wrote.
     private val queryLock = Mutex()
 
     private val inputs = TvInputSource(context) {
@@ -71,14 +65,9 @@ class LauncherBridge(
         } else {
             context.registerReceiver(packageReceiver, filter)
         }
-        // The key of the ADB client that 0.1.0 carried.
         scope.launch(Dispatchers.IO) { File(context.filesDir, "adb").deleteRecursively() }
     }
 
-    /**
-     * Called when the launcher comes to the front. Waits first, so a service
-     * the system is still starting is not mistaken for a stuck one.
-     */
     fun checkHomeButton() {
         scope.launch {
             delay(HOME_BUTTON_CHECK_DELAY_MS)
@@ -145,7 +134,6 @@ class LauncherBridge(
 
     private fun queryApps(): List<InstalledApp> {
         val pm = context.packageManager
-        // TV apps first so their entry wins over the same package's phone entry.
         val entries = LinkedHashMap<String, ResolveInfo>()
         for (category in listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)) {
             val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
@@ -173,7 +161,6 @@ class LauncherBridge(
 
     private class Artwork(val file: File, val isBanner: Boolean)
 
-    /** Renders the app's banner (or icon) to a PNG, reused until the package is updated. */
     private fun cacheArtwork(pm: PackageManager, packageName: String, info: ResolveInfo): Artwork? {
         val updated = pm.getPackageInfo(packageName, 0).lastUpdateTime
         val bannerFile = File(iconDir, "$packageName-$updated-banner.png")
@@ -204,7 +191,6 @@ internal fun writePng(drawable: Drawable, width: Int, height: Int, target: File)
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     drawable.setBounds(0, 0, width, height)
     drawable.draw(Canvas(bitmap))
-    // Write to a temp file first so a half-written PNG is never picked up.
     val tmp = File(target.parentFile, target.name + ".tmp")
     tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     bitmap.recycle()

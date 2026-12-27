@@ -1,6 +1,5 @@
 import 'package:openlauncher/core/updates/updates.dart';
 
-/// A release later than any this code will be.
 const later = '99.0.0';
 
 Release release(String version, {String notes = 'Fixes.'}) => Release(
@@ -10,13 +9,11 @@ Release release(String version, {String notes = 'Fixes.'}) => Release(
   notes: notes,
 );
 
-/// Releases without GitHub: [found] is the latest there is.
 class FakeUpdateSource implements UpdateSource {
   FakeUpdateSource([this.found]);
 
   Release? found;
 
-  /// Thrown by [latest] and [download] when set.
   Object? failure;
   int checks = 0;
   final downloaded = <String>[];

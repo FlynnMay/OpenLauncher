@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Text that scrolls in a loop when too long for its box; otherwise it sits
-/// at [alignment].
 class Marquee extends StatefulWidget {
   const Marquee({
     super.key,
@@ -15,10 +13,8 @@ class Marquee extends StatefulWidget {
   final TextStyle style;
   final Alignment alignment;
 
-  /// Pixels per second.
   final double speed;
 
-  /// Gap between the end of the text and its start.
   static const gap = 48.0;
 
   @override
@@ -28,10 +24,8 @@ class Marquee extends StatefulWidget {
 class _MarqueeState extends State<Marquee> with SingleTickerProviderStateMixin {
   late final _round = AnimationController(vsync: this);
 
-  /// Duration of one loop; zero while the text fits.
   Duration _takes = Duration.zero;
 
-  /// Starts or stops the loop. Deferred because it is found out during build.
   void _run(Duration takes) {
     if (takes == _takes) return;
     _takes = takes;

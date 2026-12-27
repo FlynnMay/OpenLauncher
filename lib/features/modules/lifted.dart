@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Links each lifted node's spot to it drawn over the screen, by id.
 final _linksProvider = Provider((ref) => <String, LayerLink>{});
 
-/// The size of each lifted node's spot, by id.
 final _sizesProvider = NotifierProvider<_Sizes, Map<String, Size>>(_Sizes.new);
 
 class _Sizes extends Notifier<Map<String, Size>> {
@@ -16,8 +14,6 @@ class _Sizes extends Notifier<Map<String, Size>> {
   }
 }
 
-/// Where node [id] sits while it is drawn over the screen: [child] keeps
-/// its room, unseen and out of the focus.
 class LiftedSpot extends ConsumerStatefulWidget {
   const LiftedSpot({super.key, required this.id, required this.child});
 
@@ -52,8 +48,6 @@ class _LiftedSpotState extends ConsumerState<LiftedSpot> {
   }
 }
 
-/// [child], node [id] drawn over the screen where its [LiftedSpot] is. Goes
-/// in a [Stack].
 class Lifted extends ConsumerWidget {
   const Lifted({super.key, required this.id, required this.child});
 

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// For settings that make a request: [busy] while pending, errors shown in a
-/// snackbar.
 mixin Busy<T extends StatefulWidget> on State<T> {
   bool busy = false;
 

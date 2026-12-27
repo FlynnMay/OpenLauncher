@@ -1,6 +1,5 @@
 import 'package:openlauncher_domain/modules/module.dart';
 
-/// An Android app widget; `provider` says which.
 const appWidgetModule = ModuleType(
   'appWidget',
   'App widget',

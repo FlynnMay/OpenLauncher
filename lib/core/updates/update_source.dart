@@ -11,13 +11,10 @@ import 'package:openlauncher_domain/updates/update_options.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// The GitHub repository releases are published in.
 const updateRepo = 'FlynnMay/OpenLauncher';
 
-/// Largest APK taken.
 const maxUpdateBytes = 200 * 1024 * 1024;
 
-/// Why an update could not be found or fetched, in words for the user.
 class UpdateFailure implements Exception {
   const UpdateFailure(this.message);
 
@@ -27,20 +24,14 @@ class UpdateFailure implements Exception {
   String toString() => message;
 }
 
-/// Where releases come from.
 abstract interface class UpdateSource {
-  /// The latest release, or null if there is none.
   Future<Release?> latest();
 
-  /// Downloads [release]'s APK, checks it against the release's size and
-  /// hash, and returns its path. [onProgress] is told how far, 0 to 1.
   Future<String> download(Release release, void Function(double) onProgress);
 
-  /// Deletes what [download] left.
   Future<void> discard();
 }
 
-/// On a TV, GitHub; anywhere else there is nothing to install.
 final updateSourceProvider = Provider<UpdateSource>(
   (ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.android
       ? GitHubUpdateSource()
@@ -67,7 +58,6 @@ class GitHubUpdateSource implements UpdateSource {
 
   final http.Client _client;
 
-  /// Where the download is kept; the app's cache when null.
   final Future<Directory> Function()? directory;
 
   static final _latest = Uri.https(
@@ -80,7 +70,6 @@ class GitHubUpdateSource implements UpdateSource {
     return File(p.join(dir.path, 'update.apk'));
   }
 
-  /// [work], with a failure to reach GitHub put in words.
   static Future<T> _reached<T>(Future<T> Function() work) async {
     try {
       return await work();
@@ -106,7 +95,6 @@ class GitHubUpdateSource implements UpdateSource {
     final response = await _client
         .get(_latest, headers: const {'accept': 'application/vnd.github+json'})
         .timeout(const Duration(seconds: 20));
-    // No release has been published.
     if (response.statusCode == 404) return null;
     if (response.statusCode != 200) {
       throw UpdateFailure('GitHub answered ${response.statusCode}.');

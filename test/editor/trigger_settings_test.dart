@@ -66,13 +66,11 @@ void main() {
     await show(tester);
     expect(find.text('No triggers'), findsOneWidget);
     await choose(tester, find.text('Add trigger'), 'On press');
-    // Nothing is saved until an entity is chosen.
     expect(on, isEmpty);
     expect(find.text('On press'), findsOneWidget);
 
     await tester.tap(find.byType(SearchBox));
     await tester.pumpAndSettle();
-    // Only what has actions is offered.
     expect(find.text('Clock'), findsNothing);
     expect(find.text('Alpha'), findsWidgets);
     await tester.tap(find.text('Media Player').last);
@@ -81,7 +79,6 @@ void main() {
       Trigger.press: [const Step('playPause', node: 'system:media')],
     });
 
-    // The entity's own actions, and no other's.
     await tester.tap(find.text('Play or pause'));
     await tester.pumpAndSettle();
     expect(find.text('Next'), findsOneWidget);
@@ -90,7 +87,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(on[Trigger.press], [const Step('next', node: 'system:media')]);
 
-    // Aimed at another entity, it takes that one's first action.
     await choose(tester, find.byType(SearchBox), 'Updates');
     expect(on[Trigger.press], [const Step('check', node: 'system:updates')]);
 
@@ -112,11 +108,9 @@ void main() {
       scope: const {'source': Variable('system:app/a', type: VarType.entity)},
     );
     expect(find.text('From prefab'), findsOneWidget);
-    // The variable is the target, read as the entity it holds.
     expect(find.text('source (Alpha)'), findsOneWidget);
     expect(find.text('Open'), findsOneWidget);
 
-    // Only that app's actions are offered.
     await choose(tester, find.text('Open'), 'App info');
     expect(on, {
       Trigger.press: [const Step('info', node: sourceNode)],
@@ -127,7 +121,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(on, isEmpty);
 
-    // Removed, the prefab's is switched off, not forgotten.
     await tester.tap(find.byTooltip('Remove trigger'));
     await tester.pumpAndSettle();
     expect(on, {Trigger.press: <Step>[]});
@@ -169,7 +162,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // A number has a box with a step either side, and may have a fraction.
     await tester.tap(find.byTooltip('Increase'));
     await tester.pumpAndSettle();
     expect(variables['count']!.value, 4);
@@ -179,15 +171,12 @@ void main() {
     expect(variables['count']!.value, 0.5);
     expect(variables['count']!.type, VarType.number);
 
-    // A yes or no is a tick.
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Value'));
     await tester.pumpAndSettle();
     expect(variables['on']!.value, true);
 
-    // Text stays as written, templates and all.
     expect(variables['title']!.value, 'Hi {{system:clock.time}}');
 
-    // As an expression, the number is written as a template instead.
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Expression').first);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Increase'), findsNothing);
@@ -234,7 +223,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('launcher://overlay').last);
     await tester.pumpAndSettle();
-    // The area's first operation, then any of the others there.
     expect(on[Trigger.press], [const Step('launcher://overlay/open')]);
     await choose(
       tester,
@@ -244,7 +232,6 @@ void main() {
     expect(on[Trigger.press], [const Step('launcher://overlay/close')]);
     expect(find.text('of (component ID)'), findsOneWidget);
 
-    // Aimed at an entity, it is that entity's action again.
     await tester.tap(find.byType(SearchBox));
     await tester.enterText(
       find.descendant(

@@ -120,7 +120,6 @@ Json _asSection(Json node) {
       'content': {
         'modules': {
           for (final module in slotLayoutModules) module: ?modules[module],
-          // The Section scrolls down by default; this one did not.
           'scroll': {'down': false, ...jsonObject(modules['scroll'])},
         },
       },

@@ -15,8 +15,6 @@ import 'package:openlauncher/features/modules/triggers_drawer.dart';
 import 'package:openlauncher/features/modules/variables_drawer.dart';
 import 'package:openlauncher/features/modules/visual_drawers.dart';
 
-/// Wraps every node drawn. Unused on the TV; the editor uses it to make
-/// them selectable and draggable.
 class TileFrame extends InheritedWidget {
   const TileFrame({
     super.key,
@@ -28,11 +26,8 @@ class TileFrame extends InheritedWidget {
 
   final Widget Function(Node node, Widget tile) wrap;
 
-  /// Tiles do nothing when pressed.
   final bool still;
 
-  /// Nodes that are hidden are drawn faded; otherwise they are left out, as
-  /// on the TV.
   final bool showHidden;
 
   @override
@@ -42,13 +37,6 @@ class TileFrame extends InheritedWidget {
       showHidden != oldWidget.showHidden;
 }
 
-/// Draws any node by composing its modules, in this order: the instance
-/// resolved against its prefab, its Variables in scope, what its visual
-/// module draws with its children over it (placed by its Layout, or by their
-/// transforms without one), its Style's padding, its Scroll, its Style's
-/// box, and its Focus wired to its Triggers. Overlay is drawn by
-/// the screen. An instance's parts read its id and name as `instance`. One
-/// opened over the screen leaves an empty spot here.
 class NodeView extends ConsumerWidget {
   const NodeView({
     super.key,
@@ -66,32 +54,22 @@ class NodeView extends ConsumerWidget {
 
   final Node component;
 
-  /// Gives the initial focus to the first focusable node.
   final FirstFocus? focus;
 
-  /// The docked container it is in, if a press closes it.
   final String? popup;
 
-  /// It is a child of a row or column.
   final bool inLine;
 
-  /// Take its natural size where it can.
   final bool shrink;
 
-  /// It is a whole screen of tiles, a docked container: it is not framed by the
-  /// editor, and it centres the focused tile as it scrolls.
   final bool screen;
 
-  /// As tall as what is in it, where it has the room to be.
   final bool tall;
 
-  /// Shown while there is nothing in it.
   final String? placeholder;
 
-  /// Wraps what each of its children draws.
   final Widget Function(Node child, Widget drawn)? wrap;
 
-  /// It is drawn over the screen, not in its spot.
   final bool lifted;
 
   @override
@@ -130,13 +108,11 @@ class NodeView extends ConsumerWidget {
 
   Widget _drawn(BuildContext context, WidgetRef ref, {required bool still}) {
     final node = resolved(component, ref.watch(prefabsProvider));
-    // An instance's parts can read it as `instance`.
     final scope = scopeOf(ref.watch, node.id, node.vars, {
       ...TemplateScope.of(context),
       if (component.isInstance) 'instance': {'id': node.id, 'name': node.name},
     });
     final frame = context.dependOnInheritedWidgetOfExactType<TileFrame>();
-    // The editor can show every node, so each can be picked.
     final showAll = frame != null && frame.showHidden;
     if (!screen &&
         !showAll &&
@@ -145,7 +121,6 @@ class NodeView extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final prefabs = ref.watch(prefabsProvider);
-    // A part that is not shown leaves no gap, or in the editor is faded.
     final faded = <String>{};
     final kept = <Node>[];
     for (final child in node.children) {
@@ -158,7 +133,6 @@ class NodeView extends ConsumerWidget {
       } else if (!out) {
         kept.add(child);
       } else if (seen.keep) {
-        // Drawn as nothing but still taking its place.
         kept.add(child.withVisible(false).withKeep(true));
       }
     }
@@ -166,12 +140,10 @@ class NodeView extends ConsumerWidget {
     final look = readStyle(ref.watch, node.style, scope.own);
     final box = BoxStyle.of(look);
 
-    // What its visual draws, reading its own private variables too.
     final visual = switch (drawVisual(node, shrink: shrink)) {
       final drawn? => TemplateScope(values: scope.own, child: drawn),
       null => null,
     };
-    // Its children, reading what it shares with them.
     final children = visual != null && shown.children.isEmpty
         ? null
         : TemplateScope(
@@ -211,7 +183,6 @@ class NodeView extends ConsumerWidget {
         ],
       );
     }
-    // A target part paints the box of a node whose focus it shows.
     final targeted = node.focusable && node.focusTarget != null;
     final padding = targeted ? 0.0 : paddingOf(box);
     if (padding > 0) {
@@ -224,7 +195,6 @@ class NodeView extends ConsumerWidget {
       screen: screen,
     );
 
-    // The part a focusable node above names shows that node's focus.
     if (FocusTarget.of(context) case final target?
         when target.ids.contains(node.id)) {
       content = FocusFrame(box: target.box, bare: target.bare, child: content);

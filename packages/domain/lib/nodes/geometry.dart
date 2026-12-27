@@ -1,11 +1,9 @@
 import 'package:meta/meta.dart';
 
-/// A width and a height, in TV pixels.
 @immutable
 class Extent {
   const Extent(this.width, this.height);
 
-  /// Reads `[width, height]`; null if [json] is not that.
   static Extent? fromJson(Object? json) => switch (json) {
     [final num width, final num height] => Extent(
       width.toDouble(),
@@ -29,7 +27,6 @@ class Extent {
   String toString() => 'Extent($width, $height)';
 }
 
-/// A rectangle, by its four edges, in TV pixels.
 @immutable
 class Box {
   const Box.fromLTRB(this.left, this.top, this.right, this.bottom);
@@ -37,7 +34,6 @@ class Box {
   const Box.fromLTWH(double left, double top, double width, double height)
     : this.fromLTRB(left, top, left + width, top + height);
 
-  /// Reads `[left, top, right, bottom]`; null if [json] is not that.
   static Box? fromJson(Object? json) => switch (json) {
     [final num left, final num top, final num right, final num bottom] =>
       Box.fromLTRB(

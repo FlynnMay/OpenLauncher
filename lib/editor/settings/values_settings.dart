@@ -9,14 +9,12 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/settings/user_node_form.dart';
 import 'package:openlauncher_domain/sources/sources.dart';
 
-/// Built-in values with their current reading, and the user's own entities: what each reads and the actions it defines.
 class ValuesSettings extends ConsumerWidget {
   const ValuesSettings({super.key, required this.nodes, required this.onNodes});
 
   final List<Node> nodes;
   final void Function(List<Node> nodes) onNodes;
 
-  /// Most fields listed per value.
   static const _mostParts = 12;
 
   @override
@@ -63,7 +61,6 @@ class ValuesSettings extends ConsumerWidget {
           final taken = {...reservedIds, for (final node in nodes) node.id};
           onNodes([
             for (final one in told)
-              // A new one's id is derived from its name.
               userNodeFromForm(
                 {
                   'id': () {

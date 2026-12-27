@@ -7,9 +7,6 @@ import 'package:openlauncher/editor/panels/panels.dart';
 import 'package:openlauncher/editor/stage/stage.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
-// The web editor: the launcher itself running in the browser against the TV's
-// data (tv_link.dart), plus editing tools. Built by tool/build_editor.sh.
-
 void main() => runApp(
   ProviderScope(
     overrides: [...tvOverrides, ...authOverrides()],
@@ -34,14 +31,12 @@ class EditorApp extends StatelessWidget {
 class EditorScreen extends ConsumerStatefulWidget {
   const EditorScreen({super.key});
 
-  /// Above this width the side panels sit beside the screen, not under it.
   static const _wide = 1000.0;
 
   @override
   ConsumerState<EditorScreen> createState() => _EditorScreenState();
 }
 
-/// A key left to a text field while one has the focus.
 class _OutsideText extends SingleActivator {
   const _OutsideText(super.trigger, {super.control, super.shift, super.meta});
 
@@ -75,7 +70,6 @@ extension on EditorMode {
   };
 }
 
-/// The side panels.
 enum _Side {
   add('Add', Icons.add),
   objects('Objects', Icons.account_tree_outlined),
@@ -90,10 +84,8 @@ enum _Side {
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   bool get _editing => ref.read(editorModeProvider) == EditorMode.edit;
 
-  /// The panel shown on the left, and under the screen when narrow.
   _Side _left = _Side.add, _under = _Side.add;
 
-  /// Tabs for [among], showing [shown].
   Widget _sides(
     List<_Side> among,
     _Side shown,
@@ -120,7 +112,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         ),
       ),
       Expanded(
-        // All kept alive so each keeps its state.
         child: IndexedStack(
           index: among.indexOf(shown),
           sizing: StackFit.expand,
@@ -145,30 +136,25 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     }
   }
 
-  /// Gives the TV's screen the keyboard, as a remote would be in the hand.
   void _focusScreen(Duration _) {
     if (TvScreen.navigator.currentContext case final context?) {
       if (context.mounted) FocusScope.of(context).nextFocus();
     }
   }
 
-  /// Keeps the launcher's state across layout changes.
   final _stage = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
-    // Selecting something shows its settings.
     ref.listen(selectionProvider.select((ids) => ids.isNotEmpty), (_, picked) {
       if (picked) setState(() => _under = _Side.settings);
     });
-    // A prefab deleted from under the editor closes.
     ref.listen(editedPrefabProvider, (was, now) {
       if (was != null && now == null) {
         backPrefab(ref, ref.read(prefabTrailProvider).length - 1);
       }
     });
     final surface = Theme.of(context).colorScheme.surfaceContainerLow;
-    // Where the toolbar has no room for the two labels.
     final roomy = MediaQuery.sizeOf(context).width >= EditorScreen._wide;
     return Scaffold(
       backgroundColor: const Color(0xFF101014),
@@ -199,7 +185,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   if (roomy) const ShowHiddenButton(),
                   const LayersButton(),
                   if (roomy) ...const [MediaButton(), PacksButton()],
-                  // Without the room, the two share a menu.
                   if (!roomy)
                     PopupMenuButton<Future<void> Function(BuildContext)>(
                       tooltip: 'Media and packs',
@@ -259,10 +244,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           SizedBox(width: roomy ? 12 : 4),
         ],
       ),
-      // Delete removes the selection; Escape clears it.
       body: CallbackShortcuts(
         bindings: {
-          // The remote's Back.
           if (ref.read(editorModeProvider) == EditorMode.test)
             for (final key in const [
               LogicalKeyboardKey.escape,
@@ -280,7 +263,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             ]) ...{
               _OutsideText(key, control: true, shift: shift): () =>
                   stepHistory(context, ref, back: back),
-              // Command on a Mac.
               _OutsideText(key, meta: true, shift: shift): () =>
                   stepHistory(context, ref, back: back),
             },
@@ -307,7 +289,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                 ),
               ),
             );
-            // With the open prefab's bar over it.
             final screen = Column(
               children: [
                 const PrefabBar(),
@@ -334,7 +315,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       SizedBox(width: 300, child: side(const Inspector())),
                     ],
                   )
-                // When narrow, the panels take turns under the screen.
                 : Column(
                     children: [
                       const PrefabBar(),

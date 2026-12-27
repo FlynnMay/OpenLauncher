@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A switch that can also show mixed.
 class TickBox extends StatelessWidget {
   const TickBox({
     super.key,
@@ -21,7 +20,6 @@ class TickBox extends StatelessWidget {
     tristate: value == null,
     title: Text(label),
     value: value,
-    // From mixed, a press turns it on.
     onChanged: (next) => onChanged(next ?? true),
   );
 }

@@ -1,7 +1,6 @@
 import 'package:openlauncher/core/components/device_sources.dart';
 import 'package:openlauncher/core/endpoints/source_endpoint.dart';
 
-/// What the TV itself answers: its apps, its inputs and what is playing.
 final Map<String, SourceEndpoint> deviceEndpoints = {
   'os://apps': (ref, watch) async => [
     for (final app in await readOrWatch(

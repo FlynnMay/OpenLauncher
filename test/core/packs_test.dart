@@ -133,7 +133,6 @@ void main() {
         final index = File('${tmp.path}/packs/core/icons/core.json');
         final unpacked = index.lastModifiedSync();
 
-        // The same zip is left alone, by a later run too.
         await Future<void>.delayed(const Duration(milliseconds: 1100));
         store = container({'core': zip}).read(packStoreProvider);
         expect((await store.list()).single.version, '1');
@@ -152,7 +151,6 @@ void main() {
 
       final pack = await store.install(Stream.value(packZip('mdi')));
       expect(pack.id, 'mdi');
-      // Built-in first; whoever lists packs is told.
       final listed = await packs.read(packsProvider.future);
       expect(listed.map((pack) => pack.id), ['core', 'mdi']);
       expect(listed.last.builtIn, isFalse);
@@ -165,12 +163,10 @@ void main() {
       )!;
       expect(set.icons.keys, ['lamp']);
       expect(await store.read(listed.last, 'fonts/mdi.ttf'), fontBytes);
-      // Nothing outside what a pack holds.
       expect(await store.read(listed.last, '../core/pack.json'), isNull);
       expect(await store.read(listed.last, 'icons/none.json'), isNull);
       expect(await store.pathOf('../packs/mdi', 'pack.json'), isNull);
 
-      // The same id again replaces it.
       await store.install(Stream.value(packZip('mdi', version: '9')));
       expect((await store.list()).last.version, '9');
     });
@@ -204,7 +200,6 @@ void main() {
           '/packs/mdi/icons/mdi.json',
           '/packs/mdi/pack.json',
         ]);
-        // Named for its id when it gives no name.
         expect((await store.list()).single.name, 'mdi');
       },
     );
@@ -274,7 +269,6 @@ void main() {
         )).status,
         400,
       );
-      // Not a font.
       expect(
         (await install(
           zipOf({
@@ -284,7 +278,6 @@ void main() {
         )).status,
         415,
       );
-      // An icon set whose font did not come with it.
       expect(
         (await install(
           zipOf({
@@ -294,7 +287,6 @@ void main() {
         )).status,
         400,
       );
-      // Icons called what another pack's are.
       expect(
         (await install(
           zipOf({
@@ -305,7 +297,6 @@ void main() {
         )).message,
         'Another pack already has icons called "core"',
       );
-      // A built-in pack is not replaced.
       expect((await install(packZip('core', version: '6'))).status, 409);
       final too = await refused(
         store.install(
@@ -354,7 +345,6 @@ void main() {
           '"Pack core" is built in',
         );
 
-        // In use is no reason to keep it: that place shows nothing.
         await service.delete('mdi');
         expect(
           (await packs.read(packsProvider.future)).map((pack) => pack.id),
@@ -395,7 +385,6 @@ void main() {
     expect(glyph.style!.fontFamily, 'pack/material');
     expect(glyph.style!.fontSize, 40);
     expect(glyph.style!.color, Colors.red);
-    // The others keep their room and draw nothing.
     expect(
       tester.getSize(packIcon('material:no_such_icon')),
       const Size(40, 40),

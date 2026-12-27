@@ -43,8 +43,6 @@ class CommandRoutes implements ApiRoutes {
     _ref.read(commandsProvider).redo(session: editingSessionOf(request)),
   );
 
-  /// What was done after the revision in `after`, oldest first. `entries` is
-  /// null if some of it is no longer kept: read the document again.
   Future<Response> _commandsAfterRevision(Request request) async {
     final after = int.tryParse(request.url.queryParameters['after'] ?? '');
     if (after == null) throw const FormatException('"after" must be a number');
@@ -54,7 +52,6 @@ class CommandRoutes implements ApiRoutes {
     });
   }
 
-  /// Files arrive as ids and are kept as paths.
   Future<Edit> _withFilePaths(Edit edit) async =>
       Edit([for (final one in edit.sliceEdits) await _sliceWithPaths(one)]);
 

@@ -7,9 +7,6 @@ import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// The values of packs' secret settings: pack id -> key -> value. Kept apart
-/// from the config, so never in the `config/` folder, a saved state or an
-/// export, and never sent to the editor.
 abstract interface class SecretStore {
   Future<Map<String, Map<String, String>>> load();
   Future<void> save(Map<String, Map<String, String>> secrets);
@@ -22,7 +19,6 @@ final packSecretsProvider =
       PackSecrets.new,
     );
 
-/// The only place secrets change.
 class PackSecrets extends AsyncNotifier<Map<String, Map<String, String>>> {
   @override
   Future<Map<String, Map<String, String>>> build() =>
@@ -37,7 +33,6 @@ class PackSecrets extends AsyncNotifier<Map<String, Map<String, String>>> {
     await ref.read(secretStoreProvider).save(next);
   }
 
-  /// Keeps [value] as [key] of [pack]; blank clears it.
   Future<void> set(String pack, String key, String value) => _update((all) {
     final mine = {...?all[pack]};
     if (value.isEmpty) {
@@ -52,14 +47,10 @@ class PackSecrets extends AsyncNotifier<Map<String, Map<String, String>>> {
     };
   });
 
-  /// Forgets everything kept for [pack].
   Future<void> forget(String pack) => _update((all) => {...all}..remove(pack));
 }
 
-/// `secrets.json` in the app support dir, written atomically, one save at a
-/// time.
 class FileSecretStore implements SecretStore {
-  /// [dir] is overridden in tests.
   FileSecretStore({Future<Directory> Function()? dir})
     : _dir = dir ?? getApplicationSupportDirectory;
 
@@ -81,8 +72,6 @@ class FileSecretStore implements SecretStore {
     }
   }
 
-  /// Pack id -> its secrets, from the saved JSON; what is not text is left
-  /// out.
   static Map<String, Map<String, String>> _byPack(Object? json) {
     if (json is! Map) return const {};
     return {
@@ -115,7 +104,6 @@ class FileSecretStore implements SecretStore {
   }
 }
 
-/// For tests.
 class MemorySecretStore implements SecretStore {
   MemorySecretStore([this._secrets = const {}]);
 

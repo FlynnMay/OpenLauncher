@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:openlauncher/editor/controls/number_field.dart';
 import 'package:openlauncher/editor/controls/tick_box.dart';
 
-/// Corner radii: one for all, or each separately.
 class CornerSettings extends StatefulWidget {
   const CornerSettings({
     super.key,
@@ -15,12 +14,10 @@ class CornerSettings extends StatefulWidget {
 
   final String label;
 
-  /// Top left, top right, bottom right, bottom left; null for the default.
   final List<double>? corners;
 
   final double defaultValue, max;
 
-  /// Null restores the default.
   final void Function(List<double>? corners) onChanged;
 
   @override
@@ -35,7 +32,6 @@ class _CornerSettingsState extends State<CornerSettings> {
     'Bottom left',
   ];
 
-  /// Whether corners are edited separately; starts true if they differ.
   late bool _each = _differ;
 
   bool get _differ =>

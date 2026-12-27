@@ -6,7 +6,6 @@ import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
-/// The cells a node covers.
 @immutable
 class Placement {
   const Placement(this.x, this.y, this.w, this.h);
@@ -28,18 +27,10 @@ class Placement {
   String toString() => 'Placement($x, $y, ${w}x$h)';
 }
 
-/// The placement of each of [items] on a grid [columns] wide.
-///
-/// Flow follows CSS grid auto-placement. Grid uses explicit positions;
-/// unplaced or colliding items take the first free space. Without a layout
-/// there are no cells.
-///
-/// An overlay is off the cells and gets an empty placement.
 List<Placement> placeItems(List<Node> items, int columns, LayoutMode mode) {
   if (items.any((item) => item.isOverlay)) {
     return _placedAmongOverlays(items, columns, mode);
   }
-  // Without a layout children sit where their transforms say.
   if (mode == LayoutMode.free) {
     return [for (final _ in items) _noCells];
   }
@@ -71,7 +62,6 @@ List<Placement> _placedAmongOverlays(
   ];
 }
 
-/// Grid items with a position that is free keep it.
 void _placeWhereAsked(
   List<Node> items,
   _TakenCells cells,
@@ -86,8 +76,6 @@ void _placeWhereAsked(
   }
 }
 
-/// The cursor only moves forward, keeping order. Row and column containers
-/// are treated as flow.
 void _placeInOrder(
   List<Node> items,
   _TakenCells cells,
@@ -132,12 +120,9 @@ class _TakenCells {
       : Iterable.generate(w * h, (cell) => (x + cell % w, y + cell ~/ w));
 }
 
-/// [container]'s children placed as drawn.
 List<Placement> placementsOf(Node container) =>
     placeItems(container.shown, container.reach, container.mode);
 
-/// The columns of [container]'s grid: its own, and as many more as its children
-/// reach when it scrolls across.
 int columnsOf(Node container, [List<Placement>? placements]) =>
     !container.scrollsAcross
     ? container.columns
@@ -146,19 +131,15 @@ int columnsOf(Node container, [List<Placement>? placements]) =>
         (columns, p) => max(columns, (p.x + p.w).ceil()),
       );
 
-/// The number of rows [placements] reach.
 double rowCount(Iterable<Placement> placements) =>
     placements.fold(0, (rows, p) => max(rows, p.y + p.h));
 
-/// [item] as the container it resolves to, if that is drawn over the screen:
-/// an instance of an overlay prefab is drawn like one.
 Node? overlayForm(Node item, Map<String, Prefab> prefabs) {
   if (!item.isInstance) return null;
   final container = resolved(item, prefabs);
   return container.isOverlay ? container : null;
 }
 
-/// [layout] with its instances of overlay prefabs resolved.
 Layout withOverlayInstances(Layout layout, Map<String, Prefab> prefabs) =>
     layout.rebuild(
       (_, items) => [

@@ -23,7 +23,6 @@ void main() {
     expect(isLaterVersion('1.0.0', '0.99.99'), isTrue);
     expect(isLaterVersion('0.1.0', '0.1.0'), isFalse);
     expect(isLaterVersion('0.1.0', '0.1.1'), isFalse);
-    // What is not a version is never later.
     expect(isLaterVersion('nightly', '0.1.0'), isFalse);
     expect(isLaterVersion('0.2.0-beta', '0.1.0'), isFalse);
   });
@@ -207,7 +206,6 @@ void main() {
       source.found = release(appVersion);
       expect(await step('check'), startsWith('Up to date'));
       expect((state().latest, state().available), (appVersion, false));
-      // What an earlier download left is cleared away.
       expect(source.discarded, isTrue);
       source.found = null;
       await step('check');
@@ -229,7 +227,6 @@ void main() {
         updateControllerProvider,
         (_, next) => seen.add(next.status),
       );
-      // The fake TV does not install: the real one never answers.
       final said = await step('install');
       expect(source.downloaded, [later]);
       expect(platform.installed, ['/cache/update.apk']);
@@ -273,7 +270,6 @@ void main() {
         nodeDataProvider('system:updates'),
         (_, _) {},
       );
-      // Its values come through its source, a moment later.
       await pumpEventQueue();
       expect(sub.read(), {
         'id': 'system:updates',

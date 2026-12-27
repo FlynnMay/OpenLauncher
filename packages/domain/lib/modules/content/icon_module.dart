@@ -1,7 +1,6 @@
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/module.dart';
 
-/// A pack's icon, by name.
 const iconModule = ModuleType(
   'icon',
   'Icon',

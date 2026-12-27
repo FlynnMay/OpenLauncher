@@ -9,19 +9,8 @@ import 'package:openlauncher/core/sources/source_rows.dart';
 import 'package:openlauncher_domain/packs/generator.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// An entity asked for with arguments: its id, and the arguments as JSON so
-/// the same ones are the same key.
 typedef NodeWith = ({String id, String args});
 
-/// What `{{<id>...}}` reads for a generated entity when its source is asked
-/// with arguments: the same entity the generator makes, from the answer to
-/// that request. Cards that ask the same share one fetch, and it stops when
-/// none shows it. Null while the answer is not in, or if no generator makes
-/// the entity.
 final nodeDataWithProvider = Provider.autoDispose.family<Object?, NodeWith>((
   ref,
   call,
@@ -51,11 +40,6 @@ final nodeDataWithProvider = Provider.autoDispose.family<Object?, NodeWith>((
   return _dataOfMadeNode(generator, rows.value, plain, asked.params, call.id);
 });
 
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
-
-/// The generator that makes entity [id], and the pack it is in.
 ({PackContents contents, Generator generator})? _generatorMaking(
   List<PackContents> packs,
   String id,
@@ -69,10 +53,6 @@ final nodeDataWithProvider = Provider.autoDispose.family<Object?, NodeWith>((
   return null;
 }
 
-/// What the fetch of [asked] is known by. Named for the values it asks with,
-/// not the arguments as they were given, so the same request written another
-/// way is the same fetch; and the pack's own when it asks with the defaults,
-/// which the entity list already fetches.
 String _fetchIdOf(
   String pack,
   String source,

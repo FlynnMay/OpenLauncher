@@ -5,7 +5,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/editing/prefab_mode.dart';
 import 'package:openlauncher_domain/edits/tree_edits.dart';
 
-/// Ids of the selected components.
 final selectionProvider = NotifierProvider<Selection, Set<String>>(
   Selection.new,
 );
@@ -14,7 +13,6 @@ class Selection extends Notifier<Set<String>> {
   @override
   Set<String> build() => const {};
 
-  /// Selects [id], or toggles it when [adding].
   void tap(String id, {required bool adding}) {
     if (!adding) {
       state = {id};
@@ -25,8 +23,6 @@ class Selection extends Notifier<Set<String>> {
     }
   }
 
-  /// A click on [id]: toggles it in multi-select mode or with Ctrl/Shift/Cmd
-  /// held, otherwise selects only it.
   void press(String id) {
     final keys = HardwareKeyboard.instance;
     tap(
@@ -46,8 +42,6 @@ class Selection extends Notifier<Set<String>> {
   void restore(Set<String> ids) => state = ids;
 }
 
-/// With nothing selected, whether the inspector shows the launcher's settings
-/// rather than the screen shown's.
 final inspectLauncherProvider = NotifierProvider<InspectLauncher, bool>(
   InspectLauncher.new,
 );
@@ -59,7 +53,6 @@ class InspectLauncher extends Notifier<bool> {
   void set(bool launcher) => state = launcher;
 }
 
-/// Multi-select without a modifier key, for touch.
 final selectSeveralProvider = NotifierProvider<SelectSeveral, bool>(
   SelectSeveral.new,
 );
@@ -71,14 +64,12 @@ class SelectSeveral extends Notifier<bool> {
   void set(bool several) => state = several;
 }
 
-/// The selected components as they are now, in what is being edited.
 final selectedProvider = Provider<List<Found>>((ref) {
   final layout = ref.watch(editedLayoutProvider);
   final ids = ref.watch(selectionProvider);
   return layout == null || ids.isEmpty ? const [] : findItems(layout, ids);
 });
 
-/// Briefly lets go of the selected docked container to preview its opening.
 final barReplayProvider = NotifierProvider<BarReplay, bool>(BarReplay.new);
 
 class BarReplay extends Notifier<bool> {
@@ -93,8 +84,6 @@ class BarReplay extends Notifier<bool> {
   }
 }
 
-/// The nodes the selected instances are handed, rather than entities, by
-/// id.
 final selectedHandedProvider = Provider<Map<String, Node>>((ref) {
   final layout = ref.watch(configProvider).value?.layout;
   return {

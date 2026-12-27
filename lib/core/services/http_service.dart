@@ -6,15 +6,12 @@ import 'package:openlauncher/core/packs/packs.dart';
 import 'package:openlauncher/core/sources/pack_values.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-/// Overridden in tests.
 final httpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();
   ref.onDispose(client.close);
   return client;
 });
 
-/// Requests to the web that a pack's action makes, signed by the pack's auth
-/// profile. Only the TV does this, since only it holds the secrets.
 class HttpService {
   HttpService(this._ref);
 
@@ -22,15 +19,11 @@ class HttpService {
 
   static const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
-  /// The pack an entity belongs to: the part of its id before the colon.
   static String? packOf(String? nodeId) =>
       nodeId != null && nodeId.contains(':')
       ? nodeId.substring(0, nodeId.indexOf(':'))
       : null;
 
-  /// Sends [method] to [url]. A [body] map goes as JSON, text as it is. With
-  /// [auth], the profile of the pack that [nodeId] belongs to signs it, if
-  /// it is for the profile's host. Throws unless the answer is a 2xx.
   Future<String?> request({
     required String? nodeId,
     required String method,

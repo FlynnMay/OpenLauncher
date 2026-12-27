@@ -6,7 +6,6 @@ import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
-/// The document as it stands; never changed itself, only copies are.
 final documentProvider = FutureProvider<Document>((ref) async {
   final config = await ref.watch(configProvider.future);
   final nodes = await ref.watch(nodesProvider.future);
@@ -22,7 +21,6 @@ final documentProvider = FutureProvider<Document>((ref) async {
 });
 
 extension DocumentChanges on Commands {
-  /// Runs what [how] did to a copy of [document]; null if it did nothing.
   Future<int?> change(
     Document document,
     void Function(Document doc) how, {

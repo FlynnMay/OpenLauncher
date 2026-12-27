@@ -6,16 +6,13 @@ import 'package:openlauncher/core/media/media_dirs.dart';
 import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/features/home/picture.dart';
 
-/// An entity's picture: artwork, line art, or its name.
 class NodeThumbnail extends StatelessWidget {
   const NodeThumbnail({super.key, required this.node, this.padding = 14});
 
   final Node node;
 
-  /// Padding around a square icon.
   final double padding;
 
-  /// Whether [entity] is line art.
   static bool isBare(Node node) =>
       node.data[NodePicture.shape] == NodePicture.lineArt;
 
@@ -49,14 +46,11 @@ class NodeThumbnail extends StatelessWidget {
   }
 }
 
-/// A node's picture: the user's, else a preview of what is in it, else an
-/// outline.
 class NodeArt extends ConsumerWidget {
   const NodeArt({super.key, required this.node});
 
   final String node;
 
-  /// How many entities the preview shows.
   static const _shown = 4;
 
   static const _outline =

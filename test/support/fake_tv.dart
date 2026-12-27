@@ -7,8 +7,6 @@ import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
-/// A TV for the editor's tests. It does what it is sent, as the real one does:
-/// an edit is done to its document, and the page is told the new state.
 class FakeTv extends TvApi {
   FakeTv(TvState state, {List<Prefab> shippedPrefabs = const []})
     : _state = state,
@@ -18,25 +16,19 @@ class FakeTv extends TvApi {
 
   TvState _state;
 
-  /// The prefabs packs ship, by id.
   final Map<String, Prefab> _shipped;
 
-  /// What the TV tells the page, as it does after every change.
   final pushed = StreamController<TvState>();
 
-  /// What it was sent, a short phrase for each.
   final sent = <String>[];
 
-  /// When set, it refuses edits, giving this reason.
   String? editRefusal;
 
-  /// The layout a reset goes back to.
   Layout startingLayout = Layout.blank();
 
   var _revision = 0;
   var _history = History();
 
-  /// The TV starting again forgets what could be undone.
   void restart() => _history = History();
 
   Layout get layout => _state.config.layout;
@@ -74,7 +66,6 @@ class FakeTv extends TvApi {
 
   static const _session = 'editor';
 
-  /// Does [edit] and returns the one that takes it back.
   Edit _applyAndReturnUndo(Edit edit) {
     final before = Document(
       layout: layout,
@@ -118,7 +109,6 @@ class FakeTv extends TvApi {
   );
 }
 
-/// An edit in a word or two, for what a test expects the TV was sent.
 String describeEdit(Edit edit) =>
     edit.sliceEdits.map(_describeSlice).join(' + ');
 

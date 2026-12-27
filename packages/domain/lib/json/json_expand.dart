@@ -1,21 +1,5 @@
-/// Chunks of JSON written once and used by name. Deliberately not in any
-/// barrel.
-///
-/// - `"$defs": { "name": chunk }` on any object defines chunks for everything
-///   inside that object.
-/// - `{ "$use": "name", ...other keys }` is the chunk with the other keys
-///   written over it as a JSON Merge Patch: objects merge, `null` removes a
-///   key, anything else replaces.
-/// - `{ "$spread": "name" }` in a list puts the items of a list chunk there.
-/// - `$schema` and `$comment` are dropped.
-///
-/// No slot is filled here; every `{{...}}` is left for the place that reads
-/// it.
-library;
-
 import 'package:openlauncher_domain/json/json_read.dart';
 
-/// A set of chunks and where they were written, for error messages.
 class DefsLevel {
   const DefsLevel(this.label, this.defs);
 
@@ -23,13 +7,11 @@ class DefsLevel {
   final Json defs;
 }
 
-/// Why a file's chunks could not be put together.
 class JsonExpandError extends FormatException {
   JsonExpandError(String reason, {String? source, String at = ''})
     : super([?source, if (at.isNotEmpty) at, reason].join(': '));
 }
 
-/// The chunks in a `defs` file: the `$defs` it holds.
 DefsLevel defsLevelOf(Object? json, String source) => switch (json) {
   {r'$defs': final Map<Object?, Object?> defs} => DefsLevel(
     source,
@@ -42,15 +24,12 @@ DefsLevel defsLevelOf(Object? json, String source) => switch (json) {
   _ => throw JsonExpandError(r'"$defs" must be an object', source: source),
 };
 
-/// [json] with its chunks put together. [levels] are the chunks it can use
-/// from outside itself, nearest first.
 Object? expandJson(
   Object? json, {
   List<DefsLevel> levels = const [],
   String? source,
 }) => _Expander(source).expand(json, levels);
 
-/// [base] with [over] written on it as a JSON Merge Patch (RFC 7396).
 Object? jsonMergePatch(Object? base, Object? over) {
   if (over is! Map<Object?, Object?>) return over;
   final merged = <Object?, Object?>{if (base is Map<Object?, Object?>) ...base};
@@ -69,8 +48,6 @@ const _spread = r'$spread';
 const _defs = r'$defs';
 const _dropped = {r'$schema', r'$comment'};
 
-/// Past this many values a file is refused: chunks that use chunks can grow
-/// without end, and a pack is someone else's file.
 const _maxValues = 200000;
 
 class _Expander {
@@ -150,7 +127,6 @@ class _Expander {
         _ => throw _fail(r'"$defs" must be an object'),
       };
 
-  /// What the chunk `$use` names comes to, before anything is written over it.
   Object? _chunk(Json map, List<DefsLevel> levels) {
     final found = _find(map[_use], levels);
     final def = found.def;
@@ -163,7 +139,6 @@ class _Expander {
     return _inside(def, () => expand(jsonStringKeyed(def), found.inside));
   }
 
-  /// The items a `$spread` stands for.
   List<Object?> _spreading(Json map, List<DefsLevel> levels) {
     final stray = map.keys.where((key) => key != _spread);
     if (stray.isNotEmpty) {

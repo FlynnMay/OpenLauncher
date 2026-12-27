@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 
-/// The selected node's anchors in its [parent], Unity style: the parent's
-/// outline, and a small triangle at each anchor pointing out of the box the
-/// anchors make.
 class AnchorMarks extends CustomPainter {
   const AnchorMarks({required this.parent, required this.transform});
 
@@ -23,7 +20,6 @@ class AnchorMarks extends CustomPainter {
     Offset at(double x, double y) =>
         Offset(parent.left + x * parent.width, parent.top + y * parent.height);
     final t = transform;
-    // Each corner of the anchors' box, and which way is out of it.
     for (final (x, y, dx, dy) in [
       (t.minX, t.minY, -1.0, -1.0),
       (t.maxX, t.minY, 1.0, -1.0),

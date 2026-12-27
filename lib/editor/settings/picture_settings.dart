@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 
-/// A single picture with upload and reset; used for entity and folder
-/// pictures.
 class PictureSettings extends StatefulWidget {
   const PictureSettings({
     super.key,
@@ -18,7 +16,6 @@ class PictureSettings extends StatefulWidget {
 
   final Future<void> Function(PickedFile file) onPicked;
 
-  /// Resets it; null when already default.
   final Future<void> Function()? onCleared;
   final String empty, clearLabel;
   final double aspectRatio;

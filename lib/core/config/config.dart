@@ -1,6 +1,3 @@
-/// The saved config and its controller.
-library;
-
 export 'package:openlauncher_domain/save/app_version.dart';
 export 'package:openlauncher_domain/save/migration.dart';
 

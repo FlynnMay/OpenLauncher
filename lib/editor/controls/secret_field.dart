@@ -3,10 +3,6 @@ import 'package:openlauncher/editor/controls/busy.dart';
 import 'package:openlauncher/editor/controls/dialogs.dart';
 import 'package:openlauncher_domain/fields/field.dart';
 
-/// Any field kept apart and never shown again. It only says whether it is
-/// set: a hidden box for text and numbers, or its own control for anything
-/// else ([inner], given the value being chosen and how to change it). A new
-/// value is sent with Replace; a cross clears it once the user agrees.
 class SecretField extends StatefulWidget {
   const SecretField({
     super.key,
@@ -30,11 +26,9 @@ class _SecretFieldState extends State<SecretField> with Busy<SecretField> {
   final _text = TextEditingController();
   Object? _chosen;
 
-  /// Text and numbers are typed into a hidden box.
   bool get _typed =>
       widget.type == FieldType.text || widget.type == FieldType.number;
 
-  /// What would be saved, or null while there is nothing to save.
   Object? get _value => switch (widget.type) {
     _ when !_typed => _chosen,
     _ when _text.text.isEmpty => null,
@@ -48,7 +42,6 @@ class _SecretFieldState extends State<SecretField> with Busy<SecretField> {
     super.dispose();
   }
 
-  /// Replaces the secret with the new value; never with nothing.
   Future<void> _replace() => whileBusy(() async {
     await widget.secret.replace(_value!);
     if (!mounted) return;
@@ -101,7 +94,6 @@ class _SecretFieldState extends State<SecretField> with Busy<SecretField> {
     autocorrect: false,
     decoration: InputDecoration(
       labelText: widget.label,
-      // A kept secret shows as dots and stays until cleared.
       hintText: isSet ? '••••••••••••••••' : 'Not set',
       helperText: isSet
           ? 'Saved on the TV. Type a new one to replace it.'

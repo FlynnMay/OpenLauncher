@@ -6,11 +6,9 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
-/// The wallpapers and their rotation.
 class WallpaperSettings extends ConsumerStatefulWidget {
   const WallpaperSettings({super.key});
 
-  /// Rotation intervals, in minutes.
   static final turns = {
     for (final MapEntry(:key, :value) in wallpaperTurns.entries)
       int.parse(key): value,
@@ -55,7 +53,6 @@ class _WallpaperSettingsState extends ConsumerState<WallpaperSettings>
             'wallpapers': [...wallpapers, url],
           });
         }),
-        // The file stays on the TV; Media deletes it.
         onRemove: (url) => setWallpapers([
           for (final other in wallpapers)
             if (other != url) other,

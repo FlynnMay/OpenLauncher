@@ -13,13 +13,6 @@ import io.flutter.plugin.platform.PlatformViewFactory
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/**
- * Hosts widgets from installed apps. Each layout item that shows one gets its
- * own Android widget id, remembered here so the layout itself stays free of
- * device-specific numbers.
- *
- * [ask] shows one of the TV's own questions and tells whether the user agreed.
- */
 class WidgetHost(
     private val context: Context,
     private val ask: suspend (Intent) -> Boolean,
@@ -30,10 +23,8 @@ class WidgetHost(
         if (supported) AppWidgetManager.getInstance(context) else null
     private val host = AppWidgetHost(context, HOST_ID)
 
-    /** Layout item id -> "<widget id> <provider>". */
     private val bound = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
-    // One at a time: binding may wait for the user's answer.
     private val binding = Mutex()
 
     fun providers(): List<WidgetProvider> {
@@ -54,10 +45,6 @@ class WidgetHost(
         }.getOrDefault(emptyList())
     }
 
-    /**
-     * The widget id for [itemId], binding one to [provider] if it has none or
-     * shows a different widget. Null if the TV or the user will not allow it.
-     */
     suspend fun bind(itemId: String, provider: String): Int? = binding.withLock {
         val manager = manager ?: return null
         val component = ComponentName.unflattenFromString(provider) ?: return null
@@ -80,12 +67,10 @@ class WidgetHost(
         id
     }
 
-    /** The TV's "let this app show widgets?" question, which binds on a yes. */
     private suspend fun askToBind(id: Int, component: ComponentName): Boolean {
         val question = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, component)
-        // Many TVs have no such screen.
         if (question.resolveActivity(context.packageManager) == null) return false
         return ask(question)
     }
@@ -101,7 +86,6 @@ class WidgetHost(
         editor.apply()
     }
 
-    /** Widgets only update while the host is listening; do so while on screen. */
     fun start() {
         if (supported) runCatching { host.startListening() }
     }

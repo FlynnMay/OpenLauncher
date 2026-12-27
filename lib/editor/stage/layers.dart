@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 
-/// A debug overlay drawn over the screen while editing. A new one is a value
-/// here, an entry in [layerTree] and its painter in `layer_stack.dart`.
 enum EditLayer {
   navUp('Up', Icons.arrow_upward, Color(0xFF8C9EFF)),
   navDown('Down', Icons.arrow_downward, Color(0xFFFF8A80)),
@@ -18,7 +16,6 @@ enum EditLayer {
 
   final Color colour;
 
-  /// The D-pad direction a navigation overlay shows.
   NavDirection? get direction => switch (this) {
     navUp => NavDirection.up,
     navDown => NavDirection.down,
@@ -27,7 +24,6 @@ enum EditLayer {
   };
 }
 
-/// The enabled overlays.
 final layersProvider = NotifierProvider<Layers, Set<EditLayer>>(Layers.new);
 
 class Layers extends Notifier<Set<EditLayer>> {
@@ -44,7 +40,6 @@ TreeNode<EditLayer> _line(EditLayer layer) => TreeNode(
   trailing: Icon(layer.icon, color: layer.colour, size: 18),
 );
 
-/// The overlays as listed; a heading toggles its group.
 final layerTree = <TreeNode<EditLayer>>[
   TreeNode(
     label: 'Navigation',
@@ -76,7 +71,6 @@ class LayersButton extends ConsumerWidget {
       menuChildren: [
         SizedBox(
           width: 230,
-          // The menu is built outside the button, so it watches too.
           child: Consumer(
             builder: (context, ref, _) => TreeView<EditLayer>(
               nodes: layerTree,

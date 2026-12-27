@@ -85,25 +85,18 @@ class FileConfigStore implements ConfigStore {
     await _removeUnwritten(folder, written);
   }
 
-  /// Laid out as a pack is: `config.json` for the whole, a folder per
-  /// feature (the library, each client), a file or a folder per type.
   static const _folderName = 'config';
   static const _file = 'config.json';
   static const _clients = 'clients';
 
-  /// A feature folder holding one is a client.
   static const _clientFile = 'client.json';
 
-  /// What is kept whole in a file of its own, named for its type.
   static const _wholes = <_Whole>[
     (path: ['library', 'overrides'], file: 'library/override.json'),
   ];
 
-  /// The library's lists, each in a folder named for its type.
   static const _libraryTypes = {'nodes': 'node', 'prefabs': 'prefab'};
 
-  /// The lists in [json] kept a file per item, and their folders: the
-  /// library's, and each client's screens in the client's own folder.
   static List<_Part> _partsOf(Json json) => [
     for (final MapEntry(key: list, value: type) in _libraryTypes.entries)
       (path: ['library', list], folder: p.join('library', type)),
@@ -113,8 +106,6 @@ class FileConfigStore implements ConfigStore {
 
   static Json _clientsOf(Json json) => jsonObject(json[_clients]);
 
-  /// What 0.2.0 and older wrote beside the folder, read once and then taken
-  /// away.
   static const _oldParts = <_Part>[
     (path: ['layout', 'screens'], folder: 'screens'),
     (path: ['prefabs'], folder: 'prefabs'),
@@ -142,8 +133,6 @@ class FileConfigStore implements ConfigStore {
     return config;
   }
 
-  /// [file] with [withParts] read, brought up to date and saved again if it
-  /// was older; a copy of it as it was is kept in [directory].
   Future<LauncherConfig> _readFile(
     File file,
     Directory directory,
@@ -177,8 +166,6 @@ class FileConfigStore implements ConfigStore {
     }
   }
 
-  /// [json] with the files of [folder] read into it: what is kept whole,
-  /// each client's file, and every list's items.
   Future<Json> _withFilesRead(Json json, Directory folder) async {
     var read = json;
     for (final (:path, :file) in _wholes) {
@@ -207,8 +194,6 @@ class FileConfigStore implements ConfigStore {
       .cast<Directory>()
       .toList();
 
-  /// A file holding a whole part, such as a client's. One that cannot be
-  /// read fails the whole save, as `config.json` does; a copy is kept.
   static Future<Object?> _readWhole(File file) async {
     try {
       return decodeJson(await file.readAsString(), source: file.path);
@@ -252,20 +237,17 @@ class FileConfigStore implements ConfigStore {
     return read;
   }
 
-  /// What [path] leads to in [json], if anything.
   static Object? _at(Json json, List<String> path) => path.fold<Object?>(
     json,
     (at, key) => at is Map<Object?, Object?> ? at[key] : null,
   );
 
-  /// [json] without what is at [path], the maps on the way copied.
   static Json _without(Json json, List<String> path) {
     final [key, ...rest] = path;
     if (rest.isEmpty) return without(json, {key});
     return {...json, key: _without(jsonObject(json[key]), rest)};
   }
 
-  /// [json] with [value] at [path], the maps on the way copied.
   static Json _with(Json json, List<String> path, Object? value) {
     final [key, ...rest] = path;
     return {
@@ -280,7 +262,6 @@ class FileConfigStore implements ConfigStore {
     List<Object?> parts,
   ) async => [
     for (final part in parts)
-      // A save from before 0.2.0 may hold one in place.
       if (part is String) ?await _readPart(directory, folder, part) else part,
   ];
 
@@ -299,7 +280,6 @@ class FileConfigStore implements ConfigStore {
     }
   }
 
-  /// The ids of [parts], each written to its file in [folder].
   Future<List<String>> _writeParts(
     String folder,
     List<Object?> parts,
@@ -315,7 +295,6 @@ class FileConfigStore implements ConfigStore {
     return ids;
   }
 
-  /// Takes away the files in [folder] a save did not write.
   Future<void> _removeUnwritten(Directory folder, Set<String> written) async {
     final stale = await folder
         .list(recursive: true)
@@ -347,13 +326,10 @@ class FileConfigStore implements ConfigStore {
   }
 }
 
-/// A list in the save kept a file per item, in [folder].
 typedef _Part = ({List<String> path, String folder});
 
-/// A part of the save kept whole in [file].
 typedef _Whole = ({List<String> path, String file});
 
-/// Writes [json] to [path] in the save's folder.
 typedef _Write = Future<void> Function(String path, Object? json);
 
 class MemoryConfigStore implements ConfigStore {

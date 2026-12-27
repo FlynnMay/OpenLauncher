@@ -6,7 +6,6 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// A component's variables, generated from [variableOptions].
 class VariablesSettings extends ConsumerStatefulWidget {
   const VariablesSettings({
     super.key,
@@ -19,10 +18,8 @@ class VariablesSettings extends ConsumerStatefulWidget {
   final Variables variables;
   final void Function(Variables variables) onChanged;
 
-  /// They are a prefab's own, each with a tick for showing on its instances.
   final bool exposable;
 
-  /// A note shown above them.
   final String? note;
 
   @override
@@ -30,8 +27,6 @@ class VariablesSettings extends ConsumerStatefulWidget {
 }
 
 class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
-  /// Variables whose value is being written as a template. Not saved: a
-  /// value that is one says so itself.
   var _expressions = <Object?>{};
 
   static bool _written(Object? value) =>
@@ -47,7 +42,6 @@ class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
     widget.onChanged(
       variablesFromForm([
         for (final one in form)
-          // Switched back to its own control, a template is dropped.
           hasTypedValue(one) &&
                   one['expression'] != true &&
                   _written(one['value'])
@@ -95,8 +89,6 @@ class _VariablesSettingsState extends ConsumerState<VariablesSettings> {
   }
 }
 
-/// An instance's values for its prefab's exposed variables, each in a field
-/// of its type. One left alone follows the prefab.
 class InstanceVariables extends ConsumerWidget {
   const InstanceVariables({
     super.key,
@@ -105,11 +97,9 @@ class InstanceVariables extends ConsumerWidget {
     required this.onChanged,
   });
 
-  /// The prefab's variables, and the instance's.
   final Variables declared, own;
   final void Function(Variables own) onChanged;
 
-  /// The names of [declared] that get a field.
   static Set<String> shown(Variables declared, Variables own) => {
     for (final MapEntry(key: name, value: variable) in declared.entries)
       if (variable.exposed &&
@@ -165,7 +155,6 @@ class InstanceVariables extends ConsumerWidget {
         unset: 'None',
         defaultValue: value,
         choices: {
-          // Keeps a saved one that is not there now.
           for (final saved in [value, own[name]?.value])
             if (saved is String && saved.isNotEmpty) saved: saved,
           ...nodes,
@@ -197,13 +186,11 @@ class InstanceVariables extends ConsumerWidget {
           _option(name, declared[name]!, nodes, premade, api),
       ],
       values: {for (final name in names) name: ?own[name]?.value},
-      // A value put back to the prefab's is not stored.
       onChanged: (next) => onChanged({
         for (final MapEntry(key: name, value: variable) in own.entries)
           if (!names.contains(name)) name: variable,
         for (final name in names)
           if (next[name] case final value?)
-            // Typed as declared, so an entity it holds is known as one.
             name: declared[name]!.withValue(value),
       }),
     );

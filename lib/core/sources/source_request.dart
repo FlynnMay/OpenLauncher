@@ -8,7 +8,6 @@ import 'package:openlauncher/core/values/value_providers.dart';
 import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-/// Said when a pack's source cannot be fetched yet, and why.
 class SourceNotReady implements Exception {
   const SourceNotReady(this.reason);
 
@@ -18,11 +17,6 @@ class SourceNotReady implements Exception {
   String toString() => reason;
 }
 
-/// The fetch a web source in [at] asks for: its address and body filled from
-/// its pack's values, and signed by its auth profile. Throws
-/// [SourceNotReady] while a required variable of the pack has no value,
-/// unless [needsAllSettings] is false (a field's own options are asked for
-/// before it has its value).
 Future<WebFetch> requestOf(
   Ref ref,
   SourceAt at, {
@@ -34,10 +28,8 @@ Future<WebFetch> requestOf(
       : ref.read;
   final source = at.source;
   final pack = await _packOf(ref, read, source);
-  // Waits for the values without rebuilding on every edit of the config.
   await valuesOfPack(ref, source.pack);
   final settings = read(packValuesProvider)[source.pack] ?? const {};
-  // Secrets are a file read, so only a pack that keeps some asks for them.
   final secrets = pack == null || !pack.hasSecrets
       ? const <String, String>{}
       : (await read(packSecretsProvider.future))[pack.id] ?? const {};
@@ -82,8 +74,6 @@ void _requireSettings(
   }
 }
 
-/// Only plain settings are read here; a secret is never put in an address or
-/// a body.
 String _fill(String text, Map<String, Object?> settings) =>
     Template.parse(text).render((root) => root == 'settings' ? settings : null);
 
@@ -114,8 +104,6 @@ String? _bodyOf(Source source, Map<String, Object?> settings) =>
       final map => _fill(jsonEncode(map), settings),
     };
 
-/// Fetches source [name] of pack [packId] again, now, for whatever shows its
-/// rows. Nothing if the pack has no such source.
 Future<void> fetchSourceAgain(Ref ref, String packId, String name) async {
   final contents = await ref.read(packContentsProvider.future);
   final source = contents

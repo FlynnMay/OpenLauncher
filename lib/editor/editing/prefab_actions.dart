@@ -16,11 +16,8 @@ import 'package:openlauncher_domain/edits/edits.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
 import 'package:openlauncher_domain/edits/tree_edits.dart';
 
-/// Marks a prefab or an instance of one wherever it is shown.
 const prefabIcon = Icons.view_in_ar_outlined;
 
-/// The name of the pack whose id [id] starts with: `system:home` is
-/// System's.
 final packNameProvider = Provider.family<String, String>((ref, id) {
   final pack = id.substring(0, max(0, id.indexOf(':')));
   return ref
@@ -32,8 +29,6 @@ final packNameProvider = Provider.family<String, String>((ref, id) {
       pack;
 });
 
-/// The name of the pack that ships prefab [id], if one does; the user's of
-/// that id is it, edited.
 final shippedByProvider = Provider.family<String?, String>(
   (ref, id) => ref.watch(shippedPrefabsProvider).containsKey(id)
       ? ref.watch(packNameProvider(id))
@@ -47,8 +42,6 @@ void _say(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
 
-/// The entity-typed variables of [prefab]'s root that have no value, which
-/// a preview fills in.
 Iterable<String> previewed(Prefab prefab) => [
   for (final MapEntry(key: name, value: variable) in prefab.root.vars.entries)
     if (variable.type == VarType.entity &&
@@ -59,7 +52,6 @@ Iterable<String> previewed(Prefab prefab) => [
 
 final _handedDown = RegExp(r'^\{\{(\w+)\.id\}\}$');
 
-/// Lets go of the open prefab's selection and previews.
 void _leave(WidgetRef ref) {
   ref.read(selectionProvider.notifier).clear();
   if (ref.read(editedPrefabProvider) case final prefab?) {
@@ -67,7 +59,6 @@ void _leave(WidgetRef ref) {
   }
 }
 
-/// Draws the prefab now open with its previews.
 void _enter(WidgetRef ref) {
   final prefab = ref.read(editedPrefabProvider);
   final mode = ref.read(prefabModeProvider);
@@ -78,22 +69,16 @@ void _enter(WidgetRef ref) {
   }
 }
 
-/// Opens [prefabId] for editing in place of the layout, with something to
-/// draw for each variable that has no value: what the instance [from] holds,
-/// else the first thing that uses the prefab. Opened from an instance inside
-/// the open prefab, it is added to the trail.
 void openPrefab(WidgetRef ref, String prefabId, {Node? from}) {
   final prefab = ref.read(prefabsProvider)[prefabId];
   if (prefab == null) return;
   final trail = ref.read(prefabTrailProvider);
   final nested = from != null && trail.isNotEmpty;
-  // One already on the trail is gone back to.
   final at = trail.indexWhere((mode) => mode.id == prefabId);
   if (nested && at >= 0) return backPrefab(ref, at + 1);
   final nodes = ref.read(nodesProvider).value ?? const <Node>[];
   final placed = ref.read(configProvider).value?.layout.all ?? const [];
   final prefabs = ref.read(prefabsProvider);
-  // A card that opens instances of a prefab is shown with one of them.
   final opensOthers = prefabs.values.any((opened) => opened.card == prefabId);
   final sample =
       nodes
@@ -109,7 +94,6 @@ void openPrefab(WidgetRef ref, String prefabId, {Node? from}) {
                 .firstOrNull
                 ?.id
           : nodes.where((node) => node.inbox).firstOrNull?.id);
-  // What [from] was handed, read through the prefab around it.
   String? held(String name) => switch (from?.vars[name]?.value) {
     final String value when !value.contains('{{') && value.isNotEmpty => value,
     final String value => switch (_handedDown.firstMatch(value)?.group(1)) {
@@ -133,8 +117,6 @@ void openPrefab(WidgetRef ref, String prefabId, {Node? from}) {
   _enter(ref);
 }
 
-/// Goes back along the trail until [keep] prefabs are open, the instance the
-/// next was opened from selected; with 0, to the layout.
 void backPrefab(WidgetRef ref, int keep) {
   final trail = ref.read(prefabTrailProvider);
   if (keep < 0 || keep >= trail.length) return;
@@ -145,10 +127,8 @@ void backPrefab(WidgetRef ref, int keep) {
   if (via != null) ref.read(selectionProvider.notifier).tap(via, adding: false);
 }
 
-/// Back to editing the layout.
 void closePrefab(WidgetRef ref) => backPrefab(ref, 0);
 
-/// What a variable of the open prefab with no value is drawn with.
 void previewWith(WidgetRef ref, String name, String id) {
   final prefab = ref.read(editedPrefabProvider);
   if (prefab == null) return;
@@ -156,7 +136,6 @@ void previewWith(WidgetRef ref, String name, String id) {
   ref.read(runtimeVarsProvider.notifier).set(prefab.root.id, name, id);
 }
 
-/// Asks for a name, makes an empty prefab and opens it.
 Future<void> newPrefab(BuildContext context, WidgetRef ref) async {
   final name = await askName(context, 'Prefab', title: 'Prefab name');
   if (name == null || name.isEmpty || !context.mounted) return;
@@ -206,8 +185,6 @@ Future<void> renamePrefab(
   await _put(context, ref, prefab.copyWith(name: name));
 }
 
-/// Deletes [prefab] once confirmed, unpacking its instances where they
-/// stand; an edited one a pack ships goes back to the pack's.
 Future<void> deletePrefab(
   BuildContext context,
   WidgetRef ref,
@@ -251,7 +228,6 @@ Future<void> deletePrefab(
       )) {
     return;
   }
-  // Back to what it was opened from, where its instance is unpacked.
   if (ref.read(prefabModeProvider)?.id == prefab.id) {
     backPrefab(ref, ref.read(prefabTrailProvider).length - 1);
   }
@@ -259,7 +235,6 @@ Future<void> deletePrefab(
   await editDocument(context, ref, (doc) => doc.prefab(prefab.id).delete());
 }
 
-/// Makes a prefab of the component [found], which an instance replaces.
 Future<void> createPrefab(
   BuildContext context,
   WidgetRef ref,
@@ -269,7 +244,6 @@ Future<void> createPrefab(
   if (name == null || name.isEmpty) return;
   if (!context.mounted) return;
   final prefabId = _freePrefabId(ref, name);
-  // Placed by its transform: its size on the TV's screen.
   final size = found.parent.mode == LayoutMode.free
       ? found.item.transform.rectIn(const Size(960, 540)).size.extent
       : null;
@@ -280,7 +254,6 @@ Future<void> createPrefab(
   );
 }
 
-/// Renames child [part] of the open prefab, and what names it.
 Future<void> renamePart(BuildContext context, WidgetRef ref, Node part) async {
   final prefab = ref.read(editedPrefabProvider);
   if (prefab == null) return;
@@ -305,7 +278,6 @@ Future<void> renamePart(BuildContext context, WidgetRef ref, Node part) async {
   }
 }
 
-/// Adds a variant to the open prefab and shows it.
 Future<void> addVariant(BuildContext context, WidgetRef ref) async {
   final prefab = ref.read(editedPrefabProvider);
   if (prefab == null) return;
@@ -317,7 +289,6 @@ Future<void> addVariant(BuildContext context, WidgetRef ref) async {
     ref,
     prefab.copyWith(
       variants: {
-        // The tree as built is the first.
         if (prefab.variants.isEmpty) 'default': const PrefabVariant('Default'),
         ...prefab.variants,
         key: PrefabVariant(name),
@@ -354,8 +325,6 @@ Future<void> renameVariant(
   );
 }
 
-/// Makes variant [key] the tree itself; the others are kept as they look,
-/// as overrides on it.
 Future<void> makeDefaultVariant(
   BuildContext context,
   WidgetRef ref,
@@ -398,8 +367,6 @@ Future<void> deleteVariant(
   );
 }
 
-/// Hands one value of child [part] back to the tree in the shown variant;
-/// with no [key], all of them.
 Future<void> revertOverride(
   BuildContext context,
   WidgetRef ref,
@@ -428,8 +395,6 @@ Future<void> revertOverride(
   );
 }
 
-/// A new prefab's id from [name]. Prefab rules are keyed by it, so never the
-/// reserved [enabledKey].
 String _freePrefabId(WidgetRef ref, String name) => freeId(
   slugOf(name, 'prefab'),
   {enabledKey, ...ref.read(prefabsProvider).keys},

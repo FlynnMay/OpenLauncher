@@ -1,6 +1,5 @@
 import 'package:openlauncher_domain/save/screens.dart';
 
-/// [name] as a lowercase dashed id; [fallback] if nothing is left.
 String slugOf(String name, [String fallback = 'item']) {
   final slug = name
       .toLowerCase()
@@ -9,17 +8,24 @@ String slugOf(String name, [String fallback = 'item']) {
   return slug.isEmpty ? fallback : slug;
 }
 
-/// Leading package-name parts that carry no meaning.
 const _registries = {
-  'com', 'org', 'net', 'io', 'co', 'app', 'dev', 'me', 'tv', 'edu', 'gov', //
-  'info', 'xyz',
+  'com',
+  'org',
+  'net',
+  'io',
+  'co',
+  'app',
+  'dev',
+  'me',
+  'tv',
+  'edu',
+  'gov',
+  'info',
+  'xyz',
 };
 
-/// Code hosts whose next part is only a username.
 const _hosts = {'gh', 'github', 'gitlab', 'codeberg'};
 
-/// A readable id from a package name: `au.com.tenplay` -> `tenplay`,
-/// `io.github.someone.player.tv` -> `player-tv`.
 String packageSlug(String package) {
   var parts = package.split('.').where((part) => part.isNotEmpty).toList();
   bool registry(String part) =>
@@ -34,7 +40,6 @@ String packageSlug(String package) {
   return slugOf(parts.join('-'), 'app');
 }
 
-/// [wanted], suffixed with a number if it is in [used].
 String freeId(String wanted, Set<String> used) {
   var id = wanted;
   for (var n = 2; used.contains(id); n++) {
@@ -44,13 +49,11 @@ String freeId(String wanted, Set<String> used) {
 }
 
 extension LayoutIds on Layout {
-  /// Ids in use. Screens, containers and other nodes share one id space.
   Set<String> get itemIds => {
     for (final screen in screens) screen.id,
     for (final component in all) component.id,
   };
 
-  /// A new component id from [name].
   String itemIdFor(String name) => freeId(slugOf(name), itemIds);
 
   String containerIdFor([String title = '', String fallback = 'layout']) =>

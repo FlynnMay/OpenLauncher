@@ -5,8 +5,6 @@ import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/nodes/node_values.dart';
 
-/// What `{{<id>...}}` reads for a registry node: its label, id, category
-/// and static values, with what its source reads on top. Null if unknown.
 final nodeDataProvider = Provider.autoDispose.family<Object?, String>((
   ref,
   id,
@@ -22,7 +20,6 @@ final nodeDataProvider = Provider.autoDispose.family<Object?, String>((
   return nodeDataFrom(node, own);
 });
 
-/// What `{{<id>...}}` reads for [node] whose source answered [own].
 Object? nodeDataFrom(Node node, Object? own) => switch (own) {
   null => {
     'text': node.name,
@@ -39,6 +36,5 @@ Object? nodeDataFrom(Node node, Object? own) => switch (own) {
     ...node.data,
     ...parts,
   },
-  // A user value can be any JSON.
   _ => own,
 };

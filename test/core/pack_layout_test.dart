@@ -62,7 +62,6 @@ void main() {
       expect(contents.sources.keys, ['lamp']);
       expect(contents.generators.keys, ['lamp']);
       expect(contents.nodes.single.id, 'p:lamp');
-      // The pack is a node, holding the nodes it defines.
       final node = contents.node;
       expect((node.id, node.name, node.category), ('p', pack.name, 'pack'));
       expect(node.children.single.id, 'p:lamp');

@@ -12,7 +12,6 @@ class _Template {
   final Json modules;
   final Map<String, Json> variants;
 
-  /// The part holding the slot, when not the root.
   final String? part;
 
   Json rootModules(String? variant) =>
@@ -31,7 +30,6 @@ class _Template {
   }
 }
 
-/// As 0.2.0 ships them.
 const _systemTemplates = {
   'system:sidebar': _Template(
     name: '',
@@ -107,7 +105,6 @@ Json _merged(Json base, Json over) => {
     module: {...jsonObject(base[module]), ...jsonObject(value)},
 };
 
-/// What [base] sets and [modules] leave out is null, unsetting it.
 Map<String, Json> _differences(Json modules, Json base) => {
   for (final module in {...modules.keys, ...base.keys})
     if (_valueDifferences(jsonObject(modules[module]), jsonObject(base[module]))

@@ -3,12 +3,8 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/features/modules/scroll_bars.dart';
 import 'package:openlauncher/features/modules/style_drawer.dart';
 
-/// Scrolls a whole screen of tiles, a screen's root or a docked container, which
-/// centres the focused one.
 class ScreenScrollController extends ScrollController {}
 
-/// [child] scrolling down as a whole screen of tiles: see
-/// [ScreenScrollController].
 class ScreenScrollView extends StatefulWidget {
   const ScreenScrollView({
     super.key,
@@ -40,10 +36,6 @@ class _ScreenScrollViewState extends State<ScreenScrollView> {
   );
 }
 
-/// [child] scrolled the ways [node]'s Scroll says and its Layout allows,
-/// under its scroll bars, which look as [values] (its Scroll module's,
-/// templates read) say. Cells scroll across inside their grid; a row or
-/// column scrolls along its line. [screen] centres the focused tile.
 Widget scrolled(
   Node node,
   Map<String, Object?> values,
@@ -53,7 +45,6 @@ Widget scrolled(
   if (node.mode.inLine) {
     final row = node.mode == LayoutMode.row;
     if (!(row ? node.scrollsAcross : node.scrollsDown)) return child;
-    // Cut off a little outside, so a focused child can grow.
     return ClipRect(
       clipper: const Inflated(overhang),
       child: ScrollBars.over(

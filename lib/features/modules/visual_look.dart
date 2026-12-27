@@ -6,17 +6,12 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/style_drawer.dart';
 import 'package:openlauncher/features/modules/variables_drawer.dart';
 
-// What the visual modules share: their values are templates, their style is
-// merged over what is inherited.
-
 Color cssColour(Object? css, [Color otherwise = Colors.white]) =>
     switch (BoxStyle.parseColor(css)) {
       null => otherwise,
       final argb => Color(argb),
     };
 
-/// The node's style, under `style` in [values], over the inherited one,
-/// evaluated.
 Style visualStyle(
   BuildContext context,
   WidgetRef ref,
@@ -26,7 +21,6 @@ Style visualStyle(
   ...styleFromJson(values['style']),
 }, TemplateScope.of(context));
 
-/// Evaluates [template] to text.
 String visualText(BuildContext context, WidgetRef ref, Object? template) {
   if (template is! String) return template == null ? '' : '$template';
   return valueText(

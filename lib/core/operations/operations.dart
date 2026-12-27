@@ -1,6 +1,3 @@
-/// Operations: what code can do, grouped by manager.
-library;
-
 export 'managers/access_operations.dart';
 export 'managers/app_operations.dart';
 export 'managers/input_operations.dart';

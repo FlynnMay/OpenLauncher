@@ -12,7 +12,6 @@ void main() {
     });
   });
 
-  // Each rule may be run alone on any save, by hand or out of order.
   for (final step in migrations) {
     for (final rule in step.rules) {
       group('${step.from} to ${step.to}: ${rule.name}, run alone,', () {
@@ -39,8 +38,6 @@ void main() {
   });
 }
 
-/// A save of every format, by name: each written one, and each brought up
-/// to every later format.
 Map<String, Json> _saves() {
   final written = {'v1': _v1, 'v2': _v2, 'v3': _v3, 'v4': _v4};
   return {
@@ -55,7 +52,6 @@ Map<String, Json> _saves() {
   };
 }
 
-/// As a save read from a file is: every map and list can be changed.
 Json _mutable(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Json;
 
@@ -65,7 +61,6 @@ Map<String, Object?> _button(String id, List<Object?> press) => {
   'on': {'press': press},
 };
 
-/// What 0.1.0 wrote.
 const _v1 = <String, Object?>{
   'v': 1,
   'entities': [
@@ -111,7 +106,6 @@ const _v1 = <String, Object?>{
   ],
 };
 
-/// What 0.1.1 wrote.
 final _v2 = <String, Object?>{
   'v': 2,
   'place': {'name': 'Sydney', 'lat': -33.9, 'lon': 151.2},
@@ -199,7 +193,6 @@ final _v2 = <String, Object?>{
   ],
 };
 
-/// What 0.2.0 wrote.
 const _v3 = <String, Object?>{
   'v': 3,
   'place': {'name': 'Sydney'},
@@ -272,7 +265,6 @@ const _v3 = <String, Object?>{
   ],
 };
 
-/// What this release writes.
 const _v4 = <String, Object?>{
   'v': 4,
   'library': {

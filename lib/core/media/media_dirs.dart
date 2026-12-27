@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// What an upload is for: where it is kept and what it may be.
 enum MediaUse {
   picture('custom-icons', 8 * 1024 * 1024, video: false),
   wallpaper('wallpaper', 300 * 1024 * 1024, video: true);
@@ -24,8 +23,6 @@ final mediaDirProvider = FutureProvider.family<Directory, MediaUse>((
   return Directory(p.join(support.path, use.folder));
 });
 
-/// Where the file [id] kept for its use is, as a picture or video reads it.
-/// The editor reaches them by URL.
 typedef MediaPath = String Function(MediaUse use, String id);
 
 final mediaPathProvider = FutureProvider<MediaPath>((ref) async {

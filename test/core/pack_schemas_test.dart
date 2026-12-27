@@ -8,8 +8,6 @@ import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:openlauncher_domain/schema/pack_schemas.dart';
 import 'package:openlauncher_domain/schema/schema_parts.dart' show commonFile;
 
-/// [file]'s schema with the shared pieces put inside it, so it can be checked
-/// without fetching [commonFile].
 Map<String, Object?> bundled(String file) {
   final schemas = packSchemas();
   final own = Map<String, Object?>.from(
@@ -38,8 +36,6 @@ Object? _withoutCommonFile(Object? json) => switch (json) {
 
 JsonSchema schemaOf(String file) => JsonSchema.create(bundled(file));
 
-/// What is wrong with [json] against [file]'s schema, one line each. A file
-/// of one thing is also checked as that thing, which says where.
 List<String> problemsOf(String file, Object? json) {
   final problems = _errorsOf(schemaOf(file), json);
   final one = bundled(file)[r'$defs'] as Map;

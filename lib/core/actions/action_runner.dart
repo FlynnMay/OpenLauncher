@@ -14,7 +14,6 @@ class ImproperStep extends FormatException {
   const ImproperStep(super.message);
 }
 
-/// Throws [ImproperStep] if there is none.
 ({Node node, Action action}) targetOf(Step step, Iterable<Node> nodes) {
   final id = step.node;
   if (id == null || id.isEmpty) {
@@ -29,7 +28,6 @@ class ImproperStep extends FormatException {
   return (node: node, action: action);
 }
 
-/// An address is checked as it runs.
 bool isProper(Step step, Iterable<Node> nodes) {
   if (step.isAddress) return true;
   try {
@@ -40,7 +38,6 @@ bool isProper(Step step, Iterable<Node> nodes) {
   }
 }
 
-/// Every entity's, first of each name, when [target] is known only as it runs.
 Map<String, Action> actionsOf(String? target, Iterable<Node> nodes) {
   if (nodes.byId(target) case final node?) return node.actions;
   final everyAction = nodes.expand((node) => node.actions.entries);
@@ -51,7 +48,6 @@ Map<String, Action> actionsOf(String? target, Iterable<Node> nodes) {
   return firstOfEach;
 }
 
-/// Keeps only the arguments [action] lets a step add.
 Step retargeted(Step step, String target, String name, Action? action) => Step(
   name,
   node: target,
@@ -68,8 +64,6 @@ class ActionRunner {
 
   final Ref _ref;
 
-  /// Returns a message for the user, or null. Throws [ImproperStep] if [step]
-  /// cannot be done as written.
   Future<String?> run(
     Step step, {
     ActionScreen? screen,
@@ -130,7 +124,6 @@ class ActionRunner {
     );
   }
 
-  /// A step after an action, filled like it: an operation and what it gives.
   FollowUp _followUpOf(Step next, Map<String, Object?> scope) {
     final address = '${_filled(next.name, scope)}';
     return (
@@ -142,8 +135,6 @@ class ActionRunner {
     );
   }
 
-  /// An action a node keeps private or protected is for that node and what
-  /// is under it; one asked from outside, such as the web, is declined.
   void _requireOpenTo(Step step, Node node, Action action, String? caller) {
     final within =
         caller != null &&
@@ -158,7 +149,6 @@ class ActionRunner {
     }
   }
 
-  /// A web address is the `url` of the request it makes.
   Map<String, Object?> _withUrl(String address, Map<String, Object?> args) =>
       isWebAddress(address) ? {...args, 'url': address} : args;
 
@@ -175,14 +165,11 @@ class ActionRunner {
     };
   }
 
-  /// [value] with every template in it filled, however deep.
   Object? _filled(Object? value, Map<String, Object?> scope) => fillTemplates(
     value,
     (template) => readTemplate(_ref.read, template, scope),
   );
 
-  /// Runs [operation] locally. The web editor overrides this to forward
-  /// device operations to the TV, as the [step] that asked for them.
   @protected
   Future<String?> carryOut(
     Operation operation,
@@ -196,8 +183,6 @@ class ActionRunner {
     return message;
   }
 
-  /// Runs what comes after an action, through [carryOut] again so the web
-  /// editor still sends the TV's work to the TV.
   Future<void> _followUp(FollowUp next, String? nodeId) {
     final operation = _operationAt(next.address);
     return carryOut(

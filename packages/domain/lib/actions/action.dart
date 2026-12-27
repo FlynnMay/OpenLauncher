@@ -4,8 +4,6 @@ import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/json/shallow_equality.dart';
 import 'package:openlauncher_domain/nodes/node_access.dart';
 
-/// What a node offers to be told to do: the operation it runs, what it gives
-/// it, and the steps that follow. Saved as `{"do", "with", "then", ...}`.
 @immutable
 class Action {
   const Action({
@@ -18,25 +16,18 @@ class Action {
     this.access = NodeAccess.public,
   });
 
-  /// The operation's address; saved as `do`.
   final String operation;
 
-  /// Saved as `with`. A template reads the node as `self`.
   final Map<String, Object?> bound;
 
-  /// Arguments a step may add, each with its allowed values; empty is any.
   final Map<String, List<String>> args;
 
-  /// Display name; empty for the name it goes by.
   final String label;
 
-  /// Default icon for a button that does this.
   final String icon;
 
-  /// Done next, in order, once this has succeeded.
   final List<Step> then;
 
-  /// Who can tell it to run.
   final NodeAccess access;
 
   static Action? fromJson(Object? json) => switch (json) {

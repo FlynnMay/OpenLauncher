@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Confirms removing something with contents; [does] is the confirm
-/// button's label.
 Future<bool> sureToRemove(BuildContext context, String title, String does) =>
     confirm(
       context,
@@ -11,7 +9,6 @@ Future<bool> sureToRemove(BuildContext context, String title, String does) =>
       does,
     );
 
-/// A confirmation dialog; [does] is the confirm button's label.
 Future<bool> confirm(
   BuildContext context,
   String title,
@@ -37,7 +34,6 @@ Future<bool> confirm(
     ) ??
     false;
 
-/// Asks for a name; null if cancelled.
 Future<String?> askName(
   BuildContext context,
   String suggested, {

@@ -4,7 +4,6 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/modules/module_edit_context.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
-/// Which of the TV's widgets it shows.
 List<Widget> appWidgetEditor(ModuleEdit edit) => [
   Consumer(
     builder: (context, ref, _) {

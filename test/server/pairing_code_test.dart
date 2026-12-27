@@ -45,7 +45,6 @@ void main() {
     now = now.add(const Duration(minutes: 1));
     expect(pairing.take(pairing.value!), PairAttempt.paired);
 
-    // A pairing starts the doubling over.
     failFive(pairing);
     expect(pairing.lockedFor, const Duration(seconds: 30));
   });

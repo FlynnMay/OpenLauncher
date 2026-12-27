@@ -8,7 +8,6 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/focus_drawer.dart';
 import 'package:openlauncher/features/settings/settings_screen.dart';
 
-/// [step] with the templates in its node and arguments read in [scope].
 Step filledStep(Step step, Watch watch, Map<String, Object?> scope) {
   Object? filled(Object? value) => value is String && value.contains('{{')
       ? readTemplate(watch, value, scope)
@@ -26,8 +25,6 @@ Step filledStep(Step step, Watch watch, Map<String, Object?> scope) {
   );
 }
 
-/// [container] without the nodes in it whose press cannot be done as its
-/// variables stand.
 Node offeredIn(Node container, Watch watch, Iterable<Node> nodes) {
   final scope = scopeOf(watch, container.id, container.vars, const {}).inner;
   bool proper(Node node) => (node.on[Trigger.press] ?? const []).every(
@@ -42,13 +39,11 @@ Node offeredIn(Node container, Watch watch, Iterable<Node> nodes) {
   return pruned(container);
 }
 
-/// What can be pressed in [container], of what [offeredIn] leaves.
 List<Node> offeredFor(Node container, Watch watch, Iterable<Node> nodes) => [
   for (final node in offeredIn(container, watch, nodes).all.skip(1))
     if (node.on[Trigger.press]?.isNotEmpty ?? false) node,
 ];
 
-/// Runs a container's chain [steps] in order; a declined one is reported.
 Future<void> runChain(
   BuildContext context,
   WidgetRef ref,
@@ -68,7 +63,6 @@ Future<void> runChain(
   }
 }
 
-/// Runs a tile's triggers.
 class TileActions {
   TileActions(
     this._context,
@@ -83,18 +77,14 @@ class TileActions {
   final WidgetRef _ref;
   final Triggers triggers;
 
-  /// Variables that action arguments may read, e.g. `{{source.id}}`.
   final Map<String, Object?> scope;
 
   final String? component;
 
-  /// The docked container the tile is in, if a press closes it.
   final String? popup;
 
   bool has(Trigger trigger) => triggers[trigger]?.isNotEmpty ?? false;
 
-  /// What the remote does to a focusable node: press, hold, and focus or
-  /// blur, each only if it has a chain.
   RemoteCalls get remote => (
     press: () => fire(Trigger.press),
     hold: has(Trigger.hold)

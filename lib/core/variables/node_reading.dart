@@ -6,14 +6,6 @@ import 'package:openlauncher/core/variables/scope.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// What `{{root...}}` reads for the address [root], as the node [reader].
-/// A plain id reads as it always did; children, modules and the words `self`,
-/// `parent` and `root` are followed through the tree, each hop by the access
-/// of what it reaches.
 final nodeValueProvider = Provider.autoDispose
     .family<Object?, ({String root, String? reader})>((ref, ask) {
       final path = NodePath.parse(ask.root);
@@ -33,10 +25,6 @@ final nodeValueProvider = Provider.autoDispose
       );
       return reading.read(path);
     });
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 class _NodeReading {
   _NodeReading(this._watch, this._layout, this._prefabs, this._reader);

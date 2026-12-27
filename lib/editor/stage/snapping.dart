@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 
-/// Whether nodes without a layout around them snap to [snapStepProvider]'s
-/// grid, which is drawn while it is on. Off by default.
 final snapProvider = NotifierProvider<Snap, bool>(Snap.new);
 
 class Snap extends Notifier<bool> {
@@ -14,7 +12,6 @@ class Snap extends Notifier<bool> {
   void set(bool snap) => state = snap;
 }
 
-/// Cell size of the snap grid, in TV pixels.
 final snapStepProvider = NotifierProvider<SnapStep, double>(SnapStep.new);
 
 class SnapStep extends Notifier<double> {
@@ -25,16 +22,12 @@ class SnapStep extends Notifier<double> {
       state = step.clamp(minSnapStep, maxSnapStep).toDouble();
 }
 
-/// Default step for snapped placement without a layout, in TV pixels.
 const freeStep = 8.0;
 const minSnapStep = 1.0, maxSnapStep = 200.0;
 
-/// The placement step in [container]: whole cells, or without a layout TV
-/// pixels, [step] apart while [snap] is on.
 double stepIn(Node container, {required bool snap, double step = freeStep}) =>
     container.mode == LayoutMode.free && snap ? step : 1;
 
-/// [value] rounded to a multiple of [step], to two decimals.
 double snapTo(double value, double step) =>
     ((value / step).roundToDouble() * step * 100).roundToDouble() / 100;
 
@@ -55,7 +48,6 @@ class SnapButton extends ConsumerWidget {
           : 'Snap to grid: off',
       icon: Icon(snap ? Icons.grid_on_outlined : Icons.grid_off_outlined),
       onSelected: (size) {
-        // 0 is the toggle row.
         if (size == 0) return ref.read(snapProvider.notifier).set(!snap);
         ref.read(snapStepProvider.notifier).set(size);
         ref.read(snapProvider.notifier).set(true);
@@ -117,14 +109,12 @@ class SnapButton extends ConsumerWidget {
   }
 }
 
-/// Lines every [step] pixels over a free container while snapping is on.
 class SnapGrid extends StatelessWidget {
   const SnapGrid({super.key, required this.step, required this.child});
 
   final double step;
   final Widget child;
 
-  /// Closer than this, lines are a blur.
   static const _least = 4.0;
 
   @override

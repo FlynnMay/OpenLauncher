@@ -6,8 +6,6 @@ import 'package:openlauncher/core/values/values.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 
-/// A template text field with a value picker and a live preview. Committed on
-/// Enter or blur.
 class TemplateField extends ConsumerStatefulWidget {
   const TemplateField({
     super.key,
@@ -24,7 +22,6 @@ class TemplateField extends ConsumerStatefulWidget {
 }
 
 class _TemplateFieldState extends ConsumerState<TemplateField> {
-  /// Most fields of a user value the picker lists.
   static const _mostParts = 40;
 
   late final _text = TextEditingController(text: widget.value);
@@ -38,7 +35,6 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
     if (value != widget.value) widget.onChanged(value);
   }
 
-  /// Inserts `{{path}}` at the cursor.
   void _insert(String path) {
     final text = _text.text;
     final at = switch (_text.selection) {
@@ -52,7 +48,6 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
   @override
   void didUpdateWidget(TemplateField old) {
     super.didUpdateWidget(old);
-    // Updated from outside while not focused.
     if (widget.value != old.value && !_focus.hasFocus) {
       _text.text = widget.value;
     }
@@ -65,7 +60,6 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
     super.dispose();
   }
 
-  /// Shows the picker for [values] and inserts the choice.
   Future<void> _choose(Map<String, List<String>> values) async {
     final path = await showDialog<String>(
       context: context,
@@ -100,7 +94,6 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
       for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
         if (node.source != null && own.byId(node.id) == null) node,
     ];
-    // Watched so each value's current fields can be offered.
     final values = {
       for (final node in [...fed, ...own])
         node.name: [

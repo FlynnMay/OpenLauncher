@@ -4,7 +4,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/editing/editing.dart';
 
-/// Display name of a dock.
 String barName(String dock) => switch (dock) {
   'left' => 'Left',
   'right' => 'Right',
@@ -14,7 +13,6 @@ String barName(String dock) => switch (dock) {
   _ => dock,
 };
 
-/// A size that is automatic, fill, or a number of TV pixels.
 class ExtentBox extends StatelessWidget {
   const ExtentBox({
     super.key,
@@ -26,11 +24,8 @@ class ExtentBox extends StatelessWidget {
 
   final String label;
 
-  /// Null for default, [OverlayModule.fill] for fill.
   final double? value;
 
-  /// The default, used as the starting number; null if it is as big as what
-  /// is in it.
   final double? defaultValue;
   final void Function(double? value) onChanged;
 
@@ -84,12 +79,10 @@ class ExtentBox extends StatelessWidget {
   }
 }
 
-/// Where a container is docked and, once it is, its size and how it opens.
 List<Widget> dockFields(
   Node container,
   void Function(Node Function(Node container) how) change,
 ) {
-  // The dock's defaults.
   final defaults = Node.layout(id: '', overlay: {'dock': ?container.dock});
   final values = container.values(overlayModule.name) ?? const {};
   final [dock, ...rest] = [
@@ -130,8 +123,6 @@ List<Widget> dockFields(
   ];
 }
 
-/// Lets go of the selected docked container for a moment, so it closes and
-/// opens.
 class _Replay extends ConsumerWidget {
   const _Replay();
 

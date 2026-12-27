@@ -10,15 +10,11 @@ import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/packs/pack_node.dart';
 
-/// What [pack] asks the user for: its variables. A plain value is saved as an
-/// override of the pack's node; a secret goes to the TV on its own and is
-/// never shown again.
 class PackVariablesForm extends ConsumerWidget {
   const PackVariablesForm(this.pack, {super.key});
 
   final Pack pack;
 
-  /// Saves [values]; one that is not there goes back to the pack's own.
   void _override(Document doc, Map<String, Object?> values) =>
       doc.override(pack.id, {
         for (final name in pack.variableFields.keys)

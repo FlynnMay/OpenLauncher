@@ -3,7 +3,6 @@ import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/updates/update_controller.dart';
 
-/// Updates of the launcher itself. Where they come from is not an argument.
 class UpdateOperationsManager extends OperationsManager {
   UpdateOperationsManager(this._ref);
 

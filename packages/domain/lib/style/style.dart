@@ -1,9 +1,7 @@
 import 'package:openlauncher_domain/fields/field.dart';
 
-/// A component's saved style: property name -> value.
 typedef Style = Map<String, Object?>;
 
-/// One style property, described as data for the editor.
 class StyleProp extends Field {
   const StyleProp(
     super.key,
@@ -18,12 +16,9 @@ class StyleProp extends Field {
     super.unset = 'Default',
   });
 
-  /// Whether children inherit it unless they set their own.
   final bool inherits;
 }
 
-/// Every style property. A new one goes here, in the key list of whatever
-/// takes it, and where it is drawn.
 const styleProps = [
   StyleProp('background', 'Background', FieldType.fill),
   StyleProp('borderColor', 'Border colour', FieldType.colour),
@@ -86,7 +81,6 @@ const styleProps = [
     inherits: true,
     choices: {'left': 'Left', 'center': 'Centre', 'right': 'Right'},
   ),
-  // A container's scroll bar. Read by `ScrollbarStyle.of`.
   StyleProp(
     'scrollbarSide',
     'Position',
@@ -194,7 +188,6 @@ const styleProps = [
   ),
 ];
 
-/// Properties of any box.
 const boxStyle = [
   'background',
   'borderColor',
@@ -206,7 +199,6 @@ const boxStyle = [
   'shadow',
 ];
 
-/// Properties of a container's scroll bar.
 const scrollbarStyle = [
   'scrollbarSide',
   'scrollbarSize',
@@ -226,16 +218,13 @@ const scrollbarStyle = [
   'scrollbarTrackRadius',
 ];
 
-/// Text properties; containers pass these down.
 const textStyle = ['color', 'fontSize', 'fontWeight', 'textAlign'];
 
-/// The properties named [keys], in declaration order.
 List<StyleProp> stylePropsOf(Iterable<String> keys) => [
   for (final prop in styleProps)
     if (keys.contains(prop.key)) prop,
 ];
 
-/// Never throws; anything unreadable is an empty style.
 Style styleFromJson(Object? json) => switch (json) {
   final Map<Object?, Object?> style => {
     for (final MapEntry(:key, :value) in style.entries)
@@ -244,11 +233,9 @@ Style styleFromJson(Object? json) => switch (json) {
   _ => const {},
 };
 
-/// Merges [values] over [style]; null removes a property.
 Style withStyle(Style style, Style values) =>
     {...style, ...values}..removeWhere((_, value) => value == null);
 
-/// The inherited properties of [style].
 Style inheritedOf(Style style) => {
   for (final prop in styleProps)
     if (prop.inherits && style[prop.key] != null) prop.key: style[prop.key],

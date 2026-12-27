@@ -11,8 +11,6 @@ import 'package:openlauncher/editor/panels/object_tree.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher/features/home/node_thumbnail.dart';
 
-/// Everything that can be added: dragged onto the screen or tapped to go to
-/// the inbox. Dragging something back here removes it.
 class Catalogue extends ConsumerStatefulWidget {
   const Catalogue({super.key});
 
@@ -25,7 +23,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
 
   static const _memory = ValueKey('catalogue closed');
 
-  /// The headings that are closed.
   late final Set<String> _closed = {
     ...?PageStorage.maybeOf(context)?.readState(context, identifier: _memory)
         as Set<String>?,
@@ -39,23 +36,17 @@ class _CatalogueState extends ConsumerState<Catalogue> {
         ?.writeState(context, {..._closed}, identifier: _memory);
   }
 
-  /// The headings and what is under them: the primitives, each pack's, and
-  /// the user's.
   List<_Group> _groups(LauncherConfig config) {
-    // New ids are free in what is being edited; a prefab holds no new docked
-    // container, nor itself.
     final open = ref.watch(editedPrefabProvider);
     final layout = ref.watch(editedLayoutProvider) ?? config.layout;
     final visuals = ref.watch(tvStateProvider).value?.visuals ?? const [];
     final prefabs = ref.watch(prefabsProvider);
     final counts = placedCounts(config.layout);
-    // Only an entity some prefab is the card of can be placed.
     final all = [
       for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
         if (cardFor(prefabs, node.category) != null) node,
     ];
     final own = {for (final node in config.nodes) node.id};
-    // A pack's ids start with its own; the user's have none.
     String? packOf(String id) => switch (id.indexOf(':')) {
       -1 => null,
       final at => id.substring(0, at),
@@ -65,7 +56,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
       for (final pack in ref.watch(packsProvider).value ?? const <Pack>[])
         pack.id: pack.name,
     };
-    // An edit of a pack's prefab is that prefab, under its pack.
     _Offer? prefabOffer(Prefab prefab) =>
         open != null && holdsPrefab(prefab.id, open.id, prefabs)
         ? null
@@ -80,9 +70,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
             ),
             prefab: prefab,
           );
-    // A new instance that docks. With a card it comes as that card, opening
-    // it, named and given its final id when placed; without, it goes to an
-    // edge.
     _Offer? dockedOffer(Prefab prefab) {
       if (open != null) return null;
       final card = prefabs[prefab.card];
@@ -113,7 +100,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
       );
     }
 
-    // One that docks on an edge, or is opened by a card, is placed apart.
     _Offer? offerOf(Prefab prefab) =>
         prefab.card != null || prefab.root.edge != null
         ? dockedOffer(prefab)
@@ -138,15 +124,12 @@ class _CatalogueState extends ConsumerState<Catalogue> {
     };
     List<_Offer> nodes(Iterable<Node> which) {
       final offers = [for (final one in which) ?node(one)];
-      // Unplaced first.
       return [
         ...offers.where((offer) => offer.count == 0),
         ...offers.where((offer) => offer.count != 0),
       ];
     }
 
-    // A pack's templates, prefabs and entities; entities by category, those
-    // alone in theirs together.
     _Group packGroup(String pack) {
       final made = [
         for (final node in all)
@@ -177,8 +160,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
 
     return [
       _Group('Primitives', [
-        // A node with no modules, to hold others; it takes what it needs
-        // from Add module.
         _Offer(
           Dragged(
             item: Node(id: layout.itemIdFor('empty')).sized(6, 3),
@@ -205,7 +186,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
       })
         packGroup(pack),
       _Group('User prefabs', [
-        // A card for each instance a card opens.
         for (final container in config.layout.all)
           if (prefabs[prefabs[container.prefab]?.card]?.instance(
                 container.id,
@@ -230,7 +210,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
     ];
   }
 
-  /// [group]'s heading under [path], and while open what is under it.
   List<Widget> _slivers(
     _Group group,
     String query,
@@ -239,7 +218,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
     int depth = 0,
   }) {
     final key = path.isEmpty ? group.title : '$path/${group.title}';
-    // A search shows every match.
     final open = query.isNotEmpty || !_closed.contains(key);
     return [
       SliverToBoxAdapter(
@@ -263,7 +241,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
                     null => null,
                     final prefab => () => openPrefab(ref, prefab.id),
                   },
-                  // A new docked instance goes to an edge, not a container.
                   onTap: () => switch (offer.dragged.docks) {
                     final template? => dockPrefabSomewhere(
                       context,
@@ -339,7 +316,6 @@ class _CatalogueState extends ConsumerState<Catalogue> {
   }
 }
 
-/// A heading: what is under it, then the headings under it.
 class _Group {
   const _Group(this.title, [this.offers = const [], this.groups = const []]);
 
@@ -347,7 +323,6 @@ class _Group {
   final List<_Offer> offers;
   final List<_Group> groups;
 
-  /// What matches [query], without headings left empty; null if nothing.
   _Group? matching(String query) {
     final offers = [
       for (final offer in this.offers)
@@ -370,13 +345,10 @@ class _Offer {
 
   final Dragged dragged;
 
-  /// The prefab it is an instance of, which can be opened.
   final Prefab? prefab;
 
-  /// Whether the picture gets a card background.
   final bool backed;
 
-  /// How many times it is already placed.
   final int count;
 }
 

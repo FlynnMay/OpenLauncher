@@ -18,8 +18,6 @@ import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/components/pack_icon.dart';
 import 'package:openlauncher_domain/edits/prefab_edits.dart';
 
-/// The launcher's own Material set as `tool/material_pack.dart` wrote it,
-/// with no font loaded.
 final materialSet = IconSet.fromJson(
   'material',
   jsonDecode(File('packs/material/icons/material.json').readAsStringSync()),
@@ -36,7 +34,6 @@ const materialPack = Pack(
   files: ['fonts/material-symbols-outlined.ttf', 'icons/material.json'],
 );
 
-/// The launcher's own System pack as it is in `packs/system`.
 final systemPack =
     Pack.fromJson(
       jsonDecode(File('packs/system/pack.json').readAsStringSync()),
@@ -60,8 +57,6 @@ final systemPack =
       ]..sort(),
     );
 
-/// The System pack's prefabs as the launcher reads them, by file name: the
-/// app card first.
 List<Prefab> get systemPrefabs => _systemContents.prefabs;
 
 final _systemContents = PackContents.parse(systemPack, {
@@ -69,7 +64,6 @@ final _systemContents = PackContents.parse(systemPack, {
     path: File('packs/system/$path').readAsStringSync(),
 });
 
-/// The System pack's starting layout, with [order] placed in its inbox.
 Layout homeLayout([List<String> order = const []]) {
   final home = _systemContents.starting!;
   return home.rebuild(
@@ -79,7 +73,6 @@ Layout homeLayout([List<String> order = const []]) {
   );
 }
 
-// What the System pack names, as tests write it.
 const cardPrefabId = 'system:app-card';
 const folderPrefabId = 'system:folder-card';
 const folderId = 'system:folder';
@@ -92,17 +85,13 @@ const sourceNode = '{{source.id}}';
 String appId(String package) => 'system:app/$package';
 String inputId(String input) => 'system:input/$input';
 
-/// The System pack's prefab [id].
 Prefab systemPrefab(String id) =>
     systemPrefabs.firstWhere((prefab) => prefab.id == id);
 
-/// The System pack's prefabs by id.
 Map<String, Prefab> get systemPrefabMap => {
   for (final prefab in systemPrefabs) prefab.id: prefab,
 };
 
-/// An instance of [prefab], the app card unless said, handed [nodeId] in
-/// its `source` variable, as the System pack's cards take it.
 Node cardOf(
   String nodeId, {
   required String id,
@@ -130,8 +119,6 @@ Node cardOf(
   on: on,
 );
 
-/// A node drawing [visual] with [values], as tests write one. A press or a
-/// hold among [on] gives it the focus, as the editor does.
 Node drawn(
   String id,
   String visual, {
@@ -155,10 +142,8 @@ Node drawn(
   },
 ).sized(w, h, x: x, y: y);
 
-/// [cardOf] as `withNodes` places an entity.
 Node? placedCard(String nodeId, String id) => cardOf(nodeId, id: id);
 
-/// [instance] holding [nodes] in its slot [slot].
 Node holding(Node instance, List<Node> nodes, {String slot = 'content'}) =>
     instance.copyWith(
       children: [
@@ -169,16 +154,12 @@ Node holding(Node instance, List<Node> nodes, {String slot = 'content'}) =>
       ],
     );
 
-/// A new folder holding [children], as the editor makes it from the System
-/// pack's prefab.
 Node folderOf(String id, {String title = '', List<Node> children = const []}) =>
     holding(
       dockedInstance(systemPrefab(folderId), id),
       children,
     ).copyWith(name: title);
 
-/// A section headed [name], an instance of the System pack's Section holding
-/// [children], laid out as [layout] says.
 Node section(
   String id,
   String name, {
@@ -194,42 +175,29 @@ Node section(
   },
 );
 
-/// A new sidebar on [edge] holding [children], as the editor makes it from
-/// the System pack's prefab.
 Node sidebarOf(String id, String edge, {List<Node> children = const []}) =>
     holding(dockedInstance(systemPrefab(sidebarId), id, dock: edge), children);
 
-/// [instance] as the launcher draws it: a plain container.
 Node drawnInstance(Node instance) => resolved(instance, systemPrefabMap);
 
-/// The chains of the System pack's sidebar.
 Triggers barTriggers() => systemPrefab(sidebarId).root.on;
 
-/// The chains of the System pack's folder.
 Triggers folderTriggers() => systemPrefab(folderId).root.on;
 
-/// A new config, as the store gives it: the starting layout, not the user's.
 LauncherConfig get startingConfig =>
     LauncherConfig(layout: homeLayout(), ownLayout: false);
 
-/// What the System pack holds, for the editor's tests, whose packs come
-/// from a stand-in TV.
 final systemContents = packContentsProvider.overrideWith(
   (ref) async => [_systemContents],
 );
 
-/// The launcher as tests run it: the packs in `packs/` installed, read from
-/// there rather than through the pack store, and no font loaded.
 final List<Override> launcherOverrides = launcherOverridesKeeping(
   MemoryLastScreenStore(),
 );
 
-/// [launcherOverrides], with the screen shown last kept in [lastScreen].
 List<Override> launcherOverridesKeeping(LastScreenStore lastScreen) => [
-  // A real file never finishes under a widget test's clock.
   lastScreenStoreProvider.overrideWithValue(lastScreen),
   packsProvider.overrideWith((ref) async => [materialPack, systemPack]),
-  // Read at once: real file reads never finish under a widget test's clock.
   packReaderProvider.overrideWithValue((pack, path) async {
     final file = File('packs/${pack.id}/$path');
     return file.existsSync() ? file.readAsBytesSync() : null;
@@ -243,15 +211,12 @@ List<Override> launcherOverridesKeeping(LastScreenStore lastScreen) => [
   ),
 ];
 
-/// The drawn icon saved as [name].
 Finder packIcon(String name) => find.byWidgetPredicate(
   (widget) => widget is PackIcon && widget.name == name,
 );
 
-/// Enough of a font for the store, which only looks at how it starts.
 final fontBytes = Uint8List.fromList([0, 1, 0, 0, 0, 0, 0, 0]);
 
-/// A zip of [files], by path; a string is written as text.
 Uint8List zipOf(Map<String, Object> files) {
   final archive = Archive();
   for (final MapEntry(key: path, value: content) in files.entries) {
@@ -265,7 +230,6 @@ Uint8List zipOf(Map<String, Object> files) {
   return ZipEncoder().encodeBytes(archive);
 }
 
-/// A pack's zip: [id] with one icon set of the same name holding [icons].
 Uint8List packZip(
   String id, {
   String version = '1',
@@ -284,25 +248,20 @@ Uint8List packZip(
   }),
 });
 
-/// A zip of the pack in `packs/<id>`, as `tool/build_packs.dart` makes it.
 Uint8List folderZip(String id) => zipOf({
   for (final file in Directory('packs/$id').listSync(recursive: true))
     if (file is File)
       file.path.substring('packs/$id/'.length): file.readAsBytesSync(),
 });
 
-/// Lets [container]'s pack store finish unpacking into its folder, which a
-/// test is about to delete, then disposes it.
 Future<void> closePacks(ProviderContainer container) async {
   try {
     await container.read(packStoreProvider).list();
-  } on Object {
-    // Nothing is being written.
+  } finally {
+    container.dispose();
   }
-  container.dispose();
 }
 
-/// The app's assets holding [zips] as built-in packs, by id.
 class BundledPacks extends CachingAssetBundle {
   BundledPacks([this.zips = const {}]);
 
@@ -327,6 +286,5 @@ class BundledPacks extends CachingAssetBundle {
 }
 
 extension Holds on Node {
-  /// This instance holding [children] in its `content` slot.
   Node holds({required List<Node> children}) => holding(this, children);
 }

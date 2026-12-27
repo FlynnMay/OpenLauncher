@@ -10,7 +10,6 @@ import 'package:openlauncher/editor/stage/layers.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 
-/// One focus move: from where, to where, in which direction.
 @immutable
 class _Move {
   const _Move(this.layer, this.from, this.to, this.item);
@@ -18,7 +17,6 @@ class _Move {
   final EditLayer layer;
   final Rect from, to;
 
-  /// The component it starts on, if any.
   final String? item;
 
   @override
@@ -33,7 +31,6 @@ class _Move {
   int get hashCode => Object.hash(layer, from, to, item);
 }
 
-/// Paints the enabled overlays over the launcher's screen. Not interactive.
 class LayerStack extends ConsumerStatefulWidget {
   const LayerStack({super.key, required this.navigator});
 
@@ -44,11 +41,8 @@ class LayerStack extends ConsumerStatefulWidget {
 }
 
 class _LayerStackState extends ConsumerState<LayerStack> {
-  /// Every D-pad move possible on the current screen, using the launcher's
-  /// own [navigate].
   List<_Move> _find() {
     final screen = context.findRenderObject();
-    // The front focus scope: the home screen or the last popup.
     final scope = widget.navigator.currentState?.focusNode.children
         .whereType<FocusScopeNode>()
         .lastOrNull;
@@ -64,7 +58,6 @@ class _LayerStackState extends ConsumerState<LayerStack> {
       spots.add(
         NavSpot(
           node,
-          // In the launcher screen's coordinates.
           MatrixUtils.transformRect(
             box.getTransformTo(screen),
             Offset.zero & box.size,
@@ -95,7 +88,6 @@ class _LayerStackState extends ConsumerState<LayerStack> {
     final layers = ref.watch(layersProvider);
     final selected = ref.watch(selectionProvider);
     if (layers.isEmpty) return const SizedBox.shrink();
-    // Recomputed after every frame; scrolling and popups do not notify.
     return AfterFrame<List<_Move>>(
       read: _find,
       same: listEquals,
@@ -103,7 +95,6 @@ class _LayerStackState extends ConsumerState<LayerStack> {
         child: CustomPaint(
           painter: _MovesPainter([
             for (final move in moves ?? const <_Move>[])
-              // With a selection, only moves from it.
               if (layers.contains(move.layer) &&
                   (selected.isEmpty || selected.contains(move.item)))
                 move,
@@ -114,7 +105,6 @@ class _LayerStackState extends ConsumerState<LayerStack> {
   }
 }
 
-/// An arrow per move, from the edge left to the edge reached.
 class _MovesPainter extends CustomPainter {
   const _MovesPainter(this.moves);
 
@@ -132,7 +122,6 @@ class _MovesPainter extends CustomPainter {
           direction == NavDirection.left || direction == NavDirection.right;
       final forwards =
           direction == NavDirection.right || direction == NavDirection.down;
-      // Offset so the two directions do not overlap.
       final shift = forwards ? 5.0 : -5.0;
       var start = sideways
           ? Offset(forwards ? a.right : a.left, a.center.dy + shift)
@@ -140,7 +129,6 @@ class _MovesPainter extends CustomPainter {
       var end = sideways
           ? Offset(forwards ? c.left : c.right, c.center.dy + shift)
           : Offset(c.center.dx + shift, forwards ? c.top : c.bottom);
-      // Centre to centre when the rects overlap.
       final travel = sideways ? end.dx - start.dx : end.dy - start.dy;
       if (travel * (forwards ? 1 : -1) < 4) {
         final aside = sideways ? Offset(0, shift) : Offset(shift, 0);
@@ -164,7 +152,6 @@ class _MovesPainter extends CustomPainter {
         ..strokeWidth = width
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      // A dark edge, to stand out on any wallpaper.
       canvas.drawPath(arrow, stroke(const Color(0xB3000000), 4));
       canvas.drawPath(arrow, stroke(move.layer.colour, 2));
     }

@@ -19,8 +19,6 @@ import 'package:openlauncher/server/config_server.dart';
 
 import '../support/packs.dart';
 
-/// Containers drawn as nodes, nearest first.
-/// The box a container on cells was given before it was a Style's own.
 const _boxed = {'padding': 16, 'clip': true};
 
 final _container = find.byWidgetPredicate(
@@ -51,7 +49,6 @@ void main() {
     expect(find.text('Alpha'), findsWidgets);
     expect(find.text('Beta'), findsWidgets);
 
-    // First entity has focus on start; D-pad centre launches it.
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(platform.launched, ['pkg.a']);
@@ -91,8 +88,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// A home screen of [containers] one under another, each five rows tall,
-    /// with room on the left for a sidebar, and [docked] on it.
     Screen home(List<Node> containers, [List<Node> docked = const []]) =>
         Screen(
           id: Layout.homeId,
@@ -108,7 +103,6 @@ void main() {
           ),
         );
 
-    /// The docked container [id] as drawn.
     Finder dock(String id) => find.byWidgetPredicate(
       (widget) => widget is DockedNode && widget.container.id == id,
     );
@@ -125,7 +119,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('App info'), findsOneWidget);
 
-      // The button is still down: holding on and letting go choose nothing.
       await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
@@ -150,8 +143,6 @@ void main() {
       await tester.pump(FocusTile.holdTime);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
-      // Removing is the layout's to do: the button names what the menu is
-      // about, which the menu says in a variable of its own.
       for (var i = 0; i < 3; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       }
@@ -209,11 +200,9 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // Neither can be done to the clock: the menu is not shown.
       await openFor('system:clock');
       expect(find.text('Start it'), findsNothing);
 
-      // An app has nothing to play.
       await openFor('system:app/pkg.a');
       expect(find.text('Start it'), findsOneWidget);
       expect(find.text('Play it'), findsNothing);
@@ -331,11 +320,9 @@ void main() {
       );
       expect(find.text('Favourites'), findsOneWidget);
       expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsOneWidget);
-      // Beta is in the folder: only its picture shows, on the folder's face.
       expect(find.text('Beta'), findsOneWidget);
       expect(find.text('Gamma'), findsWidgets);
 
-      // The folder is the first thing on screen, so it has the focus.
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(find.text('Beta'), findsNWidgets(3));
@@ -386,12 +373,10 @@ void main() {
       final section = decorations.firstWhere((d) => d.gradient != null);
       final gradient = section.gradient! as LinearGradient;
       expect(gradient.colors, const [Color(0xCC3D5AFE), Color(0x00000000)]);
-      // 90 degrees runs left to right.
       final begin = gradient.begin as Alignment,
           end = gradient.end as Alignment;
       expect((begin.x, end.x), (-1, 1));
       expect(begin.y, closeTo(0, 1e-9));
-      // The outline is painted over the container, by a decoration of its own.
       expect(
         decorations.map((d) => d.border?.top.color),
         contains(const Color(0x55FFFFFF)),
@@ -409,7 +394,6 @@ void main() {
         (node.decoration! as BoxDecoration).color,
         const Color(0xFFB71C1C),
       );
-      // Still works as an entity.
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(platform.launched, ['pkg.a']);
@@ -444,8 +428,6 @@ void main() {
           ).normalised(),
         ),
       );
-      // Alpha has no icon here, so its name is still what its picture
-      // shows; the label under it is not painted. Beta has both.
       expect(find.text('Alpha'), findsNWidgets(2));
       bool nameShown(String name) => tester
           .widget<Visibility>(
@@ -459,7 +441,6 @@ void main() {
           .visible;
       expect((nameShown('Alpha'), nameShown('Beta')), (false, true));
       expect(find.text('Beta'), findsNWidgets(2));
-      // The picture is the size it would be with its name showing.
       Size picture(String name) => tester.getSize(
         find
             .ancestor(
@@ -501,7 +482,6 @@ void main() {
           ).normalised(),
         ),
       );
-      // The whole tile, which does not grow when focused as its picture does.
       Rect tile(String name) => tester.getRect(
         find
             .ancestor(
@@ -515,8 +495,6 @@ void main() {
       Rect box(String name) => tester.getRect(
         find.ancestor(of: find.text(name).first, matching: _container).first,
       );
-      // Beta's container has a background and an outline; Alpha's has neither.
-      // Each entity is the same size, the same distance in from its container.
       final alpha = tile('Alpha'), beta = tile('Beta');
       expect(beta.width, closeTo(alpha.width, 1e-6));
       expect(beta.height, closeTo(alpha.height, 1e-6));
@@ -546,8 +524,6 @@ void main() {
                   mode: LayoutMode.grid,
                   columns: 12,
                   children: [
-                    // One row tall, but its two columns make entities far
-                    // taller than that.
                     Node.layout(
                       id: 'short',
                       columns: 2,
@@ -576,12 +552,8 @@ void main() {
         ),
       );
       expect(tile('Alpha').height, greaterThan(container.height));
-      // Whichever has the focus, its top is inside the container with room to
-      // spare for the outline; it is the bottom that is cut.
       final resting = tile('Alpha').top;
       expect(resting - container.top, greaterThanOrEqualTo(12));
-      // Moving along the row, in either direction, the container holds still
-      // from the first frame to the last: no jump to the bottom and back.
       for (final key in [
         LogicalKeyboardKey.arrowRight,
         LogicalKeyboardKey.arrowLeft,
@@ -639,14 +611,11 @@ void main() {
           )
           .map((view) => view.scrollDirection);
 
-      // As it comes: wrapped at its columns, scrolling down.
       await pump();
       expect(scrolls(), [Axis.vertical]);
       expect(tile('Gamma').top, greaterThan(tile('Alpha').top));
       expect(tile('Gamma').left, tile('Alpha').left);
 
-      // Across: one row, its cells no narrower, the third out of sight until
-      // the focus gets there.
       final cell = tile('Alpha').size;
       await pump(const {'across': true});
       await tester.pumpAndSettle();
@@ -665,7 +634,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(platform.launched, ['pkg.c']);
 
-      // Neither: nothing in it scrolls.
       await pump(const {});
       await tester.pumpAndSettle();
       expect(scrolls(), isEmpty);
@@ -682,7 +650,6 @@ void main() {
           children: [node('pkg.a'), node('pkg.b'), node('pkg.c')],
         );
         final shown = CellMetrics.shown(container, 400);
-        // The editor has only the grid's own box, three columns wide here.
         final whole = CellMetrics(container, shown.across(3));
         expect(whole.cellWidth, closeTo(shown.cellWidth, 1e-9));
         expect(
@@ -709,15 +676,12 @@ void main() {
       );
       const box = Size(200, 108);
       const look = ScrollbarStyle();
-      // A quarter is in view: a thumb a quarter of the track, at the right.
       final top = barRects(box, at(0), look)!;
       expect(top.track, const Rect.fromLTRB(190, 4, 196, 104));
       expect(top.thumb, const Rect.fromLTRB(190, 4, 196, 29));
       expect(barRects(box, at(150), look)!.thumb.top, 41.5);
       expect(barRects(box, at(300), look)!.thumb.bottom, 104);
-      // Past either end it stays on its track.
       expect(barRects(box, at(-40), look)!.thumb, top.thumb);
-      // No shorter than its least, and inside the track's sides.
       final small = barRects(
         box,
         at(0),
@@ -725,14 +689,11 @@ void main() {
       )!;
       expect(small.thumb, const Rect.fromLTRB(5, 5, 9, 45));
 
-      // Progress fills from the start, and its gradient spans the whole.
       final half = barRects(box, at(150), look, progress: true)!;
       expect(half.thumb, const Rect.fromLTRB(190, 4, 196, 54));
       expect(half.travel, half.track);
       expect(barRects(box, at(0), look, progress: true)!.thumb.height, 0);
 
-      // Across, at the bottom; mirrored, it starts from the right. With one
-      // each way the corner is left free.
       final across = barRects(box, at(0, AxisDirection.right), look)!;
       expect(across.track, const Rect.fromLTRB(4, 98, 196, 104));
       expect(across.thumb.left, 4);
@@ -741,12 +702,10 @@ void main() {
         barRects(box, at(0, AxisDirection.right), look, both: true)!.track,
         const Rect.fromLTRB(4, 98, 186, 104),
       );
-      // Half the edge, in its middle.
       expect(
         barRects(box, at(0), const ScrollbarStyle(length: 0.5))!.track,
         const Rect.fromLTRB(190, 29, 196, 79),
       );
-      // Nothing to scroll, nothing to show.
       expect(
         barRects(
           box,
@@ -769,7 +728,6 @@ void main() {
         Map<String, Object?> rules, [
         Map<String, Object?> style = const {},
       ]) async {
-        // Each from the start: nothing scrolled, the first tile focused.
         await tester.pumpWidget(const SizedBox());
         await pumpApp(
           tester,
@@ -800,7 +758,6 @@ void main() {
       await pump(const {});
       expect(bars, findsNothing);
 
-      // Two of three columns in view: a thumb two thirds of the track.
       await pump(
         const {'bar': 'thumb'},
         const {'scrollbarThumb': '#ff0000', 'scrollbarSize': 10},
@@ -820,9 +777,7 @@ void main() {
       final thumb = track * view.width / grid.width;
       expect(thumb, closeTo(track * 2 / 3, 8));
       expect(paint, paints..rrect(rrect: bar(4, thumb), color: red));
-      // No track unless it is given one.
       expect(paint, paintsExactlyCountTimes(#drawRRect, 1));
-      // At the far end once the focus is there.
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -833,7 +788,6 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
-      // Progress: a track, and a fill that is all of it at the end.
       await pump(
         const {'bar': 'progress'},
         const {'scrollbarThumb': '#ff0000', 'scrollbarSize': 10},
@@ -852,7 +806,6 @@ void main() {
           ..rrect(rrect: bar(4, track), color: red),
       );
 
-      // One that hides is gone a while after the last movement.
       await pump(const {'bar': 'thumb', 'show': 'auto'});
       double shown() => tester
           .widget<FadeTransition>(
@@ -940,7 +893,6 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
       }
-      // At the end of the row, with only its focused growth past the box.
       expect(
         tester.getRect(find.text('four')).right,
         lessThan(box.right + overhang),
@@ -973,7 +925,6 @@ void main() {
           )
           .width;
       expect(dock('left'), findsOneWidget);
-      // Closed, a strip of its pictures.
       expect(railWidth(), 96);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
@@ -1019,7 +970,6 @@ void main() {
           final box = find
               .descendant(of: dock('left'), matching: find.byType(Container))
               .first;
-          // How solid what is in it is drawn; 1 with nothing fading it.
           double solid() => tester
               .widgetList<Opacity>(
                 find.descendant(of: box, matching: find.byType(Opacity)),
@@ -1052,7 +1002,6 @@ void main() {
             inbox: 'main',
             screens: [
               home(
-                // Padded, so what is in it sits below the bar's edge.
                 [Node.layout(id: 'main', style: _boxed)],
                 [
                   sidebarOf('top', 'top').holds(children: [node('pkg.c')]),
@@ -1126,7 +1075,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// What the row for [access] says of it.
     String standing(WidgetTester tester, Access access) {
       final row = tester.widget<ListTile>(
         find.widgetWithText(ListTile, access.label),
@@ -1145,7 +1093,6 @@ void main() {
       await tester.tap(find.text(Access.notifications.label));
       await tester.pumpAndSettle();
       expect(platform.accessChanged, Access.values);
-      // Nothing is claimed until the TV says so.
       expect(standing(tester, Access.homeButton), 'Not allowed');
     });
 
@@ -1166,7 +1113,6 @@ void main() {
       tester,
     ) async {
       await openSettings(tester);
-      // The user switches the service on in the TV's own settings.
       platform.access[Access.homeButton] = true;
       for (final state in const [
         AppLifecycleState.inactive,

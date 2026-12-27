@@ -21,7 +21,6 @@ const _lamp =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
     '<circle cx="5" cy="5" r="4"/></svg>';
 
-/// A generator of one node per app, as a pack would write it.
 const _apps = {
   'from': 'apps',
   'where': "{{row.package != 'skip.me'}}",
@@ -49,8 +48,6 @@ const _apps = {
   },
 };
 
-/// A pack's zip: `pack.json` for [id], needing [requires], and [files],
-/// JSON unless text.
 Uint8List _pack(
   String id,
   Map<String, Object> files, {
@@ -194,15 +191,12 @@ void main() {
       final menu = start.start.root.children.last;
       expect((menu.id, menu.prefab), ('quick-actions', 'system:quick-actions'));
 
-      // Drawn, the instance is a folder in the middle, holding the prefab's
-      // buttons.
       await c.read(packContentsProvider.future);
       final menuNode = withOverlayInstances(
         start,
         c.read(prefabsProvider),
       ).container('quick-actions')!;
       expect((menuNode.dock, menuNode.hiddenWhenClosed), ('middle', true));
-      // Under a heading, a list of buttons.
       final list = menuNode.children.last;
       expect(list.children.map((button) => button.vars['label']?.value), [
         'Open',
@@ -229,7 +223,6 @@ void main() {
         ],
       );
       final sidebar = systemPrefab(sidebarId);
-      // Prefab rules name prefabs, given in full like any other name.
       expect(sidebar.rootAs('side').prefabRules.keys, [
         'system:app-card',
         'system:folder-card',
@@ -300,8 +293,6 @@ void main() {
     });
 
     test('is only a pack\'s own when the launcher says so', () {
-      // Whatever a source claims in its JSON, whose settings it reads is not
-      // its to say.
       final claiming = NodeSource.fromJson({
         'url': 'https://x.test/a',
         'pack': 'ha',
@@ -331,7 +322,6 @@ void main() {
       })!;
       expect(inline.at('lounge')?.id, 'lounge');
       expect(inline.at('lounge')?.source.every, 30);
-      // Kept as written, even before it can be read.
       final typing = NodeSource.fromJson({'url': 'https://'})!;
       expect(typing.resolved, isNull);
       expect(typing.toJson(), {'url': 'https://'});
@@ -398,9 +388,7 @@ void main() {
       expect(ab.name, 'AB');
       expect(ab.inbox, isTrue);
       expect(ab.data, {'package': 'a.b', 'icon': '/a.png', 'shape': 'banner'});
-      // No icon: none in its data.
       expect(made.last.data.containsKey('icon'), isFalse);
-      // What reads the node is left for when the action runs.
       expect(ab.actions['open']!.bound, {
         'package': 'a.b',
         'from': '{{self.id}}',
@@ -497,14 +485,11 @@ void main() {
     test('a built-in pack makes entities from the device', () async {
       final c = container({'sys': system});
       final nodes = await c.read(nodesProvider.future);
-      // Its names given its own id.
       final app = nodes.byId('sys:app/a.b')!;
       expect(app.data, {'package': 'a.b', 'icon': '/a.png', 'shape': 'banner'});
       expect(app.actions['open']!.operation, 'os://apps/launch');
       expect(nodes.byId('sys:app/skip.me'), isNull);
 
-      // A pack's picture is given as its file; one it does not have, not
-      // at all.
       final input = nodes.byId('sys:socket/hw1')!;
       expect(input.data['type'], 'hdmi');
       expect(File(input.data['icon']! as String).readAsStringSync(), _lamp);
@@ -567,7 +552,6 @@ void main() {
       addTearDown(held.close);
       await pumpEventQueue();
       expect(held.read(), containsPair('time', isA<String>()));
-      // Sent and saved as it was written.
       expect(lounge.source?.name, 'time');
     });
 
@@ -618,7 +602,6 @@ void main() {
           .singleWhere((one) => one.pack.id == 'ha');
       final place = contents.sources['x']!.variables['place']!;
       expect((place.field, place.required), ('ha:place', true));
-      // A node of the same name does not take the slot from it.
       expect(contents.generators['x']!.node['name'], '{{place}}');
     });
 
@@ -673,7 +656,6 @@ void main() {
       Future<String> why(Map<String, Object> files) async =>
           (await refused(store, _pack('ha', files))).message;
 
-      // What it defines is its own: no other pack's name in it.
       expect(
         await why({
           'x/node.json': {'id': 'other:x'},
@@ -766,7 +748,6 @@ void main() {
         const Step('toggle', node: 'ha:lounge'),
         const Step('open', node: '{{source.id}}'),
       ]);
-      // A root is its node's only where it names one; a variable is not.
       expect(
         tile.children.single.values('text')?['text'],
         "{{ha:lounge.state == 'on' ? 'On' : source.label}}",
@@ -794,7 +775,6 @@ void main() {
       await c.read(packContentsProvider.future);
       expect(c.read(prefabsProvider)['ha:card']?.root.prefab, 'sys:tile');
 
-      // One that another needs stays.
       await store.install(Stream.value(_pack('base', const {})));
       await store.install(
         Stream.value(_pack('lamps', const {}, requires: ['base'])),

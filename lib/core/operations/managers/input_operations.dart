@@ -2,7 +2,6 @@ import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// What can be done to a TV input.
 class InputOperationsManager extends OperationsManager {
   InputOperationsManager(this._inputs);
 

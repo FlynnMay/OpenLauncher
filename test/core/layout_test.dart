@@ -8,8 +8,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import '../support/packs.dart';
 import '../support/things.dart';
 
-/// An instance of the prefab a card is, handed what [ref] names; or with
-/// a [type], a primitive of that type.
 Node _item(
   String id, {
   String? type,
@@ -118,7 +116,6 @@ void main() {
         Placement(3, 0, 1, 1),
         Placement(4, 0, 1, 1),
       ]);
-      // Its grid is as wide as they reach, and never narrower than its own.
       expect(columnsOf(across), 5);
       expect(columnsOf(across.copyWith(children: [_item('a')])), 3);
     });
@@ -132,7 +129,6 @@ void main() {
       ]) => Node.layout(id: 'p', mode: mode, scroll: scroll, layout: layout);
       const both = {'across': true, 'down': true};
       for (final mode in [LayoutMode.flow, LayoutMode.grid]) {
-        // A new container on cells scrolls down.
         expect(
           (container(mode).scrollsAcross, container(mode).scrollsDown),
           (false, true),
@@ -140,7 +136,6 @@ void main() {
         expect(container(mode, const {}).scrollsDown, isFalse);
         expect(container(mode, both).scrollsAcross, isTrue);
       }
-      // Without a layout nothing scrolls.
       expect(
         (
           container(LayoutMode.free, both).scrollsAcross,
@@ -148,7 +143,6 @@ void main() {
         ),
         (false, false),
       );
-      // A row scrolls along itself only, and so does a column.
       expect(container(LayoutMode.row).scrollsAcross, isFalse);
       expect(container(LayoutMode.column).scrollsDown, isFalse);
       expect(
@@ -165,7 +159,6 @@ void main() {
         ),
         (false, true),
       );
-      // Scaled to its box, there is nothing to scroll.
       expect(
         container(LayoutMode.row, both, const {'fit': true}).scrollsAcross,
         isFalse,
@@ -201,7 +194,6 @@ void main() {
           'scrollbarSize': 10,
           'scrollbarLength': 50,
           'scrollbarOpacity': 80,
-          // More than leaves any thumb.
           'scrollbarInset': 20,
           'scrollbarThumb': {
             'colors': ['#ff0000', '#0000ff'],
@@ -257,7 +249,6 @@ void main() {
         ],
       );
       expect(root.containers.map((p) => p.id), ['global', 'outer', 'inner']);
-      // An entity can sit in the global container, outside every other.
       expect(root.contents.map((i) => i.handed.firstOrNull), [
         'system:app/a',
         'system:app/b',
@@ -274,7 +265,6 @@ void main() {
       final json = layout.toJson();
       expect(Layout.fromJson(json).normalised().toJson(), json);
 
-      // New entities turn up in the inbox, however deep it is.
       final shown = layout.withNodes([
         'system:app/a',
         'system:app/b',
@@ -286,7 +276,6 @@ void main() {
         'system:app/c',
         'system:app/new',
       ]);
-      // Removing an entity takes it out of every container.
       expect(
         shown
             .without({'system:app/b', 'system:app/c'})
@@ -315,10 +304,8 @@ void main() {
               columns: 4,
               children: [
                 _item('a', w: 3),
-                // Something with a folder's id gives way to the folder.
                 _item('games', ref: 'system:app/x'),
                 container('in-rail', children: [_item('b')]),
-                // A folder: docked, so off the cells of the container it is in.
                 drawnInstance(folderOf('games', title: 'Games'))
                     .withValue(layoutModule.name, 'mode', 'grid')
                     .withValue(layoutModule.name, 'columns', 4)
@@ -327,7 +314,6 @@ void main() {
                         _item('a', x: 9, y: 2, w: 2, h: 99),
                         _item('half', x: 1),
                         cardOf('games', id: 'open', prefab: folderPrefabId),
-                        // An empty node is a node like any other.
                         const Node(id: 'empty'),
                         nest(2),
                       ],
@@ -339,8 +325,6 @@ void main() {
         ],
       ).normalised();
 
-      // One of two screens with the same id goes. The one left is what it
-      // opens on, and its root the inbox.
       expect(layout.screens.map((l) => l.id), ['over']);
       expect(layout.startup.screen, 'over');
       expect(layout.inbox, layout.start.root.id);
@@ -359,8 +343,6 @@ void main() {
       expect((a.x, a.y, a.w, a.h), (2, 2, 2, SizingModule.maxRows));
       expect((half.x, half.y), (null, null));
       expect(open.handed.firstOrNull, 'games');
-      // Containers deeper than allowed give their contents to the last that is.
-      // A docked container starts the count again.
       expect(nested.containers, hasLength(Node.maxDepth - 1));
       expect(nested.contents.map((i) => i.handed.firstOrNull), [
         for (var depth = 2; depth <= 6; depth++) 'system:app/$depth',
@@ -390,7 +372,6 @@ void main() {
       ).normalised();
       final [free, grid] = layout.start.root.contents.toList();
       expect((free.x, free.y, free.w, free.h), (3.6, 0.3, 1.5, 0.1));
-      // Kept inside the container, in whole cells.
       expect((grid.x, grid.y, grid.w, grid.h), (2, 0, 2, 1));
     });
 
@@ -439,7 +420,6 @@ void main() {
     test('a new home screen is one container as tall as the screen', () {
       final layout = homeLayout(['system:app/b', 'system:app/gone'])
           .withNodes(['system:app/a', 'system:app/b'], instance: placedCard);
-      // The quick actions come after it, an instance of the System pack's.
       final [item, menu] = layout.start.root.children;
       expect(menu.prefab, 'system:quick-actions');
       expect(item.children.map((i) => i.handed.firstOrNull), [
@@ -447,7 +427,6 @@ void main() {
         'system:app/a',
       ]);
       expect(layout.inbox, item.id);
-      // Inside the screen's margins, on a 960 by 540 screen.
       final box = item.transform.rectIn(const Size(960, 540));
       expect(
         [box.left, box.top, box.right, box.bottom],
@@ -485,7 +464,6 @@ void main() {
       0,
       LayoutModule.maxSpacing,
     ]);
-    // Unset, it is the usual gap, wider across than down.
     expect((containers[1].spacingX, containers[1].spacingY), (20, 16));
     expect((containers[2].spacingX, containers[2].spacingY), (0, 0));
     final json = layout.toJson();
@@ -560,7 +538,6 @@ void main() {
           ],
         ),
       );
-      // As the launcher draws it, with what docks resolved.
       final view = layoutWith(
         withOverlayInstances(config.layout, systemPrefabMap),
         nodes,
@@ -568,18 +545,13 @@ void main() {
       );
       final [folder, clock, container, games] = view.start.root.children;
 
-      // Handed a node, not an entity.
       expect(config.layout.node(folder.handed.single)?.id, 'games');
       expect(clock.visual, textModule);
-      // The entity placed nowhere turns up in the inbox container; the removed
-      // one does not.
       expect(container.children.single.handed.firstOrNull, 'system:app/a');
-      // Under the folder's heading.
       expect(
         games.children.last.children.single.handed.firstOrNull,
         'system:app/b',
       );
-      // The folder is docked: on the layer, off its cells.
       expect(view.docked.map((p) => p.id), ['games']);
       expect(
         placeItems(view.start.root.children, 5, LayoutMode.flow).last,
@@ -627,17 +599,13 @@ void main() {
         (left.edge, left.openWidth, left.openHeight, left.closed),
         (BarEdge.left, 260, OverlayModule.fill, 96),
       );
-      // Along a side it starts as a line of small rows.
       expect(left.rowHeight, LayoutModule.barRowHeight);
       expect(left.prefabRules[cardPrefabId], {'variant': 'row'});
       expect(
         (top.edge, top.openWidth, top.openHeight, top.closed),
         (BarEdge.top, OverlayModule.fill, 120, 0),
       );
-      // It opens while it has the focus, by what is written on it.
       expect(left.on.keys, [Trigger.focus, Trigger.blur]);
-      // A folder is hidden while closed; in the middle it is as tall as what
-      // is in it.
       final folder = drawnInstance(folderOf('games'));
       expect(
         (
@@ -648,7 +616,6 @@ void main() {
         ),
         (true, null, 595, null),
       );
-      // A word that is no dock leaves it placed by its transform.
       final floating = Node.layout(id: 'p', overlay: const {'dock': 'sky'});
       expect((floating.isOverlay, floating.isDocked), (true, false));
     });
@@ -667,7 +634,6 @@ void main() {
         drawnInstance(sidebarOf('bottom', 'bottom'))
             .withValue(overlayModule.name, 'height', 5000)
             .withValue(overlayModule.name, 'closed', -3),
-        // One off an edge has no strip to show.
         drawnInstance(folderOf('games'))
             .withValue(overlayModule.name, 'closed', 40),
       ]);
@@ -711,7 +677,6 @@ void main() {
         ('slide', 'late'),
       );
 
-      // A word it does not know is taken as the usual.
       final odd = holding([
         left.withValue(overlayModule.name, 'opening', 'spin'),
       ]).container('left')!;
@@ -759,13 +724,10 @@ void main() {
             },
           },
         });
-        // Only entities and folders are decided for.
         expect((widget.w, inner.w), (4, 5));
-        // What the entity says is still there for when the container stops.
         expect(container.children.first.w, 3);
         expect(container.children.first.overrides, isEmpty);
         expect(Node.layout(id: 'p').decides, isFalse);
-        // And all of it survives being written and read.
         final copy = Node.fromJson(
           container.withValue(layoutModule.name, 'rowHeight', 40).toJson(),
         );
@@ -855,7 +817,6 @@ void main() {
       });
       expect(config.wallpapers, ['/w.png']);
       expect(config.wallpaperEvery, 0);
-      // The store gives it the starting layout.
       expect(config.ownLayout, isFalse);
       expect(config.layout.start.root.children, isEmpty);
     });

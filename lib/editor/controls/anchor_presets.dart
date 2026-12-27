@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Where both edges on one axis are anchored, as fractions of the parent.
 typedef AxisAnchors = (double, double);
 
-/// The presets on each axis: the start, the middle, the end, or stretched
-/// from start to end.
 const axisPresets = <AxisAnchors>[(0, 0), (0.5, 0.5), (1, 1), (0, 1)];
 
 const _across = ['Left', 'Centre', 'Right', 'Stretch across'];
 const _down = ['Top', 'Middle', 'Bottom', 'Stretch down'];
 
-/// A grid of anchor presets, Unity style: rows from top to stretched down,
-/// columns from left to stretched across. The one matching [x] and [y] is
-/// marked.
 class AnchorPresets extends StatelessWidget {
   const AnchorPresets({
     super.key,
@@ -95,7 +89,6 @@ class _Preset extends StatelessWidget {
   }
 }
 
-/// The parent as a square, the node in it, and its anchors as ticks.
 class _PresetPainter extends CustomPainter {
   const _PresetPainter({
     required this.x,
@@ -117,8 +110,6 @@ class _PresetPainter extends CustomPainter {
         ..color = frame
         ..style = PaintingStyle.stroke,
     );
-    // A stretched axis fills, less a margin; a pinned one is a small box
-    // at its anchor.
     (double, double) span(AxisAnchors at, double from, double length) =>
         at.$1 != at.$2
         ? (from + 3, from + length - 3)

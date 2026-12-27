@@ -5,8 +5,6 @@ import 'package:openlauncher/core/layout/layout.dart';
 import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 
-/// Every file uploaded to the TV, read again when what the config points at
-/// changes.
 final mediaProvider = FutureProvider.autoDispose<List<MediaFile>>((ref) {
   ref.watch(
     configProvider.select(
@@ -21,7 +19,6 @@ final mediaProvider = FutureProvider.autoDispose<List<MediaFile>>((ref) {
   return ref.watch(tvApiProvider).media();
 });
 
-/// Opens the media manager.
 class MediaButton extends StatelessWidget {
   const MediaButton({super.key});
 
@@ -33,8 +30,6 @@ class MediaButton extends StatelessWidget {
   );
 }
 
-/// Every uploaded file and whether anything uses it. Files are only deleted
-/// here; removing a picture or wallpaper elsewhere just stops using its file.
 class MediaManager extends ConsumerStatefulWidget {
   const MediaManager({super.key});
 
@@ -49,7 +44,6 @@ class MediaManager extends ConsumerStatefulWidget {
     ),
   );
 
-  /// [bytes] as a size to read.
   static String sizeOf(int bytes) => bytes < 1024 * 1024
       ? '${(bytes / 1024).ceil()} KB'
       : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';

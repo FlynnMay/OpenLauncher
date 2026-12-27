@@ -29,7 +29,6 @@ class _Tv extends TvApi {
     return 0;
   }
 
-  /// What the TV says of an action, by its name.
   final answers = <String, String>{};
 
   @override
@@ -108,11 +107,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The launcher's own home screen, drawing the TV's entity: with no
-    // picture, its name is on it as well as under it.
     expect(find.text('Alpha'), findsNWidgets(2));
 
-    // An edit made here reaches the TV as it is.
     final layout = ref.read(configProvider).value!.layout;
     final card = layout.items.firstWhere(
       (item) => item.handed.contains('system:app/a'),
@@ -198,11 +194,9 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      // As the screen does: nothing is read from the TV for no one.
       container.listen(nodesProvider, (_, _) {});
       final actions = container.read(actionRunnerProvider);
 
-      // The TV is sent the step as written, entity and all.
       expect(
         await actions.run(const Step('uninstall', node: 'system:app/a')),
         'Asked on the TV.',
@@ -218,7 +212,6 @@ void main() {
         '{do: uninstall, node: system:app/a}',
         '{do: access, node: system:device, with: {access: homeButton}}',
       ]);
-      // So is an address the TV answers, and the TV's own updater.
       await actions.run(const Step('os://apps/launch', args: {'package': 'a'}));
       await actions.run(const Step('launcher://updates/check'));
       expect(tv.sent.skip(2), [
@@ -226,10 +219,8 @@ void main() {
         '{do: launcher://updates/check}',
       ]);
       tv.sent.removeRange(2, 4);
-      // One that names no entity is declined here and never sent.
       expect(actions.run(const Step('access')), throwsA(isA<ImproperStep>()));
 
-      // Setting a variable is the page's own business.
       await actions.run(
         const Step(
           'launcher://variables/set',
@@ -316,7 +307,6 @@ void main() {
       await container.read(accessProvider(Access.homeButton).future),
       isFalse,
     );
-    // Allowed unless the TV says not.
     expect(
       await container.read(accessProvider(Access.notifications).future),
       isTrue,

@@ -1,32 +1,21 @@
-/// The one way JSON text is read. Deliberately not in any barrel.
-library;
-
 import 'dart:convert';
 
-/// What a piece of JSON text may contain.
 enum JsonMode {
-  /// Plain JSON.
   strict,
 
-  /// Plain JSON with `//` and `/* */` comments and trailing commas.
   jsonc;
 
-  /// The mode a file name asks for: `.jsonc` is lenient, anything else is
-  /// strict.
   static JsonMode ofPath(String path) =>
       path.endsWith('.jsonc') ? jsonc : strict;
 }
 
-/// Text that is not JSON, saying which [source] it came from and where.
 class JsonDecodeError extends FormatException {
   JsonDecodeError(String reason, {String? source, this.line, this.column})
     : file = source,
       super(_message(reason, source, line, column));
 
-  /// The file or other place the text was read from.
   final String? file;
 
-  /// 1 based, when the position is known.
   final int? line;
   final int? column;
 
@@ -41,8 +30,6 @@ class JsonDecodeError extends FormatException {
   }
 }
 
-/// [text] as JSON. [mode] is what [source] asks for by its extension unless
-/// it is given; with neither it is strict. Throws a [JsonDecodeError].
 Object? decodeJson(String text, {String? source, JsonMode? mode}) {
   final reading = mode ?? (source == null ? .strict : JsonMode.ofPath(source));
   final cleaned = reading == .jsonc ? _withoutComments(text, source) : text;
@@ -68,8 +55,6 @@ Object? decodeJson(String text, {String? source, JsonMode? mode}) {
   return (line: line, column: offset - before.lastIndexOf('\n'));
 }
 
-/// [text] with comments and trailing commas turned into spaces, so every
-/// other character keeps its position.
 String _withoutComments(String text, String? source) {
   final out = StringBuffer();
   var inString = false;
@@ -102,9 +87,6 @@ String _withoutComments(String text, String? source) {
   return _withoutTrailingCommas(out.toString());
 }
 
-/// Blanks from [from] up to [end], writing spaces (and the new lines) to
-/// [out]; returns where reading goes on. A line comment may run to the end of
-/// the text; a block comment may not.
 int _blankUntil(
   String text,
   int from,
@@ -159,11 +141,9 @@ bool _closesNext(String text, int from) {
   return at < text.length && (text[at] == '}' || text[at] == ']');
 }
 
-/// Whether [path] names a JSON or JSONC file.
 bool isJsonPath(String path) =>
     path.endsWith('.json') || path.endsWith('.jsonc');
 
-/// [path] without its `.json` or `.jsonc`.
 String withoutJsonExtension(String path) => path.endsWith('.jsonc')
     ? path.substring(0, path.length - '.jsonc'.length)
     : path.endsWith('.json')

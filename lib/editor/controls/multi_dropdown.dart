@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:openlauncher/editor/controls/check_choices.dart';
 
-/// Several of [choices] picked from a menu that stays open while ticking.
 class MultiDropdown extends StatelessWidget {
   const MultiDropdown({
     super.key,

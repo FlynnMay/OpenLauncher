@@ -38,7 +38,6 @@ void main() {
     );
     expect(find.text('Hello'), findsOneWidget);
     expect(find.text('Overflow'), findsOneWidget);
-    // Means nothing until it is to move along.
     expect(find.text('Scroll speed'), findsNothing);
 
     redraw(() => values = {...values, 'overflow': 'scroll'});
@@ -48,7 +47,6 @@ void main() {
     await tester.tap(find.byTooltip('Increase').first);
     await tester.pump();
     expect(values['speed'], 50);
-    // Set back to the default, nothing is kept for it.
     await tester.tap(find.byTooltip('Decrease').first);
     await tester.pump();
     expect(values.containsKey('speed'), isFalse);
@@ -77,14 +75,12 @@ void main() {
         ),
       ),
     );
-    // Only what it takes is offered.
     await tester.pumpWidget(form(const ['opacity', 'color']));
     expect(find.text('Opacity %'), findsOneWidget);
     expect(find.text('Colour'), findsOneWidget);
     expect(find.text('Background'), findsNothing);
     expect(find.text('Font size'), findsNothing);
 
-    // Solid until it is made less so; the rest of the look is left be.
     expect(find.text('100'), findsOneWidget);
     await tester.tap(find.byTooltip('Decrease'));
     await tester.pump();
@@ -93,7 +89,6 @@ void main() {
     await tester.pump();
     expect(style, {'color': '#ff0000'});
 
-    // Everything a box and text take, each drawn by the type it is.
     await tester.pumpWidget(form(const [...boxStyle, ...textStyle]));
     for (final prop in stylePropsOf(const [...boxStyle, ...textStyle])) {
       expect(find.text(prop.label), findsOneWidget, reason: prop.key);
@@ -101,7 +96,6 @@ void main() {
     expect(find.text('Individual corners'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // A scroll bar's are the rest of them.
     await tester.pumpWidget(form(scrollbarStyle));
     for (final prop in stylePropsOf(scrollbarStyle)) {
       expect(find.text(prop.label), findsOneWidget, reason: prop.key);
@@ -118,7 +112,6 @@ void main() {
       final keys = [for (final option in module.fields) option.key];
       expect(keys.toSet(), hasLength(keys.length), reason: module.name);
     }
-    // Each is listed once, by a name of its own.
     final names = [for (final module in moduleTypes) module.name];
     expect(names.toSet(), hasLength(names.length));
     for (final name in names) {
@@ -145,8 +138,6 @@ void main() {
       variablesToJson(variablesFromForm(form)),
       variablesToJson(variables),
     );
-    // A name is kept to what a template can write; one already there, or
-    // none at all, adds nothing.
     expect(
       variablesFromForm([
         ...form,
@@ -173,7 +164,6 @@ void main() {
                     'Add action',
                     FieldType.list,
                     blank: const {'do': 'set'},
-                    // What a step may add is what the action lets it.
                     fields: (step) =>
                         argFields(const {'var': [], 'value': [], 'of': []}),
                   ),
@@ -192,7 +182,6 @@ void main() {
     expect(steps, [
       {'do': 'set'},
     ]);
-    // What a `set` is told is offered, and typed as what it reads as.
     await tester.enterText(find.widgetWithText(TextField, 'var'), 'open');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.enterText(find.widgetWithText(TextField, 'value'), 'true');

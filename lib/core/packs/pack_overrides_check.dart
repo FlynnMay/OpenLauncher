@@ -5,14 +5,6 @@ import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/packs/pack_node.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// Throws [FormatException] unless every value [overrides] gives a variable
-/// of a pack fits its field. Secrets do not go this way. A value that is as
-/// it was in [saved] is not checked: a pack update that drops a variable must
-/// not stop the others from being saved.
 void checkPackOverrides(
   List<Pack> packs,
   Overrides overrides, {
@@ -29,8 +21,6 @@ void checkPackOverrides(
   }
 }
 
-/// The field at [path], `address.street`, among the variables of the pack
-/// [packId] in [packs], if there is one.
 FieldLeaf? fieldOf(List<Pack> packs, String? packId, String? path) {
   if (path == null) return null;
   for (final pack in packs) {
@@ -38,10 +28,6 @@ FieldLeaf? fieldOf(List<Pack> packs, String? packId, String? path) {
   }
   return null;
 }
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 void _checkValuesOf(
   Pack? pack,

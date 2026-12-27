@@ -13,7 +13,6 @@ import 'package:openlauncher_domain/edits/edits.dart';
 
 import '../support/packs.dart';
 
-/// [node] once [how] was made on it, as the TV would.
 Node changed(Node node, void Function(Handle node) how) {
   final layout = Layout(
     inbox: 'wrap',
@@ -72,7 +71,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // There without being added, and saying nothing yet.
     expect(find.text('App card'), findsOneWidget);
     expect(find.text('Folder card'), findsOneWidget);
     expect(find.text('Big entity'), findsNothing);
@@ -91,7 +89,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.prefabRules, isEmpty);
     expect(find.text('Add rule'), findsOneWidget);
-    // The launcher's own cannot be taken away, only left to each entity.
     expect(find.textContaining('Remove rule for App card'), findsNothing);
   });
 
@@ -135,7 +132,6 @@ void main() {
     bool? ticked(String label) => tester
         .widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, label))
         .value;
-    // A new container on cells scrolls down.
     expect(
       (ticked('Horizontal scroll'), ticked('Vertical scroll')),
       (false, true),
@@ -152,7 +148,6 @@ void main() {
     await tester.pump();
     expect(container.scroll, containsPair('down', true));
 
-    // A scroll bar is chosen, then its look has a section of its own.
     expect(find.text('Thickness'), findsNothing);
     await tester.tap(find.text('None'));
     await tester.pumpAndSettle();
@@ -171,7 +166,6 @@ void main() {
     );
     await tester.pump();
     expect(container.scroll, containsPair('scrollbarSize', 7));
-    // One that scrolls neither way has none to show.
     await tester.tap(find.text('Vertical scroll'));
     await tester.pump();
     expect(container.scrollsDown, isFalse);
@@ -184,8 +178,6 @@ void main() {
     await tester.pump();
     expect(container.scrollbar, 'progress');
 
-    // A row or a column does not scroll until ticked, and only along
-    // itself.
     redraw(
       () => container = Node.layout(
         id: 'p',
@@ -278,7 +270,6 @@ void main() {
       const button = Node(id: 'b', prefab: 'system:button');
       expect(resolved(button, prefabs).focusScale, 1.03);
 
-      // The default where the prefab has another is written out.
       final grown = withInstanceValue(
         button,
         focusModule,
@@ -287,7 +278,6 @@ void main() {
         prefabs,
       );
       expect(grown.modules['focus'], {'scale': FocusModule.defaultScale});
-      // The prefab's own value takes nothing, and the module goes with it.
       final back = withInstanceValue(grown, focusModule, 'scale', 103, prefabs);
       expect(back.modules, isEmpty);
       expect(
@@ -339,13 +329,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // A node shows only what it has.
     expect(find.widgetWithText(SectionHeader, 'Text'), findsOneWidget);
     expect(find.widgetWithText(SectionHeader, 'Style'), findsNothing);
 
     await tester.tap(find.byType(SearchBox));
     await tester.pumpAndSettle();
-    // It draws text already, so nothing else that draws is offered.
     expect(find.text('Picture'), findsNothing);
     expect(find.text('Slot'), findsNothing, reason: 'only in a prefab');
     await tester.ensureVisible(find.text('Focus').last);
@@ -354,7 +342,6 @@ void main() {
     expect(node.focusable, isTrue);
     expect(find.text('Focused size %'), findsOneWidget);
 
-    // Off, it stays with its values, and does nothing.
     await tester.tap(
       find.descendant(
         of: find.widgetWithText(SectionHeader, 'Focus'),
@@ -482,7 +469,6 @@ void main() {
       find.descendant(of: section, matching: find.byTooltip('Module menu')),
       findsNothing,
     );
-    // Saying nothing is not saved.
     expect(node.modules, isNot(contains('visibility')));
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Visible'));
     await tester.pumpAndSettle();

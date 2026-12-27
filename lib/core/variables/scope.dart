@@ -13,11 +13,8 @@ import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// `ref.watch`, from a widget or a provider.
 typedef Watch = T Function<T>(ProviderListenable<T> provider);
 
-/// Runtime values of variables, by component id then name. Override the saved
-/// values; not persisted.
 final runtimeVarsProvider =
     NotifierProvider<RuntimeVars, Map<String, Map<String, Object?>>>(
       RuntimeVars.new,
@@ -32,17 +29,13 @@ class RuntimeVars extends Notifier<Map<String, Map<String, Object?>>> {
     component: {...?state[component], name: value},
   };
 
-  /// Forgets what was set on [component].
   void clear(String component) {
     if (state.containsKey(component)) state = {...state}..remove(component);
   }
 }
 
-/// Scope key holding the id of the node whose values the scope is.
 const readerKey = '#node';
 
-/// Evaluates [template], looking names up in [scope] first, then as entity or
-/// component ids.
 Object? readTemplate(Watch watch, String template, Map<String, Object?> scope) {
   final parsed = Template.parse(template);
   final reader = switch (scope[readerKey]) {
@@ -58,8 +51,6 @@ Object? readTemplate(Watch watch, String template, Map<String, Object?> scope) {
   return parsed.evaluate((root) => values[root]);
 }
 
-/// Whether [node] is shown: its `visible` expression holds, read in its own
-/// scope over [outer].
 bool isShown(
   Watch watch,
   Node node,
@@ -76,20 +67,14 @@ bool isShown(
   return isTruthy(readTemplate(watch, visible, scope.own));
 }
 
-/// A component's variables, evaluated.
 typedef Scope = ({
-  /// Everything it can read.
   Map<String, Object?> own,
 
-  /// What its children inherit: all but the private ones.
   Map<String, Object?> inner,
 
-  /// What anyone can read by its id.
   Map<String, Object?> public,
 });
 
-/// Evaluates [variables] of component [id] on top of [outer]. Each can read
-/// the ones before it. An entity-typed one becomes that entity's data.
 Scope scopeOf(
   Watch watch,
   String id,
@@ -113,7 +98,6 @@ Scope scopeOf(
         _nodeGiven(watch, text, variable.args, own) ??
             watch(nodeDataProvider(text)) ??
             watch(componentDataProvider(text)) ??
-            // One asked with arguments is not the id it was asked by.
             (variable.args.isEmpty ? raw : null),
       _ => raw,
     };
@@ -124,9 +108,6 @@ Scope scopeOf(
   return (own: own, inner: inner, public: public);
 }
 
-/// What entity [id] reads when asked with [args], their templates read in
-/// [scope]; an argument that comes out blank is not given. Null when none
-/// is.
 Object? _nodeGiven(
   Watch watch,
   String id,
@@ -139,7 +120,6 @@ Object? _nodeGiven(
         key: value is String ? readTemplate(watch, value, scope) : value,
   };
   if (given.isEmpty) return null;
-  // Until its answer is in it is only itself, not the entity asked without.
   return watch(nodeDataWithProvider((id: id, args: jsonEncode(given)))) ??
       {'id': id};
 }
@@ -149,16 +129,11 @@ bool _given(Object? value) =>
     !(value is String && value.trim().isEmpty) &&
     !(value is Map && value.isEmpty);
 
-/// [item]'s variables merged over its prefab's.
 Variables variablesOf(Node item, Map<String, Prefab> prefabs) =>
     resolved(item, prefabs).vars;
 
-/// The variable that says a docked container is showing.
 const openVar = 'open';
 
-/// What `{{<id>...}}` reads for a component: its public variables. A container
-/// adds `label`, `title` and `count`; a docked one adds `open`. Null if there
-/// is nothing to read.
 final componentDataProvider = Provider.autoDispose.family<Object?, String>((
   ref,
   id,
@@ -178,10 +153,8 @@ final componentDataProvider = Provider.autoDispose.family<Object?, String>((
     if (!variables.values.any((v) => v.access == NodeAccess.public)) {
       return null;
     }
-    // From outside it has no inherited scope.
     return scopeOf(ref.watch, id, variables, const {}).public;
   }
-  // What it holds, not the parts its prefab draws around that.
   final held = saved.ownContents;
   final label = switch (found.name) {
     '' => 'Layout',
@@ -193,7 +166,6 @@ final componentDataProvider = Provider.autoDispose.family<Object?, String>((
     'label': label,
     'title': found.name,
     'count': held.length,
-    // An empty container with no picture is drawn as an outline.
     'bare': held.isEmpty && found.data[NodePicture.icon] == null,
     if (found.isOverlay)
       openVar:

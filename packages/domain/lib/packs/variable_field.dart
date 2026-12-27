@@ -1,13 +1,6 @@
 import 'package:openlauncher_domain/fields/field.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// The fields the user fills in for a pack's [variables], by name. A variable
-/// that is hidden, conditional or of a type no pack field holds has none.
-/// [library] has the premade fields they may be typed as.
 Map<String, FieldSpec> fieldsOfVariables(
   Variables variables, {
   FieldLibrary library = const FieldLibrary(),
@@ -21,10 +14,6 @@ Map<String, FieldSpec> fieldsOfVariables(
         pack: pack,
       ),
 };
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 Map<String, Object?>? _fieldJson(Variable variable) {
   final type = switch (variable.type) {

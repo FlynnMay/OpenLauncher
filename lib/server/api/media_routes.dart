@@ -5,7 +5,6 @@ import 'package:openlauncher/server/media_store.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
-/// The pictures and wallpapers the user uploaded.
 class MediaRoutes implements ApiRoutes {
   MediaRoutes(this._ref);
 
@@ -32,8 +31,6 @@ class MediaRoutes implements ApiRoutes {
     ],
   });
 
-  /// Keeps the file in the body for `as` (a `picture` or a `wallpaper`) and
-  /// answers its `{id}`.
   Future<Response> _keepUploadedFile(Request request) async {
     final use = MediaUse.values.asNameMap()[request.url.queryParameters['as']];
     if (use == null) {
@@ -43,7 +40,6 @@ class MediaRoutes implements ApiRoutes {
     return jsonResponse({'id': id});
   }
 
-  /// Without an id, every file nothing points at.
   Future<Response> _deleteOneOrAllUnusedFiles(Request request) async {
     final id = request.url.queryParameters['id'];
     if (id == null) {

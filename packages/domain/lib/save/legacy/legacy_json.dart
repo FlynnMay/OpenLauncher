@@ -2,12 +2,6 @@ import 'package:openlauncher_domain/save/save_json.dart';
 
 export 'package:openlauncher_domain/save/save_json.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-// Frozen with the steps from the 0.1.0 and 0.1.1 formats; never edited.
-
 Json? layoutOf(Json save) => switch (save['layout']) {
   final Json layout => layout,
   _ => null,

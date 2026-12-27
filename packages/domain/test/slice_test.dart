@@ -85,12 +85,10 @@ List<String> ids(Document doc, String container) => [
 ];
 
 extension on Edit {
-  /// What this leaves done to [before], and the edits that undo it.
   SliceResult applied(Document before) =>
       (document: applyTo(before), inverse: undoing(before).sliceEdits);
 }
 
-/// Applies the edits that undo, in order.
 Document undone(Document after, List<SliceEdit> inverse) {
   var doc = after;
   for (final edit in inverse) {

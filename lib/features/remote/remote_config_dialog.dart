@@ -4,7 +4,6 @@ import 'package:openlauncher/server/auth.dart';
 import 'package:openlauncher/server/config_server.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-/// Re-read each time the dialog opens.
 final _configUrlProvider = FutureProvider.autoDispose<Uri?>((ref) async {
   final server = await ref.watch(configServerProvider.future);
   return server?.url();
@@ -44,7 +43,6 @@ class RemoteConfigDialog extends ConsumerWidget {
   }
 }
 
-/// Pairing is open only while this is on screen.
 class _Pairing extends ConsumerStatefulWidget {
   const _Pairing({required this.url});
 

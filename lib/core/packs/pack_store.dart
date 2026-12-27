@@ -15,14 +15,11 @@ import 'package:openlauncher_domain/json/json_decode.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Where installed packs are kept, a folder each.
 final packsDirProvider = FutureProvider<Directory>((ref) async {
   final support = await getApplicationSupportDirectory();
   return Directory(p.join(support.path, 'packs'));
 });
 
-/// Holds the packs that ship with the launcher, as `tool/build_packs.dart`
-/// lays them out. Overridden in tests.
 final bundledPacksProvider = Provider<AssetBundle>((ref) => rootBundle);
 
 final packStoreProvider = Provider<PackStore>((ref) {
@@ -33,18 +30,15 @@ final packStoreProvider = Provider<PackStore>((ref) {
 
 const _picture = 'pack:';
 
-/// Whether [value] names a pack's picture: `pack:<id>/images/<name>`.
 bool isPackPicture(Object? value) =>
     value is String &&
     value.startsWith(_picture) &&
     value.contains('/images/', _picture.length);
 
-/// The file a `pack:` picture is; null if none. Overridden in tests.
 final packPictureProvider = Provider<Future<String?> Function(String picture)>(
   (ref) => ref.watch(packStoreProvider).pictureAt,
 );
 
-/// Why a pack was turned down, as an HTTP status.
 class PackRefused implements Exception {
   const PackRefused(this.status, this.message);
 
@@ -55,9 +49,6 @@ class PackRefused implements Exception {
   String toString() => message;
 }
 
-/// The installed packs, unpacked on disk. The built-in ones are unpacked
-/// from the app's assets through the same door as an upload. Listeners are
-/// told when a pack is installed or removed.
 class PackStore with ChangeNotifier {
   PackStore(this._ref);
 
@@ -67,28 +58,23 @@ class PackStore with ChangeNotifier {
   static const _assets = 'assets/packs/';
   static const _manifests = ['pack.json', 'pack.jsonc'];
 
-  /// Holds the hash of the bundled zip a built-in pack was unpacked from.
   static const _stamp = '.bundled';
 
-  /// The files outside its features that a pack is read for.
   static final _fixed = RegExp(
     r'^(pack\.jsonc?|fonts/[A-Za-z0-9._-]+\.(ttf|otf)'
     r'|icons/[a-z0-9][a-z0-9_-]*\.jsonc?'
     r'|images/[a-z0-9][a-z0-9_-]*\.(svg|png|webp))$',
   );
 
-  /// The only files a pack is read for; anything else in a zip is left.
   static bool _keeps(String path) =>
       _fixed.hasMatch(path) || PackContents.reads(path);
 
   final Ref _ref;
 
-  /// The built-in packs' ids, once they are unpacked.
   Future<Set<String>>? _builtIn;
 
   Future<Directory> _dir() => _ref.read(packsDirProvider.future);
 
-  /// Unpacks every bundled pack that is new or has changed.
   Future<Set<String>> _unpackBundled() async {
     final bundle = _ref.read(bundledPacksProvider);
     final Map<Object?, Object?> index;
@@ -148,7 +134,6 @@ class PackStore with ChangeNotifier {
     );
   }
 
-  /// Pack [id]'s premade fields, read through to plain ones.
   static Map<String, FieldSpec> _premadeOf(String id, FieldLibrary library) => {
     for (final reference in library.premade.keys)
       if (reference.startsWith('$id:'))
@@ -167,7 +152,6 @@ class PackStore with ChangeNotifier {
     return null;
   }
 
-  /// Refuses a pack with both `x.json` and `x.jsonc`: they would be one file.
   static void _refuseTwins(Iterable<String> paths) {
     final seen = <String, String>{};
     for (final path in paths.where(isJsonPath)) {
@@ -179,7 +163,6 @@ class PackStore with ChangeNotifier {
     }
   }
 
-  /// By name.
   Future<List<Pack>> list() async =>
       _installed(await (_builtIn ??= _unpackBundled()));
 
@@ -199,8 +182,6 @@ class PackStore with ChangeNotifier {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
-  /// The premade fields in the `field` files of [folders], by
-  /// `<pack>:<name>`; a pack's folder is named for its id.
   Future<FieldLibrary> _libraryOf(List<Directory> folders) async {
     final premade = <String, Map<String, Object?>>{};
     for (final folder in folders) {
@@ -230,14 +211,12 @@ class PackStore with ChangeNotifier {
     return premade;
   }
 
-  /// Where pack [id] keeps [path]; null if it does not.
   Future<String?> pathOf(String id, String path) async {
     if (!Pack.validId(id) || !_keeps(path)) return null;
     final file = File(p.joinAll([(await _dir()).path, id, ...path.split('/')]));
     return await file.exists() ? file.path : null;
   }
 
-  /// The file a `pack:<id>/images/<name>` picture is; null if none.
   Future<String?> pictureAt(String picture) async {
     if (!isPackPicture(picture)) return null;
     final at = picture.indexOf('/');
@@ -259,8 +238,6 @@ class PackStore with ChangeNotifier {
     return const {'\x00\x01\x00\x00', 'OTTO', 'true', 'ttcf'}.contains(magic);
   }
 
-  /// Checks the zip in [bytes] and puts what it holds in place of any pack
-  /// with its id. [stamp] marks it as a bundled pack's.
   Future<Pack> _unpack(
     Uint8List bytes,
     Set<String> builtIn, {
@@ -284,8 +261,6 @@ class PackStore with ChangeNotifier {
     return pack;
   }
 
-  /// The pack in the zip [bytes] and its files, once all of it checks out.
-  /// Throws [PackRefused] if it does not.
   Future<({Pack pack, Map<String, Uint8List> files})> _checked(
     Uint8List bytes,
     Set<String> builtIn, {
@@ -299,7 +274,6 @@ class PackStore with ChangeNotifier {
       final archive = ZipDecoder().decodeBytes(bytes);
       String at(ArchiveFile file) =>
           p.posix.normalize(file.name.replaceAll(r'\', '/'));
-      // A zip of the pack's folder has everything one level down.
       final manifests = [
         for (final file in archive)
           if (file.isFile && _manifests.contains(p.posix.basename(at(file))))
@@ -322,13 +296,11 @@ class PackStore with ChangeNotifier {
         if (total > maxBytes) throw const PackRefused(413, 'Pack too large');
         files[path] = file.readBytes() ?? Uint8List(0);
       }
-      // A manifest can understate a file's size.
       if (files.values.fold(0, (sum, file) => sum + file.length) > maxBytes) {
         throw const PackRefused(413, 'Pack too large');
       }
     } on PackRefused {
       rethrow;
-      // The decoder fails on a damaged zip in several ways, errors among them.
     } on Object {
       throw const PackRefused(415, 'Not a zip file');
     }
@@ -416,7 +388,6 @@ class PackStore with ChangeNotifier {
     return zip.takeBytes();
   }
 
-  /// Installs the zip in [body], replacing a pack with the same id.
   Future<Pack> install(Stream<List<int>> body) async {
     final zip = await _zipOf(body);
     final builtIn = await (_builtIn ??= _unpackBundled());
@@ -425,8 +396,6 @@ class PackStore with ChangeNotifier {
     return pack;
   }
 
-  /// What installing the zip in [body] would do, without doing it. Throws
-  /// [PackRefused] for a zip that could not be installed.
   Future<PackChange> inspect(Stream<List<int>> body) async {
     final zip = await _zipOf(body);
     final builtIn = await (_builtIn ??= _unpackBundled());
@@ -435,8 +404,6 @@ class PackStore with ChangeNotifier {
     return PackChange(pack, there);
   }
 
-  /// Pack [id], if nothing but the config could stop its removal: it exists,
-  /// is not built in and no other pack needs it.
   Future<Pack> removable(String id) async {
     final packs = await list();
     final pack = packs.where((pack) => pack.id == id).firstOrNull;
@@ -449,8 +416,6 @@ class PackStore with ChangeNotifier {
     return pack;
   }
 
-  /// Removes pack [id] if [removable]. Whether the config uses it is the
-  /// caller's to check.
   Future<void> delete(String id) async {
     await removable(id);
     await Directory(p.join((await _dir()).path, id)).delete(recursive: true);
@@ -458,16 +423,12 @@ class PackStore with ChangeNotifier {
   }
 }
 
-/// What installing [incoming] would do to the pack with its id, if there is
-/// one ([installed]).
 class PackChange {
   const PackChange(this.incoming, this.installed);
 
   final Pack incoming;
   final Pack? installed;
 
-  /// `new`, `same` version, `older` (a downgrade), `newer` (an upgrade) or
-  /// `different` when the versions cannot be compared.
   String get type {
     final there = installed;
     if (there == null) return 'new';

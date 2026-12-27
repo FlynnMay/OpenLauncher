@@ -2,8 +2,6 @@ import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/variables/variable.dart';
 
-/// A node that stands for a thing, as an app, an input or a value does: its
-/// static [data] are public variables, and [name] is the device's own name.
 Node thing({
   required String id,
   required String category,
@@ -22,7 +20,6 @@ Node thing({
     .withSource(fetch)
     .withActions(actions);
 
-/// Overrides giving packs' variables these values, by pack id.
 Overrides packOverrides(Map<String, Map<String, Object?>> values) => {
   for (final MapEntry(key: pack, value: given) in values.entries)
     pack: {

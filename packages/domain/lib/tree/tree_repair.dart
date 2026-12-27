@@ -4,7 +4,6 @@ import 'package:openlauncher_domain/modules/modules.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
-/// [values] with [sound] merged in; nulls dropped, whole doubles as ints.
 Map<String, Object?> _kept(
   Map<String, Object?> values,
   Map<String, Object?> sound,
@@ -14,21 +13,14 @@ Map<String, Object?> _kept(
 };
 
 extension LayoutRepair on Layout {
-  /// Enforces what the app relies on: a screen at least, unique ids, sizes
-  /// and positions that fit, bounded nesting, a valid [inbox] and [startup].
   Layout normalised() => _Repair(this).repaired();
 
-  /// Matches the layout to the entities that exist. Instances of missing
-  /// entities are dropped ([known] defaults to [nodeIds]). Unplaced
-  /// [nodeIds] not in [removed] are appended to the [inbox] as made by
-  /// [instance], given ids from [names]; one it makes nothing of is left out.
   Layout withNodes(
     Iterable<String> nodeIds, {
     required Node? Function(String nodeId, String id) instance,
     Map<String, String> names = const {},
     Set<String>? known,
   }) {
-    // A node can be handed like an entity.
     final there = {
       ...known ?? nodeIds,
       for (final node in all)
@@ -44,7 +36,6 @@ extension LayoutRepair on Layout {
     final itemIds = <String>{};
     for (final item in kept.all) {
       itemIds.add(item.id);
-      // Whatever names an entity places it: a card, or what a card became.
       placed.addAll(item.handed);
     }
     String autoId(String nodeId) {
@@ -75,12 +66,10 @@ class _Repair {
 
   late final List<Screen> _screens = _uniqueScreens();
 
-  /// Cards name a node that opens by its id, so those keep theirs.
   late final Set<String> _reserved = {
     for (final container in _layout.opening) container.id,
   };
 
-  /// Containers, other nodes and screens share one id space.
   final Set<String> _ids = {};
 
   List<Screen> _uniqueScreens() {
@@ -131,7 +120,6 @@ class _Repair {
   }
 
   Node _container(Node container, int depth) {
-    // Claim the container's id before its children's.
     final sound = container.withId(
       _freshId(container.id, 'layout', docked: container.isOverlay),
     );
@@ -151,8 +139,6 @@ class _Repair {
     final layout = container.values(layoutModule.name);
     if (layout == null) return sound;
     final columns = container.columns.clamp(1, LayoutModule.maxColumns);
-    // An instance's values are overrides: what it leaves out is its
-    // prefab's, not filled in.
     final partial = container.isInstance;
     return sound.withModule(
       layoutModule.name,
@@ -179,9 +165,7 @@ class _Repair {
       _kept(values, {
         'width': _extent(container.dockWidth, 40),
         'height': _extent(container.dockHeight, 40),
-        // Only one on an edge has a closed strip.
         'closed': container.edge == null ? null : _extent(container.closed, 0),
-        // Drop unknown choice values.
         for (final field in overlayModule.fields)
           if (field.type == FieldType.choice &&
               field.key != 'dock' &&
@@ -191,16 +175,13 @@ class _Repair {
     );
   }
 
-  /// [item] fitted to [parent]: flattened if nested too deep.
   Iterable<Node> _fitted(Node item, Node parent, int depth) sync* {
-    // Too deep: children move up a level.
     if (item.isContainer && !item.isOverlay && depth >= Node.maxDepth) {
       for (final child in item.children) {
         yield* _fitted(child, parent, depth);
       }
       return;
     }
-    // One off the cells starts the count again.
     if (item.isOverlay) {
       yield _container(item, 1);
       return;
@@ -208,7 +189,6 @@ class _Repair {
     final repaired = item.isContainer
         ? _container(item, depth + 1)
         : item.withId(_freshId(item.id, 'item'));
-    // Only cells have sizes to fit.
     yield parent.mode.inLine || parent.mode == LayoutMode.free
         ? repaired
         : _sizedInCells(repaired, item, parent.reach);
@@ -217,7 +197,6 @@ class _Repair {
   Node _sizedInCells(Node repaired, Node item, int columns) {
     final w = _fit(item.w.isFinite ? item.w : 1, 1, columns);
     final x = item.x, y = item.y;
-    // A position needs both x and y.
     final placed = x != null && y != null && x.isFinite && y.isFinite;
     return repaired.sized(
       w,
@@ -230,7 +209,6 @@ class _Repair {
   static double _fit(double value, num low, num high) =>
       value.roundToDouble().clamp(low, high).toDouble();
 
-  /// Clamps a measure; null if invalid.
   static double? _within(double? value, num low, num high) =>
       value != null && value.isFinite
       ? value.clamp(low, high).toDouble()

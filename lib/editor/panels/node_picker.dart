@@ -3,7 +3,6 @@ import 'package:openlauncher/editor/controls/controls.dart';
 import 'package:openlauncher/features/home/node_thumbnail.dart';
 import 'package:openlauncher_domain/nodes/node.dart';
 
-/// Lets the user choose one of [entities]; null if they choose none.
 Future<Node?> pickNode(
   BuildContext context, {
   required String title,

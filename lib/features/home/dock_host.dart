@@ -7,8 +7,6 @@ import 'package:openlauncher/core/overlays/overlays.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 
-/// The entity [container]'s entity-typed variables hold, [runtime] values
-/// first.
 Node? _subject(
   Node container,
   Map<String, Object?>? runtime,
@@ -19,7 +17,6 @@ Node? _subject(
     .nonNulls
     .firstOrNull;
 
-/// The entity the menu [id] was opened for.
 Node? subjectOf(WidgetRef ref, String id) {
   final container = ref.watch(
     layoutViewProvider.select((layout) => layout.value?.container(id)),
@@ -32,8 +29,6 @@ Node? subjectOf(WidgetRef ref, String id) {
   );
 }
 
-/// Watches the `open` variable of each node that opens and runs its reveal or
-/// hide chain when it changes. Each goes on the overlays while open.
 class DockHost extends ConsumerStatefulWidget {
   const DockHost({super.key, required this.child});
 
@@ -44,7 +39,6 @@ class DockHost extends ConsumerStatefulWidget {
 }
 
 class _DockHostState extends ConsumerState<DockHost> {
-  /// Last seen `open` per container.
   final _was = <String, bool>{};
 
   void _sync(Map<String, Map<String, Object?>> all) {
@@ -56,7 +50,6 @@ class _DockHostState extends ConsumerState<DockHost> {
       final id = container.id;
       final open = all[id]?[openVar] == true;
       if (open == (_was[id] ?? false)) continue;
-      // A menu with no applicable actions is not shown.
       if (open) {
         final nodes = ref.read(nodeShapesProvider).value ?? const <Node>[];
         final shapes = ref.read(nodeShapesProvider).value ?? const <Node>[];

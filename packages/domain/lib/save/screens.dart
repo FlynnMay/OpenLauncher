@@ -5,7 +5,6 @@ import 'package:openlauncher_domain/nodes/node.dart';
 import 'package:openlauncher_domain/save/migration.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
-/// The saved layout: the screens, and the one the launcher opens on.
 @immutable
 class Layout {
   const Layout({
@@ -15,11 +14,8 @@ class Layout {
     this.startup = const Startup(''),
   });
 
-  /// The screen a blank layout has.
   static const homeId = 'home';
 
-  /// Only a home screen, receiving entities in its root; for when no pack
-  /// gives a starting layout.
   factory Layout.blank() => Layout(
     inbox: Screen.rootId(homeId),
     screens: [Screen.empty(homeId)],
@@ -30,13 +26,10 @@ class Layout {
 
   final Startup startup;
 
-  /// The container that receives unplaced entities, e.g. new apps.
   final String inbox;
 
-  /// Entities the user removed; they are not put back in the [inbox].
   final Set<String> removed;
 
-  /// The screen [startup] names, else the first.
   Screen get start => screen(startup.screen) ?? screens.first;
 
   Screen? screen(String id) {
@@ -46,34 +39,25 @@ class Layout {
     return null;
   }
 
-  /// Every component of every screen.
   Iterable<Node> get all => screens.expand((screen) => screen.root.all);
 
-  /// Everything that is not a container.
   Iterable<Node> get items => all.where((item) => !item.isContainer);
 
-  /// The docked containers of the [start] screen.
   Iterable<Node> get docked =>
       start.root.all.where((container) => container.isDocked);
 
-  /// The nodes that open and close: the overlays.
   Iterable<Node> get opening => all.where((node) => node.isOverlay);
 
   Node? container(String id) => all
       .where((container) => !container.isInstance && container.id == id)
       .firstOrNull;
 
-  /// The node of id [id], if any.
   Node? find(String id) => all.where((node) => node.id == id).firstOrNull;
 
-  /// The node of id [id] that holds or draws others, if any: what an
-  /// instance can be handed as well as an entity.
   Node? node(String id) => all
       .where((node) => node.id == id && (node.isContainer || node.isInstance))
       .firstOrNull;
 
-  /// Throws [FormatException] on malformed JSON. Older versions are migrated
-  /// first. The result still needs [normalised].
   factory Layout.fromJson(Map<Object?, Object?> saved) {
     final json = migrateLayout(saved);
     return Layout(
@@ -106,8 +90,6 @@ class Layout {
     startup: startup ?? this.startup,
   );
 
-  /// Rebuilds every container's children with [change]; only [screen]'s if
-  /// given.
   Layout rebuild(
     List<Node> Function(Node container, List<Node> items) change, {
     Set<String>? removed,
@@ -122,8 +104,6 @@ class Layout {
     ],
   );
 
-  /// Replaces container [id], a screen's root included, with what [change]
-  /// returns.
   Layout withContainer(String id, Node Function(Node container) change) {
     Node mapped(Node container) => container.id == id
         ? change(container)
@@ -137,8 +117,6 @@ class Layout {
     );
   }
 
-  /// Removes [nodeIds] from [screen], or from every screen, and marks them
-  /// [removed].
   Layout without(Set<String> nodeIds, {String? screen}) => rebuild(
     (_, items) => [
       for (final item in items)
@@ -148,7 +126,6 @@ class Layout {
     removed: {...removed, ...nodeIds},
   );
 
-  /// Adds [item] to container [containerId].
   Layout withAdded(Node item, String containerId) => rebuild(
     (container, items) =>
         container.id == containerId ? [...items, item] : items,

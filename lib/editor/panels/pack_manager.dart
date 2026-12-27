@@ -9,7 +9,6 @@ import 'package:openlauncher/editor/panels/pack_variables_form.dart';
 import 'package:openlauncher/editor/tv/tv.dart';
 import 'package:openlauncher_domain/edits/edits.dart' show Document;
 
-/// Opens the pack manager.
 class PacksButton extends StatelessWidget {
   const PacksButton({super.key});
 
@@ -21,8 +20,6 @@ class PacksButton extends StatelessWidget {
   );
 }
 
-/// The packs installed on the TV: what each holds, installing one from a
-/// `.zip`, and removing one nothing uses.
 class PackManager extends ConsumerStatefulWidget {
   const PackManager({super.key});
 
@@ -43,8 +40,6 @@ class PackManager extends ConsumerStatefulWidget {
 
 class _PackManagerState extends ConsumerState<PackManager>
     with Busy<PackManager> {
-  /// Packs the TV has removed but whose state has not arrived yet: they stay
-  /// out of the list so it does not show what is gone.
   final _removed = <String>{};
 
   Future<void> _install() => whileBusy(() async {
@@ -62,8 +57,6 @@ class _PackManagerState extends ConsumerState<PackManager>
     _removed.remove(id);
   });
 
-  /// What to ask before a pack replaces one with its id: title, body and the
-  /// button; null for a pack that is new.
   (String, String, String)? _askAboutReplacing(Map<Object?, Object?> change) {
     final name = change['name'];
     final was = change['installedVersion'];
@@ -95,7 +88,6 @@ class _PackManagerState extends ConsumerState<PackManager>
     };
   }
 
-  /// Removes [pack], and with it the settings the user gave it if asked.
   Future<void> _remove(Pack pack) async {
     final kept = ref.read(configProvider).value?.overrides[pack.id];
     final uses = pack.usesIn(ref.read(configProvider).value?.toJson());
@@ -160,15 +152,12 @@ class _PackManagerState extends ConsumerState<PackManager>
     (doc) => doc.setEntry(Document.overridesKey, packId, null),
   );
 
-  /// The packs the config has overrides of that are not installed.
   List<String> _leftBehind(List<Pack> installed) => [
     for (final id
         in ref.watch(configProvider).value?.overrides.keys ?? <String>[])
       if (Pack.validId(id) && !installed.any((pack) => pack.id == id)) id,
   ];
 
-  /// [all] without the packs just removed; once the TV's state agrees, they
-  /// are forgotten.
   List<Pack> _shown(List<Pack> all) {
     _removed.removeWhere((id) => !all.any((pack) => pack.id == id));
     return [
@@ -258,7 +247,6 @@ class _PackRow extends ConsumerWidget {
 
   final Pack pack;
 
-  /// How many times the config names something of it.
   final int uses;
 
   final VoidCallback? onRemove;

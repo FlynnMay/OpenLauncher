@@ -2,7 +2,6 @@ import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// Runtime values of components' variables.
 class VariableOperationsManager extends OperationsManager {
   VariableOperationsManager(this._variables);
 
@@ -16,7 +15,6 @@ class VariableOperationsManager extends OperationsManager {
     operation(
       'set',
       label: "Set a component's variable",
-      // `of` is a node of the screen shown; none, the component that fired it.
       args: const {'var': [], 'value': [], 'of': []},
       requiredArgs: const {'var'},
       run: (run) => _variables.set(

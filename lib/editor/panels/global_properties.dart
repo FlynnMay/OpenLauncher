@@ -7,7 +7,6 @@ import 'package:openlauncher/editor/editing/editing.dart';
 import 'package:openlauncher/editor/modules/modules.dart';
 import 'package:openlauncher/editor/settings/settings.dart';
 
-/// Launcher-wide settings, shown when nothing is selected.
 class GlobalProperties extends ConsumerWidget {
   const GlobalProperties({super.key});
 
@@ -54,7 +53,6 @@ class GlobalProperties extends ConsumerWidget {
   }
 }
 
-/// The screen shown on the stage: its modules, and its startup.
 class ScreenProperties extends ConsumerWidget {
   const ScreenProperties({super.key});
 
@@ -90,7 +88,6 @@ class ScreenProperties extends ConsumerWidget {
   }
 }
 
-/// Puts back the home screen its pack starts with.
 class _RevertLayout extends ConsumerWidget {
   const _RevertLayout();
 

@@ -12,10 +12,8 @@ import 'package:path/path.dart' as p;
 
 String _iconUrl(String id, String source) =>
     '/api/icon?id=${Uri.encodeQueryComponent(id)}'
-    // The source's hash is the cache key.
     '&v=${source.hashCode.toRadixString(36)}';
 
-/// The state the editor loads: entities, layout, config and choices.
 final configPageStateProvider = FutureProvider<Map<String, Object?>>((
   ref,
 ) async {
@@ -23,12 +21,10 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
   final config = await ref.watch(configProvider.future);
   final prefabs = ref.watch(prefabsProvider);
   final providers = await ref.watch(widgetProvidersProvider.future);
-  // Not awaited; the page should not wait for it.
   final playing = ref.watch(nowPlayingProvider).value;
   return {
     'nodes': [
       for (final node in nodes)
-        // As it is, but its icon sent as a URL.
         switch (node.data[NodePicture.icon]) {
           final String source => node.withData({
             NodePicture.icon: _iconUrl(node.id, source),
@@ -36,13 +32,10 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
           _ => node,
         }.toJson(),
     ],
-    // As the TV draws it: unplaced nodes in the inbox, missing ones dropped.
     'layout': layoutWith(config.layout, nodes, prefabs).toJson(),
-    // False while it is a pack's starting layout.
     'ownLayout': config.ownLayout,
     'visuals': [
       for (final type in visualModules)
-        // App widgets only where some exist.
         if (type != appWidgetModule || providers.isNotEmpty)
           {
             'module': type.name,
@@ -55,16 +48,11 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
       for (final provider in providers)
         {'id': provider.id, 'label': provider.label, 'app': provider.appLabel},
     ],
-    // Everything but the layout, files by id (served at `/api/media/<id>`);
-    // set with `PUT /api/config`.
     'config': MediaStore.withIds(config.open),
-    // Their files are served at `/api/packs/<id>/<path>`.
     'packs': [
       for (final pack in await ref.watch(packsProvider.future)) pack.toJson(),
     ],
-    // Why packs that cannot be read cannot, by pack id.
     'packErrors': await ref.watch(packLoadErrorsProvider.future),
-    // Which secret settings have a value; the values are never sent.
     'secrets': {
       for (final MapEntry(:key, :value) in (await ref.watch(
         packSecretsProvider.future,
@@ -72,7 +60,6 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
         key: value.keys.toList(),
     },
     'update': ref.watch(updateStateProvider).toJson(),
-    // What the user has allowed the launcher in the TV's settings.
     'access': {
       for (final access in Access.values)
         access.name: await ref.watch(accessProvider(access).future),
@@ -85,7 +72,6 @@ final configPageStateProvider = FutureProvider<Map<String, Object?>>((
             'title': playing.title,
             'artist': playing.artist,
             'playing': playing.playing,
-            // Immutable URL.
             'art': switch (playing.artPath) {
               null => null,
               final path =>

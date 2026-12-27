@@ -13,7 +13,6 @@ void main() {
   final prefabs = {for (final prefab in systemPrefabs) prefab.id: prefab};
   final plain = cardOf('system:app/a', id: 'a');
 
-  /// The component [id] of [instance] as it is drawn.
   Node part(Node instance, String id, [Map<String, Prefab>? among]) => resolved(
     instance,
     among ?? prefabs,
@@ -23,7 +22,6 @@ void main() {
     final read = Prefab.fromJson(card.toJson())!;
     expect(read.toJson(), card.toJson());
     expect(read.variants.keys, ['stacked', 'row']);
-    // It is made of components like any on the screen.
     expect(read.root.isContainer, isTrue);
     expect(read.root.children.map((part) => (part.id, part.visual?.name)), [
       ('picture', 'picture'),
@@ -57,7 +55,6 @@ void main() {
       expect((item.prefab, item.w), ('acme:tile', 2.0));
       expect(item.handed, ['system:clock']);
       expect(item.vars.keys, ['thing']);
-      // One that takes no entity cannot show one.
       expect(
         Prefab(
           id: 'x',
@@ -77,9 +74,7 @@ void main() {
     );
     expect(part(plain, 'name').values('text')?['text'], '{{source.label}}');
     expect(drawn.all.every((part) => !part.hidden), isTrue);
-    // Its variables and triggers are the prefab's, with its own over them.
     expect(drawn.handed.firstOrNull, 'system:app/a');
-    // Each step names who does it: the entity it was handed, the variables.
     expect(drawn.on, {
       Trigger.press: [const Step('open', node: '{{source.id}}')],
       Trigger.hold: [
@@ -97,7 +92,6 @@ void main() {
         ),
       ],
     });
-    // What is not an instance is itself.
     expect(resolved(drawn, prefabs), same(drawn));
   });
 
@@ -115,14 +109,11 @@ void main() {
         .triggered({Trigger.hold: const []});
     final drawn = resolved(item, prefabs);
     expect(drawn.mode, LayoutMode.row);
-    // Its look is set over property by property: what the variant says of
-    // the part still counts, and what the prefab does, under what it set.
     expect(part(item, 'name').style, {
       'fontSize': 20,
       'fontWeight': 'medium',
       'textAlign': 'left',
     });
-    // The variant gives the picture a shape in place of a share.
     expect(
       (part(item, 'picture').flex, part(item, 'picture').aspect),
       (null, 16 / 9),
@@ -133,7 +124,6 @@ void main() {
       const Step('open', node: '{{source.id}}'),
     ]);
 
-    // The prefab changes: the instance follows, but for what it set.
     final changed = {
       ...prefabs,
       card.id: card.withPart(
@@ -150,7 +140,6 @@ void main() {
     expect(part(item, 'name', changed).style['fontSize'], 20);
     expect(part(plain, 'name', changed).style['fontSize'], 30);
 
-    // A value handed back is the prefab's again.
     final back = item.copyWith(
       overrides: withOverride(item.overrides, 'name', {
         'fontSize': null,
@@ -185,15 +174,12 @@ void main() {
     });
     expect(resolved(ruled, prefabs).mode, LayoutMode.column);
     expect(part(ruled, 'name').hidden, isFalse);
-    // What the rule says nothing of is still the instance's.
     expect(part(ruled, 'name').style['fontSize'], 20);
   });
 
   test('what opens a folder is an instance too', () {
     final folder = cardOf('games', id: 'f', prefab: folderPrefabId);
     expect(part(folder, 'picture').visual, previewModule);
-    // What it does is set the `open` of whatever it was handed: said in
-    // the prefab, against its `source`, like anything else.
     expect(resolved(folder, prefabs).on[Trigger.press], [
       const Step(
         'launcher://variables/set',
@@ -204,7 +190,6 @@ void main() {
   });
 
   test('a prefab can be made of containers, and of other prefabs', () {
-    // The weather keeps its lines in a container of their own.
     final weather = cardOf('system:weather', id: 'w', prefab: 'system:weather');
     final drawn = resolved(weather, prefabs);
     expect(drawn.children.map((part) => (part.id, part.isContainer)), [
@@ -212,7 +197,6 @@ void main() {
       ('w/lines', true),
     ]);
     expect(part(weather, 'temperature').style['fontSize'], 38);
-    // One made from another is that other, with what it sets over it.
     final own = Prefab(
       id: 'loud-card',
       name: 'Loud card',
@@ -235,7 +219,6 @@ void main() {
   });
 
   test('an instance puts its own nodes in its prefab\'s slot', () {
-    // A box with a heading, and a slot after it.
     final boxed = Prefab(
       id: 'boxed',
       name: 'Boxed',
@@ -282,7 +265,6 @@ void main() {
       },
     };
     final instance = Node.fromJson(saved);
-    // Held under the instance while in memory, saved as its variable.
     expect(instance.children.single.id, 'mine#content');
     expect(instance.vars, isEmpty);
     expect(instance.toJson(), saved);
@@ -292,7 +274,6 @@ void main() {
       'a',
       'b',
     ]);
-    // A layout sees them, and can change them.
     final layout = Layout(
       inbox: 'home/root',
       screens: [
@@ -305,7 +286,6 @@ void main() {
     expect(layout.items.map((item) => item.id), containsAll(['a', 'b']));
     final fewer = layout.without({'system:app/b'});
     expect(fewer.items.map((item) => item.id), isNot(contains('b')));
-    // Drawn after the slot's own children, with their own ids.
     final drawn = resolved(instance, {...prefabs, 'boxed': boxed});
     final body = drawn.children.last;
     expect(body.id, 'mine/body');
@@ -334,8 +314,6 @@ void main() {
       expect(read(small['pad'] as String, source), tight, reason: '$shape');
       expect(read(focus['bare']! as String, source), bare, reason: '$shape');
     }
-    // What the weather is like and who a song is by are worked out by
-    // their prefabs too, from what the entities say.
     Object? told(String prefab, String name, Map<String, Object?> source) =>
         prefabs[prefab]!.vars[name]!.result(
           (template) => read(template, source),

@@ -3,7 +3,6 @@ import 'package:openlauncher/core/operations/operation.dart';
 import 'package:openlauncher/core/operations/operations_manager.dart';
 import 'package:openlauncher/core/services/services.dart';
 
-/// What the TV allows the launcher.
 class AccessOperationsManager extends OperationsManager {
   AccessOperationsManager(this._access);
 

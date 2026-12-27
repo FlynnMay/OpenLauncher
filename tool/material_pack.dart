@@ -1,7 +1,3 @@
-// Rebuilds packs/material from Google's Material Symbols: the outlined font
-// at one weight, and an index of every icon with its category and search
-// words. Run it when Google has added icons: dart run tool/material_pack.dart
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,7 +11,6 @@ const _out = 'packs/material';
 Future<void> main() async {
   final client = http.Client();
   try {
-    // An old browser is sent TrueType, which is all Flutter reads everywhere.
     final css = await client.get(
       Uri.https('fonts.googleapis.com', '/css2', {
         'family': '$_family:opsz,wght,FILL,GRAD@24,$_weight,0,0',
@@ -30,7 +25,6 @@ Future<void> main() async {
     final reply = await client.get(
       Uri.https('fonts.google.com', '/metadata/icons', {'incomplete': 'true'}),
     );
-    // The first line guards against being run as a script.
     final metadata =
         jsonDecode(reply.body.substring(reply.body.indexOf('\n'))) as Map;
     final icons = [
@@ -73,7 +67,6 @@ Future<void> main() async {
   }
 }
 
-/// The index's order is the order a picker shows.
 int _mostUsedFirst(Map<Object?, Object?> a, Map<Object?, Object?> b) {
   final byUse = (b['popularity'] as num).compareTo(a['popularity'] as num);
   return byUse != 0
@@ -81,7 +74,6 @@ int _mostUsedFirst(Map<Object?, Object?> a, Map<Object?, Object?> b) {
       : (a['name'] as String).compareTo(b['name'] as String);
 }
 
-/// The words of [icon]'s tags that its name does not already hold.
 String _words(Map<Object?, Object?> icon) {
   final named = (icon['name'] as String).split('_').toSet();
   final words = <String>{

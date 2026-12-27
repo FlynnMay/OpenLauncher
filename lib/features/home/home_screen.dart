@@ -16,23 +16,17 @@ import 'package:openlauncher/features/modules/lifted.dart';
 import 'package:openlauncher/features/settings/settings_screen.dart';
 import 'package:openlauncher/features/wallpaper/wallpaper_background.dart';
 
-/// The home screen's focus scope, kept so focus can return from a modal
-/// overlay.
 final _homeFocusProvider = Provider((ref) {
   final node = FocusScopeNode(debugLabel: 'home');
   ref.onDispose(node.dispose);
   return node;
 });
 
-/// One key per docked container so its state survives going over the screen
-/// and back.
 final _dockKeysProvider = Provider((ref) => <String, GlobalKey>{});
 
-/// Draws the screen shown, then what is open over it, in the order it opened.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  // TV overscan-safe margins (5% of a 960x540dp screen).
   static const _padding = EdgeInsets.symmetric(horizontal: 48, vertical: 27);
 
   @override
@@ -46,8 +40,6 @@ class HomeScreen extends ConsumerWidget {
     void shut(OpenOverlay overlay) =>
         ref.read(overlayServiceProvider).closeOverlay(overlay.id);
 
-    // A modal overlay closing gives the focus back to what opened it, else to
-    // the home screen.
     final home = ref.watch(_homeFocusProvider);
     ref.listen(overlaysProvider, (before, now) {
       for (final gone in before ?? const <OpenOverlay>[]) {
@@ -69,7 +61,6 @@ class HomeScreen extends ConsumerWidget {
       child: DockedNode(container: container),
     );
     return PopScope(
-      // Back closes the top modal overlay, else goes to the screen before.
       canPop: false,
       onPopInvokedWithResult: (_, _) {
         if (overlays.where((open) => open.modal).lastOrNull case final top?) {
@@ -107,11 +98,8 @@ class HomeScreen extends ConsumerWidget {
                       (child) =>
                           child.isOverlay || child.isContainer && child.isEmpty,
                     );
-                    // The screen: its root filling it, what is docked and not
-                    // over it, and an Overlay the editor holds open.
                     final screen = [
                       if (!empty)
-                        // Margins are the user's.
                         _scrolling(
                           root,
                           Padding(
@@ -141,8 +129,6 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ];
 
-                    // An overlay: its backdrop, then its node, docked, placed
-                    // by its transform, or lifted from its spot.
                     List<Widget> shown(OpenOverlay overlay) {
                       final node = root.all
                           .where((node) => node.id == overlay.id)
@@ -167,7 +153,6 @@ class HomeScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        // Tapping outside a modal overlay closes it.
                         if (overlay.modal)
                           Positioned.fill(
                             child: GestureDetector(
@@ -188,8 +173,6 @@ class HomeScreen extends ConsumerWidget {
                     }
 
                     return [
-                      // The screen and overlays that are not modal share one
-                      // focus scope, so the D-pad moves between them.
                       Positioned.fill(
                         child: FocusScope(
                           node: home,
@@ -203,8 +186,6 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      // Modal overlays on top, lowest first, each with the
-                      // focus to itself.
                       for (final overlay in overlays)
                         if (overlay.modal)
                           Positioned.fill(
@@ -233,7 +214,6 @@ class HomeScreen extends ConsumerWidget {
     root.scrollsDown ? ScreenScrollView(child: child) : child,
   );
 
-  /// Whether something placed opens the settings.
   static bool _hasSettings(Layout layout, List<Node> nodes) {
     final opening = {
       for (final node in nodes)
@@ -246,7 +226,6 @@ class HomeScreen extends ConsumerWidget {
   static const _settings = 'launcher://settings/open';
 }
 
-/// An Overlay that does not dock, where its transform puts it on the screen.
 class _Placed extends StatefulWidget {
   const _Placed({required this.node});
 
@@ -257,7 +236,6 @@ class _Placed extends StatefulWidget {
 }
 
 class _PlacedState extends State<_Placed> {
-  /// The first tile in it takes the focus as it opens.
   final _first = FirstFocus();
 
   @override
@@ -273,7 +251,6 @@ class _PlacedState extends State<_Placed> {
   );
 }
 
-/// Traps the focus and takes it on appearing.
 class _Held extends StatefulWidget {
   const _Held({required this.child});
 
@@ -305,7 +282,6 @@ class _HeldState extends State<_Held> {
       FocusScope(node: _scope, autofocus: true, child: widget.child);
 }
 
-/// Buttons shown only when needed.
 class _Header extends ConsumerWidget {
   const _Header({required this.settingsPlaced});
 
@@ -317,14 +293,12 @@ class _Header extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
-        // Until Home opens this launcher.
         if (ref.watch(accessProvider(Access.homeButton)).value == false)
           _HeaderButton(
             icon: Icons.home_outlined,
             label: 'Set as Home',
             onPressed: () => SettingsScreen.show(context),
           ),
-        // A fallback way into Settings while its card is not placed.
         if (!settingsPlaced)
           _HeaderButton(
             icon: Icons.settings_outlined,

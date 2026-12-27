@@ -7,7 +7,6 @@ import 'package:openlauncher/features/modules/text_drawer.dart';
 void main() {
   const long = 'A very long line of text that will not fit in the box';
 
-  /// The text as a row or column gives it room: its natural size, in a width.
   Future<void> inLine(
     WidgetTester tester,
     Map<String, Object?> options, {
@@ -61,7 +60,6 @@ void main() {
   ) async {
     await inLine(tester, {'overflow': 'wrap'});
     expect(text(tester).maxLines, isNull);
-    // Several lines tall, not one.
     expect(tester.getSize(find.text(long)).height, greaterThan(40));
     expect(tester.takeException(), isNull);
   });
@@ -74,7 +72,6 @@ void main() {
         child: MaterialApp(
           home: Align(
             alignment: Alignment.topLeft,
-            // Tight, as a flex child's room is.
             child: SizedBox(
               width: 200,
               height: 60,
@@ -99,7 +96,6 @@ void main() {
     await inLine(tester, {'overflow': 'scroll'});
     await tester.pump();
     expect(find.byType(Marquee), findsOneWidget);
-    // Twice, so that its start follows its end round.
     expect(find.text(long), findsNWidgets(2));
     final before = tester.getTopLeft(find.text(long).first).dx;
     await tester.pump(const Duration(seconds: 1));

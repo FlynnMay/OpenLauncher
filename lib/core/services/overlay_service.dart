@@ -5,14 +5,11 @@ import 'package:openlauncher/core/overlays/overlays.dart';
 import 'package:openlauncher/core/screens/screens.dart';
 import 'package:openlauncher/core/variables/variables.dart';
 
-/// Nodes drawn over the screen.
 class OverlayService {
   OverlayService(this._ref);
 
   final Ref _ref;
 
-  /// Opens the node [id] names on the screen shown. [dim] is a percentage;
-  /// what is not given is the node's Overlay's.
   Future<String?> open({
     required String? id,
     double? dim,
@@ -41,15 +38,11 @@ class OverlayService {
     return null;
   }
 
-  /// Closes the overlay [id] names; none, the one [component] is in, else the
-  /// top one.
   Future<String?> close({String? id, String? component}) async {
     closeOverlay(id == null ? _around(component) : _find(id)?.id ?? id);
     return null;
   }
 
-  /// Closes the overlay [id] names, else the top one. A node opened by its
-  /// `open` variable has it cleared, so it stays closed.
   void closeOverlay([String? id]) {
     final gone = id ?? _ref.read(overlaysProvider).lastOrNull?.id;
     if (gone == null) return;
@@ -67,16 +60,13 @@ class OverlayService {
 
   Overlays get _overlays => _ref.read(overlaysProvider.notifier);
 
-  /// The node [id] names on the screen shown.
   Node? _find(String id) => _ref.read(currentScreenProvider)?.find(id);
 
-  /// Opened by its `open` variable, which the host turns into the overlay.
   void _askHost(Node node, OpenOverlay overlay) {
     _overlays.ask(overlay);
     _ref.read(runtimeVarsProvider.notifier).set(node.id, openVar, true);
   }
 
-  /// The open overlay holding [component], if any.
   String? _around(String? component) {
     if (component == null) return null;
     for (final open in _ref.read(overlaysProvider).reversed) {

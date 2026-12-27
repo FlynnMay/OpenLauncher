@@ -5,12 +5,8 @@ import 'package:openlauncher_domain/expressions/template.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-/// What a text must look like beyond being text.
 enum TextFormat { plain, url }
 
-/// A choice whose options come from the web, from `from` in a field's JSON:
-/// a [Source] plus how its rows become options. The templates read `row`
-/// (one found row), `query` (what was typed, in the address) and `settings`.
 @immutable
 class FieldOptionsFrom {
   const FieldOptionsFrom(
@@ -27,29 +23,20 @@ class FieldOptionsFrom {
 
   final Source source;
 
-  /// How a row is listed; also what a kept map calls itself (`name`).
   final String label;
 
-  /// What choosing a row keeps when [keep] is empty; the label when null.
   final String? value;
 
-  /// A heading to list a row under.
   final String group;
 
-  /// A row is listed only when this reads true.
   final String where;
 
-  /// Other values to keep from a row, each a template. With any, choosing a
-  /// row keeps a map: `name` and these.
   final Map<String, String> keep;
 
   final FindOn on;
 
-  /// Milliseconds of quiet before [FindOn.type] asks.
   final int debounce;
 
-  /// The fewest characters typed before it asks; null asks at one, or at
-  /// none when filtering.
   final int? minChars;
 
   int get leastTyped => minChars ?? (on == FindOn.filter ? 0 : 1);
@@ -94,8 +81,6 @@ class FieldOptionsFrom {
     'minChars': ?minChars,
   };
 
-  /// How [row] is listed and what choosing it keeps; null for a row that
-  /// does not pass [where] or has no label.
   FieldHit? hitFrom(Object? row) {
     Object? lookup(String root) => root == 'row' ? row : null;
     if (where.isNotEmpty && !isTruthy(Template.parse(where).evaluate(lookup))) {
@@ -118,7 +103,6 @@ class FieldOptionsFrom {
     );
   }
 
-  /// Whether [one] is something choosing a row could have kept.
   bool accepts(Object? one) => keep.isNotEmpty
       ? one is Map &&
             '${one['name'] ?? ''}'.isNotEmpty &&
@@ -142,14 +126,8 @@ class FieldOptionsFrom {
   int get hashCode => Object.hash(source, label, value, on);
 }
 
-/// A field below another, or a top one: where it is, as `address.street`, the
-/// field itself, and whether it is kept secret (its own say, or a group's).
 typedef FieldLeaf = ({String path, FieldSpec spec, bool secret});
 
-/// Premade fields from packs' `fields/` folders, by `<pack>:<name>`. A field
-/// of a pack uses one by naming it as its `type`: `address` for its own
-/// pack's, `other:address` for another's, and `address.postcode` for a part
-/// of a premade group.
 @immutable
 class FieldLibrary {
   const FieldLibrary([this.premade = const {}]);
@@ -161,8 +139,6 @@ class FieldLibrary {
     r'((?:\.[a-zA-Z][a-zA-Z0-9_]*)*)$',
   );
 
-  /// The pack, premade field and parts [reference] names, read from [pack]'s
-  /// point of view; null when it is not written as one.
   ({String pack, String name, List<String> parts})? parse(
     String reference,
     String pack,
@@ -178,13 +154,6 @@ class FieldLibrary {
   }
 }
 
-/// One field described as data, as a pack writes it in JSON: a [type] and
-/// what that primitive takes. A pack's variables are filled in by these; the
-/// editor draws them with [toField].
-///
-/// A `group` holds other fields by name, and its value is a map of theirs. A
-/// pack may name a premade field as the `type` instead; it is read into one
-/// of these before it gets here, so nothing below sees a premade field.
 @immutable
 class FieldSpec {
   const FieldSpec(
@@ -220,60 +189,39 @@ class FieldSpec {
   final FieldType type;
   final String label, help;
 
-  /// Whether the pack does nothing until it has a value.
   final bool required;
 
-  /// Kept apart on the TV, never sent to the editor, and censored there: the
-  /// field only says whether it is set. Of any [type]; on a group, of every
-  /// field in it.
   final bool secret;
 
-  /// The value when none is saved; a secret has none.
   final Object? defaultValue;
 
-  /// A template over `values`, the fields beside this one, and `root`, the
-  /// whole form; the field applies only when it reads true. Empty always
-  /// applies.
   final String visible;
 
-  /// How many of its group's columns it takes up.
   final int span;
 
-  // Text.
   final String placeholder;
   final bool multiline;
   final String? pattern;
   final int? minLength, maxLength;
   final TextFormat format;
 
-  // Number. A bound left out is open.
   final num? min, max;
   final num step;
   final bool decimal;
 
-  // Choice.
-  /// Static options, value -> label.
   final Map<String, String> options;
 
-  /// Options from the web; when given, [options] is ignored.
   final FieldOptionsFrom? from;
 
-  /// Null picks a look by how many options there are.
   final ChoiceLook? look;
 
-  /// Label of "none chosen", for a single choice that may be left unmade.
   final String? unset;
 
-  /// Several may be chosen; the value is a list.
   final bool multiple;
   final int? minChoices, maxChoices;
 
-  // Group.
-  /// The fields in it, by name, in the order they are shown.
   final Map<String, FieldSpec> fields;
 
-  /// How many units wide a row is; each field takes its [span] of them and
-  /// a row wraps when the next would not fit.
   final int columns;
 
   static const _singleLooks = {
@@ -282,14 +230,10 @@ class FieldSpec {
     ChoiceLook.segmented,
   };
 
-  /// The most columns or span, and how deep premade fields may build on one
-  /// another.
   static const _widest = 12, _deepest = 8;
 
   static final _name = RegExp(r'^[a-zA-Z][a-zA-Z0-9_]{0,39}$');
 
-  /// Reads [json] as written in [pack] (whose premade fields are bare
-  /// names), with [library] for the premade fields it may name.
   static FieldSpec? fromJson(
     Object? json, {
     FieldLibrary library = const FieldLibrary(),
@@ -299,9 +243,6 @@ class FieldSpec {
     return plain == null ? null : _read(plain, useDefault: true);
   }
 
-  /// [json] with every premade field in it, and every flat `a.b` name,
-  /// written out as the primitive and groups they stand for; null when it
-  /// cannot be.
   static Map<String, Object?>? _expand(
     Object? json,
     FieldLibrary library,
@@ -339,7 +280,6 @@ class FieldSpec {
         if (key is String) key: ?_expand(value, library, pack, depth + 1),
   };
 
-  /// The premade field [reference] names, written over by [usage].
   static Map<String, Object?>? _premade(
     Map<String, Object?> usage,
     String reference,
@@ -365,7 +305,6 @@ class FieldSpec {
     return _overlaid(part, usage, library, pack, depth);
   }
 
-  /// The field at [parts] below [field], or [field] without any.
   static Map<String, Object?>? _partOf(
     Map<String, Object?> field,
     List<String> parts,
@@ -379,8 +318,6 @@ class FieldSpec {
     return found;
   }
 
-  /// [base] with what [usage] says written over it: every key but `type`, and
-  /// `fields` a field at a time.
   static Map<String, Object?> _overlaid(
     Map<String, Object?> base,
     Map<String, Object?> usage,
@@ -428,10 +365,6 @@ class FieldSpec {
     return result..removeWhere((_, field) => field == null);
   }
 
-  /// [json] with each flat name, `address.street`, put into the group
-  /// `address` as `street`, making the group, where its first flat name is,
-  /// if it is not there. Names are split at the first dot, so a deeper one is
-  /// split again inside.
   static Map<Object?, Object?> expandNames(Map<Object?, Object?> json) {
     final parts = <String, Map<Object?, Object?>>{};
     for (final MapEntry(:key, :value) in json.entries) {
@@ -454,7 +387,6 @@ class FieldSpec {
     return result;
   }
 
-  /// The group [before], or a new one, with [parts] among its fields.
   static Object? _withParts(Object? before, Map<Object?, Object?>? parts) {
     if (parts == null) return before;
     if (before == null) {
@@ -468,7 +400,6 @@ class FieldSpec {
     };
   }
 
-  /// Reads a spec written out in full: no premade fields, no flat names.
   static FieldSpec? _read(
     Map<String, Object?> json, {
     required bool useDefault,
@@ -529,11 +460,9 @@ class FieldSpec {
 
   static int? _whole(Object? json) => json is num ? json.toInt() : null;
 
-  /// A column count or span: at least one, at most [_widest].
   static int _count(Object? json) =>
       json is num ? json.toInt().clamp(1, _widest) : 1;
 
-  /// A look is only for the type of choice it suits.
   static ChoiceLook? _lookOf(Object? name, bool multiple) {
     final look = switch (name) {
       'dropdown' when multiple => ChoiceLook.multiDropdown,
@@ -544,8 +473,6 @@ class FieldSpec {
         : null;
   }
 
-  /// Options as a map of value -> label, or a list of values that are their
-  /// own labels.
   static Map<String, String> _options(Object? json) => switch (json) {
     final Map<Object?, Object?> labelled => {
       for (final MapEntry(:key, :value) in labelled.entries)
@@ -615,7 +542,6 @@ class FieldSpec {
     },
   };
 
-  /// Whether [value] is a usable value of this field.
   bool accepts(Object? value) => switch (type) {
     FieldType.text => value is String && _textFits(value),
     FieldType.number =>
@@ -628,8 +554,6 @@ class FieldSpec {
     _ => false,
   };
 
-  /// A part of a group's value fits when it names a field there that is not
-  /// kept secret, which is never in a value, and that accepts it.
   bool _partFits(MapEntry<Object?, Object?> part) {
     final field = fields[part.key];
     return !secret &&
@@ -663,8 +587,6 @@ class FieldSpec {
       (maxChoices == null || value.length <= maxChoices!) &&
       value.every(_oneFits);
 
-  /// Every field in this one that holds a value of its own: itself, or each
-  /// of a group's, by path from [path]. A group's secret is on all of them.
   Iterable<FieldLeaf> leaves(String path, {bool secretAbove = false}) sync* {
     final hidden = secretAbove || secret;
     if (type != FieldType.group) {
@@ -676,7 +598,6 @@ class FieldSpec {
     }
   }
 
-  /// The value at [path], `address.street`, in [values]; null if none.
   static Object? valueAt(Object? values, String path) {
     Object? found = values;
     for (final part in path.split('.')) {
@@ -686,17 +607,12 @@ class FieldSpec {
     return found;
   }
 
-  /// A secret's value as the text the TV keeps: text as it is, anything else
-  /// as JSON (a number or a tick as written, a list as a list).
   static String storedAs(Object value) =>
       value is String ? value : jsonEncode(value);
 
-  /// Whether [value] counts as nothing given, for a required field.
   static bool isBlank(Object? value) =>
       value == null || value == '' || value is List && value.isEmpty;
 
-  /// Whether the field applies, given the [values] beside it and the form's
-  /// whole value, [root], when that is not the same.
   bool shows(Map<String, Object?> values, {Map<String, Object?>? root}) =>
       visible.isEmpty ||
       isTruthy(
@@ -709,13 +625,11 @@ class FieldSpec {
         ),
       );
 
-  /// What a chosen option is called: a kept map by its `name`.
   static String nameOf(Object? chosen) => switch (chosen) {
     {'name': final Object name} => '$name',
     _ => valueText(chosen),
   };
 
-  /// How the choice is drawn: as asked, else by how many options it has.
   ChoiceLook get _drawnAs =>
       look ??
       (multiple
@@ -724,10 +638,6 @@ class FieldSpec {
                 ? ChoiceLook.radio
                 : ChoiceLook.dropdown));
 
-  /// The editor's field for this one under [key], inside the group at path
-  /// [above]. [findAt] answers a choice from the web and [secretAt] says
-  /// about a secret, each given the field's whole path. [markRequired] marks
-  /// it with the asterisk of a required one though it is not itself.
   Field toField(
     String key, {
     String above = '',
@@ -744,7 +654,6 @@ class FieldSpec {
       type,
       defaultValue: defaultValue,
       choices: options,
-      // A number left open can still be typed into.
       min: min?.round() ?? -1000000,
       max: max?.round() ?? 1000000,
       step: step.round().clamp(1, 1 << 30),
@@ -794,42 +703,30 @@ class FieldSpec {
   int get hashCode => Object.hash(type, label, required);
 }
 
-/// What a field holds; decides the input the editor shows.
 enum FieldType {
-  /// Text that may contain `{{...}}`.
   template,
 
   text,
   number,
   toggle,
 
-  /// One of [Field.choices].
   choice,
 
-  /// `#RRGGBBAA`.
   colour,
 
-  /// A pack icon's name (`set:name`), or a template that reads as one.
   icon,
 
-  /// A colour, or a gradient (`colors`, `stops`, `angle`).
   fill,
 
-  /// One radius or four.
   corners,
 
-  /// Free text parsed by [typedValue].
   value,
 
-  /// A repeating group of [Field.fields].
   list,
 
-  /// Fields kept together under one name, laid out in columns; the value is
-  /// a map of theirs. See [Field.group].
   group,
 }
 
-/// The types a pack's field JSON may use.
 const packFieldTypes = {
   FieldType.text,
   FieldType.number,
@@ -846,23 +743,10 @@ FieldType? _packFieldTypeNamed(Object? name) =>
       _ => null,
     };
 
-/// How a choice is drawn. The first three pick one; the last three pick
-/// several.
 enum ChoiceLook { dropdown, radio, segmented, checks, chips, multiDropdown }
 
-/// When a choice that asks the web does so.
-enum FindOn {
-  /// Asked once, then filtered here as the user types.
-  filter,
+enum FindOn { filter, type, enter }
 
-  /// Asked as the user types, after a pause.
-  type,
-
-  /// Asked when the user presses Enter.
-  enter,
-}
-
-/// How a choice finds its options by asking.
 class FieldFinding {
   const FieldFinding({
     required this.on,
@@ -875,8 +759,6 @@ class FieldFinding {
   final int minChars;
 }
 
-/// What a secret field can say and do; the secret itself is never here.
-/// [replace] gets a value of the field's own type.
 class FieldSecret {
   const FieldSecret({
     required this.isSet,
@@ -889,11 +771,8 @@ class FieldSecret {
   final Future<void> Function() clear;
 }
 
-/// One option a search found: how it is listed, under which heading, and
-/// the value choosing it keeps.
 typedef FieldHit = ({String title, String group, Object? value});
 
-/// Parses [text] as null, a number, a bool, or leaves it as text.
 Object? typedValue(String text) => switch (text.trim()) {
   '' => null,
   'true' => true,
@@ -901,8 +780,6 @@ Object? typedValue(String text) => switch (text.trim()) {
   final said => num.tryParse(said) ?? said,
 };
 
-/// One setting, described as data: its key, label and type. Editor forms are
-/// generated from these.
 class Field {
   const Field(
     this.key,
@@ -939,76 +816,50 @@ class Field {
   final String key, label;
   final FieldType type;
 
-  /// The default; not saved.
   final Object? defaultValue;
 
-  /// Choice values with their labels.
   final Map<String, String> choices;
 
-  /// For numbers; for a list, [max] is the most entries.
   final int min, max, step;
 
-  /// For a number: whether it may have a fraction.
   final bool decimal;
 
-  /// Label for "unset", for a number or choice that allows it.
   final String? unset;
 
-  /// Whether the option applies, given the current values.
   final bool Function(Map<String, Object?> options)? when;
 
-  /// The same, given the form's whole value too; used before [when].
   final bool Function(Map<String, Object?> values, Map<String, Object?> root)?
   whenRoot;
 
-  /// For a group: its fields, the units its rows are wide, and for any field
-  /// the units of its group's row it takes.
   final List<Field> group;
   final int columns, span;
 
-  /// For a list: the fields of one entry. [label] is the add button's text.
   final List<Field> Function(Map<String, Object?> one)? fields;
 
-  /// For a list: a new entry's values.
   final Map<String, Object?> blank;
 
-  /// For a list: the field shown as each entry's heading, and the prompt for
-  /// it when adding.
   final String? heading, asks;
 
-  /// For a choice from the web: what typed text finds.
   final Future<List<FieldHit>> Function(String text)? find;
 
-  /// When given, the field is a secret of its own type: whether it is set,
-  /// and how to replace or clear it.
   final FieldSecret? secret;
 
-  /// For text: the hint, whether it has several lines, and whether a typed
-  /// text is acceptable (a text that is not is shown as such, not kept).
   final String placeholder;
   final bool multiline;
   final bool Function(String text)? fits;
 
-  /// Shown under the field.
   final String help;
 
-  /// For a choice: how it is drawn, null to pick by the number of options;
-  /// whether several may be chosen (the value is then a list); how many at
-  /// most; and how a choice from the web asks.
   final ChoiceLook? look;
   final bool multiple;
   final int? maxChoices;
   final FieldFinding? remote;
 }
 
-/// [choices] each labelled with its own value.
 Map<String, String> labelledAsThemselves(Iterable<String> choices) => {
   for (final choice in choices) choice: choice,
 };
 
-/// The editor's fields for [args], what a step may say: an action's, or an
-/// operation's. Each key starts with [keyPrefix]; an argument without
-/// choices gets a [free] field.
 List<Field> argFields(
   Map<String, List<String>> args, {
   String keyPrefix = '',

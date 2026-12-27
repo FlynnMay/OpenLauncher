@@ -9,12 +9,9 @@ import 'package:openlauncher/features/home/docked_node.dart';
 import 'package:openlauncher/features/home/focus_navigation.dart';
 import 'package:openlauncher/features/modules/drawers.dart';
 
-/// The open prefab alone on the TV's screen: its root at its default size,
-/// enlarged to fill the screen. A docked one is shown open where it docks.
 class PrefabScreen extends ConsumerWidget {
   const PrefabScreen({super.key});
 
-  /// Left clear around it.
   static const _margin = 60.0;
 
   static const _mostScale = 3.0;

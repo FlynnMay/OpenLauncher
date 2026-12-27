@@ -2,15 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openlauncher/core/packs/packs.dart';
 
-/// An icon from an installed pack, by its saved name (`set:name`). Empty
-/// until its set has loaded, and for a name no set has.
 class PackIcon extends ConsumerWidget {
   const PackIcon(this.name, {super.key, this.size = 24, this.color});
 
   final String name;
   final double size;
 
-  /// Null for the text colour around it.
   final Color? color;
 
   @override
@@ -26,7 +23,6 @@ class PackIcon extends ConsumerWidget {
           ? null
           : Center(
               child: ExcludeSemantics(
-                // Drawn as text: a font loaded at run time has no IconData.
                 child: Text(
                   String.fromCharCode(code),
                   textDirection: TextDirection.ltr,

@@ -45,7 +45,6 @@ class _PairScreenState extends ConsumerState<PairScreen> {
       await ref.read(tvApiProvider).pair(code, _name.text.trim());
       if (!mounted) return;
       ref.read(pairingNeededProvider.notifier).paired();
-      // Reconnect with the new cookie.
       ref.invalidate(tvStateProvider);
     } on Object catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -57,7 +56,6 @@ class _PairScreenState extends ConsumerState<PairScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // A code from the QR link pairs on its own, once.
     final fromUrl = ref.watch(initialPairCodeProvider);
     if (fromUrl != null && fromUrl.length == 6 && !_triedUrlCode) {
       _triedUrlCode = true;

@@ -20,7 +20,6 @@ void main() {
       LauncherConfig(wallpapers: const ['/a.png', '/b.mp4', '/c.txt']),
     );
     await container.read(configProvider.future);
-    // What is not a picture or a video is not a wallpaper.
     expect(container.read(wallpapersProvider), hasLength(2));
     expect(container.read(wallpaperProvider)?.path, '/a.png');
   });

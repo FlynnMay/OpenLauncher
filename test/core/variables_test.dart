@@ -43,7 +43,6 @@ void main() {
         ),
         'Fine: ok',
       );
-      // Either side may be another value, and a value alone is asked of.
       expect(
         _render(
           "{{system:media.artist ? system:media.artist : system:media.title}}",
@@ -51,7 +50,6 @@ void main() {
         ),
         'Song',
       );
-      // What only looks like one is left to what it is.
       expect(_render('{{nothing | default:?}}', values), '?');
       expect(Template.parse("{{a.b == c ? d.e : 'x'}}").roots, {'a', 'c', 'd'});
     });
@@ -67,7 +65,6 @@ void main() {
     test('is a value, or a template that reads others', () {
       expect(told(const Variable(7)), 7);
       expect(told(const Variable('{{n}} cats'), {'n': 3}), '3 cats');
-      // One value and nothing else stays what it is.
       expect(told(const Variable('{{n}}'), {'n': 3}), 3);
     });
 
@@ -149,7 +146,6 @@ void main() {
             type: VarType.entity,
             access: NodeAccess.public,
           ),
-          // Text that happens to be an id is only text.
           'said': Variable('system:app/a'),
         },
       );
@@ -176,12 +172,9 @@ void main() {
         'said',
       });
       expect(scope.public.keys, {'open', 'app'});
-      // One that holds an entity stands for it; it is the variable that
-      // says so, not what it happens to be set to.
       expect((scope.own['app']! as Map)['label'], 'Alpha');
       expect(scope.own['said'], 'system:app/a');
       expect(item.handed, ['system:app/a']);
-      // By its id, anything reads what is public and no more.
       String reads(String template) =>
           valueText(readTemplate(c.read, template, const {}));
       expect(reads('{{box.open}} {{box.app.label}}'), 'o Alpha');
@@ -226,7 +219,6 @@ void main() {
       await pumpEventQueue();
       await actions.run(flip, component: 'lamp');
       await pumpEventQueue();
-      // Set on another by naming it.
       await actions.run(
         const Step(
           'launcher://variables/set',
@@ -241,8 +233,6 @@ void main() {
     test("the launcher's own prefabs are made the same way", () {
       Prefab prefab(String id) =>
           systemPrefabs.firstWhere((prefab) => prefab.id == id);
-      // What each is drawn from is a variable like any other; one with a
-      // slot is given nodes, and a button is given words, not an entity.
       for (final own in systemPrefabs) {
         if (own.id != folderPrefabId && own.slots.isEmpty) {
           expect(
@@ -257,7 +247,6 @@ void main() {
         prefab('system:now-playing').vars['stateIcon']!.isConditional,
         isTrue,
       );
-      // And each can be saved, changed and read back as it was.
       for (final own in systemPrefabs) {
         expect(Prefab.fromJson(own.toJson())!.toJson(), own.toJson());
       }
@@ -308,7 +297,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Song'), findsOneWidget);
-      // Told by a comparison, and by a conditional variable.
       expect(find.text('Band · Player'), findsOneWidget);
       expect(packIcon('material:pause_circle'), findsOneWidget);
 
@@ -589,7 +577,6 @@ void main() {
                 },
                 children: [
                   cardOf('system:app/a', id: 'a'),
-                  // Docked: in the container's tree, not among what it counts.
                   folderOf(
                     'games',
                     title: 'Games',
@@ -622,7 +609,6 @@ void main() {
         reads('{{games}} {{games.count}} {{games.open}}'),
         'Games 1 false',
       );
-      // Opened by its variable, as a press on what opens it does.
       await c
           .read(actionRunnerProvider)
           .run(

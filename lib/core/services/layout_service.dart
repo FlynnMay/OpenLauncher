@@ -5,14 +5,11 @@ import 'package:openlauncher/core/nodes/nodes.dart';
 import 'package:openlauncher/core/prefabs/prefabs.dart';
 import 'package:openlauncher_domain/edits/edits.dart';
 
-/// What is on a screen.
 class LayoutService {
   LayoutService(this._ref);
 
   final Ref _ref;
 
-  /// Puts [what] (an entity id) in container [to] on [screen], else in the
-  /// inbox. Returns a message for the user, or null if there was nothing to do.
   Future<String?> add({
     required String screen,
     required String what,
@@ -40,8 +37,6 @@ class LayoutService {
     return '${node.name} was added.';
   }
 
-  /// Takes every instance of [what] (an entity id) off [screen], or off every
-  /// screen if it is null.
   Future<String?> remove({required String what, String? screen}) async {
     final nodes = await _ref.read(nodesProvider.future);
     final document = await _ref.read(documentProvider.future);
@@ -60,11 +55,9 @@ class LayoutService {
     return '$label was removed. Add it again from the web page.';
   }
 
-  /// Done as the launcher's own edit, so it is logged and shown to editors.
   Future<void> _change(Document document, void Function(Document doc) how) =>
       _ref.read(commandsProvider).change(document, how);
 
-  /// The cards on [screen] that show [what].
   Iterable<Node> _cardsOf(Screen screen, String what) => screen.root.all.where(
     (node) => !node.isContainer && node.handed.contains(what),
   );

@@ -1,4 +1,3 @@
-/// What a pack's JSON file holds.
 enum PackType {
   node({'id'}),
   field({'extends', 'type', 'label'}),
@@ -9,7 +8,5 @@ enum PackType {
 
   const PackType(this.ownKeys);
 
-  /// The keys only a single object of this type has. A file without any of
-  /// them holds several, each under its name.
   final Set<String> ownKeys;
 }

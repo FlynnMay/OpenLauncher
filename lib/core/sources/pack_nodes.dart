@@ -11,13 +11,6 @@ import 'package:openlauncher_domain/nodes/node_values.dart';
 import 'package:openlauncher_domain/packs/generator.dart';
 import 'package:openlauncher_domain/sources/source.dart';
 
-// ---------------------------------------------------------------------------
-// Public
-// ---------------------------------------------------------------------------
-
-/// The nodes of every pack: each pack's own, then what its generators make.
-/// `pack:` pictures are given as files. A poll that changes nothing gives the
-/// same list again, so nothing that reads it is rebuilt.
 final packNodesProvider = AsyncNotifierProvider<PackNodes, List<Node>>(
   PackNodes.new,
 );
@@ -50,7 +43,6 @@ class PackNodes extends AsyncNotifier<List<Node>> {
           settings[packGenerator.pack.id] ?? const {},
         ),
     };
-    // Every source watched before any is waited for.
     final rows = {
       for (final packGenerator in packGenerators)
         packGenerator.key: _rowsOfGenerator(
@@ -65,7 +57,6 @@ class PackNodes extends AsyncNotifier<List<Node>> {
         ...contents.nodes,
         ...await _madeBy(contents, rows, asked, settings[contents.pack.id]),
       ];
-      // A made id is the pack's like any other.
       final own = nodes.where(
         (node) => node.id.startsWith('${contents.pack.id}:'),
       );
@@ -77,9 +68,6 @@ class PackNodes extends AsyncNotifier<List<Node>> {
     return made;
   }
 
-  /// What the generators of [contents] make of their rows. The event loop
-  /// turns once before each, so a frame can be drawn between one generator's
-  /// work and the next.
   Future<List<Node>> _madeBy(
     PackContents contents,
     Map<String, Future<List<Object?>>> rows,
@@ -101,10 +89,6 @@ class PackNodes extends AsyncNotifier<List<Node>> {
     return made;
   }
 
-  /// The rows of what [packGenerator] reads, as it was [asked]. None when it cannot
-  /// be asked yet: a required param has no value, or the pack of a web source
-  /// is not set up. Asking could only fail, and a source that failed once can
-  /// be left waiting when the settings change.
   Future<List<Object?>> _rowsOfGenerator(
     Ref ref,
     _PackGenerator packGenerator,
@@ -120,8 +104,6 @@ class PackNodes extends AsyncNotifier<List<Node>> {
         : _rows(ref, (id: packGenerator.sourceId, source: asked.request));
   }
 
-  /// Whether a setting [pack] requires has no value yet. Secrets still being
-  /// read count as not given, and the build is made again when they are.
   bool _isNotSetUp(Ref ref, Pack pack, Map<String, Object?>? settings) {
     final Map<String, String> secrets = pack.hasSecrets
         ? (ref.watch(packSecretsProvider).value?[pack.id] ?? const {})
@@ -133,11 +115,6 @@ class PackNodes extends AsyncNotifier<List<Node>> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
-
-/// One generator of a pack and the source it reads.
 class _PackGenerator {
   const _PackGenerator(this.contents, this.name, this.generator);
 
@@ -148,10 +125,8 @@ class _PackGenerator {
   Pack get pack => contents.pack;
   Source get source => contents.sources[generator.from]!;
 
-  /// What this generator is known by.
   String get key => '${pack.id}/$name';
 
-  /// What its source's fetch is known by, shared by every reader.
   String get sourceId => '${pack.id}:${generator.from}';
 }
 
@@ -160,10 +135,8 @@ Iterable<_PackGenerator> _generatorsOf(PackContents contents) => [
     _PackGenerator(contents, key, value),
 ];
 
-/// How long the node list waits for one source: a little over its fetch's.
 const _longestWait = Duration(seconds: 20);
 
-/// Nothing while a source cannot be read.
 Future<List<Object?>> _rows(Ref ref, SourceAt at) async {
   try {
     return await ref.watch(sourceRowsProvider(at).future).timeout(_longestWait);
@@ -172,7 +145,6 @@ Future<List<Object?>> _rows(Ref ref, SourceAt at) async {
   }
 }
 
-/// [node] with the pack source it names found, sharing its fetch.
 Node _fed(Node node, String pack, Map<String, Source> sources) {
   final named = node.source;
   if (named == null || named.isAddress || named.name == null) return node;

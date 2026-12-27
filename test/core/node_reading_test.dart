@@ -11,11 +11,6 @@ import 'package:openlauncher_domain/tree/tree.dart';
 import '../support/packs.dart';
 
 void main() {
-  // main
-  //  ├─ card        (variables: title public, tint protected, key private)
-  //  │   ├─ label   (child, variable text)
-  //  │   └─ icon    (child, public, style module public)
-  //  └─ other
   Node label() => drawn(
     'label',
     textModule.name,
@@ -69,7 +64,6 @@ void main() {
     final c = container();
     await c.read(nodesProvider.future);
     final scope = {readerKey: ?as};
-    // Providers are kept alive by a listener while read.
     final roots = Template.parse(template).roots;
     final holds = [
       for (final root in roots)
@@ -91,8 +85,6 @@ void main() {
   });
 
   test('a child is reached by its parent, when its level lets', () async {
-    // The icon is public: anyone. The label is protected: the card and
-    // what is under it.
     expect(await reads('{{card/icon#style.padding}}'), '12');
     expect(await reads('{{card/label.text}}'), '');
     expect(await reads('{{card/label.text}}', as: 'other'), '');

@@ -7,8 +7,6 @@ import 'package:openlauncher_domain/nodes/nodes.dart';
 import 'package:openlauncher_domain/prefabs/prefab.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 
-/// [node] with [type] added, and the modules it needs. A Layout places the
-/// children it takes over.
 Node withAdded(Node node, ModuleType type) {
   var next = node;
   for (final need in type.needs) {
@@ -21,22 +19,17 @@ Node withAdded(Node node, ModuleType type) {
       : next.withModule(type.name, type.starter);
 }
 
-/// [node] without [type]. Its children keep their places without a Layout;
-/// off the screen's top, what only a docked node runs goes too.
 Node withRemoved(Node node, ModuleType type) => switch (type) {
   layoutModule => withoutLayout(node),
   overlayModule => withoutOverlay(node),
   _ => node.withModule(type.name, null),
 };
 
-/// The modules [node] has that need [type], by label.
 List<String> needing(Node node, ModuleType type) => [
   for (final other in moduleTypes)
     if (node.added(other.name) && other.needs.contains(type.name)) other.label,
 ];
 
-/// [container] without its Layout: each child keeps its cells, or its share
-/// of a row or column, as fractions of it.
 Node withoutLayout(Node container) {
   final children = container.children;
   final transforms = <NodeTransform?>[];
@@ -90,8 +83,6 @@ Node withoutLayout(Node container) {
       );
 }
 
-/// [node] with [type] switched on or off. An instance stores the switch only
-/// where it differs from its prefab.
 Node withSwitch(
   Node node,
   ModuleType type,
@@ -112,9 +103,6 @@ Node withSwitch(
   );
 }
 
-/// [instance] with [key] of [type] set to [value] over what its prefab
-/// gives; the prefab's value takes no override, and null puts back the
-/// field's default where the prefab has another.
 Node withInstanceValue(
   Node instance,
   ModuleType type,
@@ -134,7 +122,6 @@ Node withInstanceValue(
       : instance.withValue(type.name, key, value);
 }
 
-/// [instance] taking [key] of [type] from its prefab again.
 Node withInherited(
   Node instance,
   ModuleType type,
@@ -142,8 +129,6 @@ Node withInherited(
   Map<String, Prefab> prefabs,
 ) => _tidied(instance.withValue(type.name, key, null), type, prefabs);
 
-/// [instance] without its own [type] once it sets nothing there that its
-/// prefab's does not cover.
 Node _tidied(Node instance, ModuleType type, Map<String, Prefab> prefabs) {
   if (instance.modules[type.name]?.isEmpty != true) return instance;
   final bare = instance.withModule(type.name, null);
