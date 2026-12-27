@@ -8,9 +8,9 @@ import 'package:openlauncher_engine/areas/overlays/overlays_area.dart';
 import 'package:openlauncher_engine/areas/screens/screens_area.dart';
 import 'package:openlauncher_engine/areas/sources/sources_area.dart';
 import 'package:openlauncher_engine/areas/updates/updates_area.dart';
+import 'package:openlauncher_engine/areas/variables/variables_area.dart';
 import 'package:openlauncher_engine/areas/widgets/widgets_area.dart';
 import 'package:openlauncher_engine/kernel/area.dart';
-import 'package:openlauncher_engine/kernel/variables.dart';
 
 final allAreas = <Area>[
   appsArea,

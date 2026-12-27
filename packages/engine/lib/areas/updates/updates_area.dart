@@ -32,4 +32,6 @@ final updatesArea = Area(
     },
   },
   running: [updateScheduleProvider],
+  report: (ref, report) =>
+      report.copyWith(update: ref.watch(updateStateProvider).toJson()),
 );

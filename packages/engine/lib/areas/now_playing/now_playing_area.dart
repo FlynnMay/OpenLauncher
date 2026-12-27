@@ -22,6 +22,8 @@ final nowPlayingArea = Area(
     ),
   ],
   sources: {'os://media': _media},
+  report: (ref, report) =>
+      report.copyWith(nowPlaying: _toReport(ref.watch(nowPlayingProvider))),
 );
 
 final _devicePlayingProvider =
@@ -38,6 +40,17 @@ final nowPlayingProvider = Provider<NowPlaying?>(
     null => ref.watch(_devicePlayingProvider).value,
   },
 );
+
+Map<String, Object?>? _toReport(NowPlaying? playing) => playing == null
+    ? null
+    : {
+        'package': playing.packageName,
+        'app': playing.appLabel,
+        'title': playing.title,
+        'artist': playing.artist,
+        'playing': playing.playing,
+        'art': playing.artPath,
+      };
 
 NowPlaying? _reported(Map<String, Object?>? json) => json == null
     ? null

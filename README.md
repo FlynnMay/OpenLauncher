@@ -414,8 +414,9 @@ A package may only use the ones below it, and `domain`, `protocol`, `host` and
 `capabilities` never use Flutter. `test/architecture/package_walls_test.dart`
 holds both.
 
-A feature is an `Area`: its operations, its sources, what runs beside it and
-what it draws over the app, registered by one file in `engine/lib/areas/`. An
+A feature is an `Area`: its operations, its sources, what runs beside it, what
+it adds to the device report and what it draws over the app, registered by one
+file in `engine/lib/areas/`. The kernel never names an area. An
 app lists the areas it runs. Nothing outside the domain and the host looks
 inside a pack: use `Pack` and `Packs`.
 

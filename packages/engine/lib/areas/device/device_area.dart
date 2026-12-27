@@ -27,6 +27,12 @@ final deviceArea = Area(
     ),
   ],
   running: [_recheckProvider],
+  report: (ref, report) async => report.copyWith(
+    access: {
+      for (final access in Access.values)
+        access.name: await ref.watch(accessProvider(access).future),
+    },
+  ),
 );
 
 final accessProvider = FutureProvider.family<bool, Access>((ref, access) async {

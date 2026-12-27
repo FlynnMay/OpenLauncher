@@ -139,10 +139,22 @@ void main() {
     expect(inside, isEmpty);
   });
 
+  test('the kernel names no area and no view', () {
+    final upward = [
+      for (final file in _dartFilesIn('packages/engine/lib/kernel'))
+        if (_aboveTheKernel.hasMatch(file.readAsStringSync())) file.path,
+    ];
+    expect(upward, isEmpty);
+  });
+
   for (final wall in packageWalls) {
     group(wall.path, () => _checkWall(wall));
   }
 }
+
+final _aboveTheKernel = RegExp(
+  r'''['"]package:openlauncher_engine/(?!kernel/)|['"](?:\.\./)+(?:areas|view)/''',
+);
 
 final _importedRoot = RegExp(
   r'''^(?:import|export) ['"](?:package:([^/'"]+)/|(dart:ui)['"])''',

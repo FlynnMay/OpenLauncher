@@ -5,12 +5,12 @@ import 'package:openlauncher_domain/save/launcher_config.dart';
 import 'package:openlauncher_domain/tree/tree.dart';
 import 'package:openlauncher_engine/areas/areas.dart';
 import 'package:openlauncher_engine/areas/screens/screen_service.dart';
+import 'package:openlauncher_engine/areas/variables/variables_area.dart';
 import 'package:openlauncher_engine/kernel/area.dart';
 import 'package:openlauncher_engine/kernel/capabilities.dart';
 import 'package:openlauncher_engine/kernel/config.dart';
 import 'package:openlauncher_engine/kernel/operations.dart';
 import 'package:openlauncher_engine/kernel/resolver.dart';
-import 'package:openlauncher_engine/kernel/variables.dart';
 import 'package:openlauncher_testing/host.dart';
 import 'package:openlauncher_testing/packs.dart';
 

@@ -35,6 +35,21 @@ class DeviceReport {
   final Map<String, bool> access;
   final Json? nowPlaying;
 
+  DeviceReport copyWith({
+    List<Json>? visuals,
+    List<Json>? widgetProviders,
+    Json? update,
+    Map<String, bool>? access,
+    Json? nowPlaying,
+  }) => DeviceReport(
+    nodes: nodes,
+    visuals: visuals ?? this.visuals,
+    widgetProviders: widgetProviders ?? this.widgetProviders,
+    update: update ?? this.update,
+    access: access ?? this.access,
+    nowPlaying: nowPlaying ?? this.nowPlaying,
+  );
+
   Json toJson() => {
     'nodes': [for (final node in nodes) node.toJson()],
     'visuals': visuals,
