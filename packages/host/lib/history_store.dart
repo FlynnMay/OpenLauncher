@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:openlauncher_domain/save/migration.dart';
 import 'package:openlauncher_host/json_file.dart';
 
 abstract interface class HistoryStore {
@@ -14,10 +15,14 @@ class FileHistoryStore implements HistoryStore {
   final JsonFile _file;
 
   @override
-  Future<Object?> load() => _file.read();
+  Future<Object?> load() async => switch (await _file.read()) {
+    {'v': saveVersion, 'history': final Object history} => history,
+    _ => null,
+  };
 
   @override
-  Future<void> save(Object? history) => _file.write(history);
+  Future<void> save(Object? history) =>
+      _file.write({'v': saveVersion, 'history': history});
 }
 
 class MemoryHistoryStore implements HistoryStore {

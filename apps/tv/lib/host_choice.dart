@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:openlauncher_domain/json/json_read.dart';
 import 'package:openlauncher_host/json_file.dart';
@@ -61,6 +62,10 @@ class _HostDialogState extends State<HostDialog> {
     super.dispose();
   }
 
+  void _next() => primaryFocus?.nextFocus();
+
+  void _previous() => primaryFocus?.previousFocus();
+
   Future<void> _connect() async {
     final uri = Uri.tryParse(_address.text.trim());
     if (uri == null || uri.host.isEmpty) {
@@ -88,28 +93,37 @@ class _HostDialogState extends State<HostDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Host'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
-      children: [
-        Text(
-          widget.current == null
-              ? 'This TV keeps its own screens and settings.'
-              : 'Screens and settings come from ${widget.current!.uri}.',
-        ),
-        TextField(
-          controller: _address,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Address'),
-        ),
-        TextField(
-          controller: _code,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Pairing code'),
-        ),
-        if (_message case final message?) Text(message),
-      ],
+    content: CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowDown): _next,
+        const SingleActivator(LogicalKeyboardKey.arrowUp): _previous,
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Text(
+            widget.current == null
+                ? 'This TV keeps its own screens and settings.'
+                : 'Screens and settings come from ${widget.current!.uri}.',
+          ),
+          TextField(
+            controller: _address,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'Address'),
+          ),
+          TextField(
+            controller: _code,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'Pairing code'),
+          ),
+          if (_message case final message?) Text(message),
+        ],
+      ),
     ),
     actions: [
       if (widget.current != null)
