@@ -148,6 +148,16 @@ const migrations = <Migration>[
         'Wallpapers, notifications and updates: variables of the launcher node',
         _launcherSettingsAreVariables,
       ),
+      Rule(
+        'nodeVariables',
+        'A variable that holds an entity holds a node',
+        _nodeVariables,
+      ),
+      Rule(
+        'oneDeviceAddress',
+        'Permissions and the TV\'s settings are both at os://device',
+        _oneDeviceAddress,
+      ),
     ],
   ),
 ];
@@ -572,6 +582,37 @@ void _launcherSettingsAreVariables(Json save) {
     ...clients,
     _tvClient: {'name': 'TV', ...client, 'overrides': overrides},
   };
+}
+
+void _nodeVariables(Json save) => _eachMap(save, (map) {
+  for (final variable in jsonObject(map['variables']).values) {
+    if (variable case final Json variable when variable['type'] == 'entity') {
+      variable['type'] = 'node';
+    }
+  }
+});
+
+const _deviceAddresses = {
+  'os://access/change': 'os://device/access',
+  'os://settings/open': 'os://device/settings',
+};
+
+void _oneDeviceAddress(Json save) => _eachMap(save, (map) {
+  if (_deviceAddresses[map['do']] case final address?) map['do'] = address;
+});
+
+void _eachMap(Object? json, void Function(Json map) change) {
+  switch (json) {
+    case final Json map:
+      change(map);
+      for (final value in map.values) {
+        _eachMap(value, change);
+      }
+    case final List<Object?> list:
+      for (final item in list) {
+        _eachMap(item, change);
+      }
+  }
 }
 
 bool _givenToOwnNode(Json save, String id, String? name, Json variables) {

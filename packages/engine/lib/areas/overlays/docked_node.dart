@@ -144,7 +144,7 @@ class _DockedNodeState extends ConsumerState<DockedNode>
     final container = _container;
     final popup = container.closeOnPress ? container.id : null;
     final box = NodeView(
-      component: shown,
+      node: shown,
       screen: true,
       tall: shrink,
       focus: _first,

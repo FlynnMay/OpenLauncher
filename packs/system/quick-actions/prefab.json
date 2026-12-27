@@ -21,7 +21,7 @@
       "variables": {
         "source": {
           "value": null,
-          "type": "entity"
+          "type": "node"
         }
       },
       "style": {

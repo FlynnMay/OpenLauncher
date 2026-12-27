@@ -51,7 +51,7 @@ String freeId(String wanted, Set<String> used) {
 extension LayoutIds on Layout {
   Set<String> get itemIds => {
     for (final screen in screens) screen.id,
-    for (final component in all) component.id,
+    for (final node in all) node.id,
   };
 
   String itemIdFor(String name) => freeId(slugOf(name), itemIds);

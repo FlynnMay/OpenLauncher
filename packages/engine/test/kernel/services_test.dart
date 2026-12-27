@@ -110,9 +110,9 @@ void main() {
           variable: 'on',
           value: true,
           of: 'menu',
-          component: 'card',
+          caller: 'card',
         );
-        await variables.set(variable: 'on', value: false, component: 'card');
+        await variables.set(variable: 'on', value: false, caller: 'card');
         await variables.set(variable: 'on', value: 1);
         expect(c.read(runtimeVarsProvider), {
           'menu': {'on': true},
@@ -125,7 +125,7 @@ void main() {
       final c = await launcher(['home']);
       await c
           .read(variableServiceProvider)
-          .set(variable: 'n', value: '{{1 + 2}}', component: 'card');
+          .set(variable: 'n', value: '{{1 + 2}}', caller: 'card');
       expect('${c.read(runtimeVarsProvider)['card']?['n']}', '3');
     });
   });
@@ -151,13 +151,13 @@ void main() {
     ]) => c.read(operationsProvider)[address]!.run(OperationRun(args));
 
     test('a permission is changed on the TV\'s own screen', () async {
-      expect(await run('os://access/change', {'access': 'homeButton'}), isNull);
+      expect(await run('os://device/access', {'access': 'homeButton'}), isNull);
       expect(device.accessChanged, [Access.homeButton]);
     });
 
     test('says so when the TV has no screen for it', () async {
       device.noAccessScreen = true;
-      final message = await run('os://access/change', {'access': 'homeButton'});
+      final message = await run('os://device/access', {'access': 'homeButton'});
       expect(message, startsWith('This TV has no screen for it\n'));
       expect(device.accessChanged, isEmpty);
     });
@@ -181,7 +181,7 @@ void main() {
     });
 
     test("the TV's settings are opened", () async {
-      await run('os://settings/open');
+      await run('os://device/settings');
       expect(device.tvSettingsOpened, 1);
     });
 

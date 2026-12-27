@@ -281,7 +281,7 @@ Schema _variable() => {
     'with': {
       'type': 'object',
       'description':
-          'For an entity: what it is asked with, as templates. Blank ones '
+          'For a node: what it is asked with, as templates. Blank ones '
           'are not given.',
     },
     'access': oneOfText(NodeAccess.values.map((access) => access.name)),
@@ -289,7 +289,7 @@ Schema _variable() => {
       'type': 'array',
       'items': {'type': 'string'},
       'description':
-          'For an entity: the categories it takes, and so the entities this '
+          'For a node: the categories it takes, and so the nodes this '
           'prefab is the card of.',
     },
     'exposed': toggle(),

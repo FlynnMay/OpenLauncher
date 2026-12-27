@@ -428,7 +428,7 @@ void main() {
         ),
       );
       Future<Object?> askedWith(Map<String, Object?> args) async {
-        final provider = nodeDataWithProvider((
+        final provider = nodeAskedProvider((
           id: 'system:weather',
           args: jsonEncode(args),
         ));
@@ -475,12 +475,12 @@ void main() {
         ),
         'source': const Variable(
           'system:weather',
-          type: VarType.entity,
+          type: VarType.node,
           args: {'location': '{{location}}'},
         ),
       };
       for (final provider in [
-        nodeDataWithProvider((
+        nodeAskedProvider((
           id: 'system:weather',
           args: jsonEncode({'location': broome}),
         )),
@@ -502,7 +502,7 @@ void main() {
       final scope = scopeOf(c.read, 'card', const {
         'source': Variable(
           'system:weather',
-          type: VarType.entity,
+          type: VarType.node,
           args: {'location': '{{location}}'},
         ),
       }, const {});
@@ -548,7 +548,7 @@ void main() {
         ),
       );
       Future<void> ask(Map<String, Object?> args) async {
-        final provider = nodeDataWithProvider((
+        final provider = nodeAskedProvider((
           id: 'system:weather',
           args: jsonEncode(args),
         ));
@@ -582,7 +582,10 @@ void main() {
       final c = container(LauncherConfig());
       final held = c.listen(nodesProvider, (_, _) {});
       addTearDown(held.close);
-      final card = c.listen(nodeDataProvider('system:weather'), (_, _) {});
+      final card = c.listen(
+        valueProvider((root: 'system:weather', reader: null)),
+        (_, _) {},
+      );
       addTearDown(card.close);
       await c.read(nodesProvider.future);
       await c.setConfig({
@@ -604,7 +607,7 @@ void main() {
 
     test('the weather waits while no location is given', () async {
       final c = container(LauncherConfig());
-      final provider = nodeDataWithProvider((
+      final provider = nodeAskedProvider((
         id: 'system:weather',
         args: jsonEncode({'unit': 'fahrenheit'}),
       ));

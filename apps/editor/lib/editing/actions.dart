@@ -247,8 +247,8 @@ Future<void> placeDragged(
         .copyWith(id: freeId(slugOf(name), {...layout.itemIds, opens.id}))
         .withVars({
           for (final MapEntry(key: name, value: variable) in item.vars.entries)
-            name: variable.type == VarType.entity
-                ? Variable(opens.id, type: VarType.entity)
+            name: variable.type == VarType.node
+                ? Variable(opens.id, type: VarType.node)
                 : variable,
         });
   }

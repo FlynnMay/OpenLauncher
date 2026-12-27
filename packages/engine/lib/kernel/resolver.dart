@@ -19,7 +19,7 @@ import 'package:openlauncher_engine/kernel/node_registry.dart';
 import 'package:openlauncher_engine/kernel/prefabs.dart';
 import 'package:openlauncher_engine/kernel/sources/source_rows.dart';
 
-final nodeDataProvider = Provider.autoDispose.family<Object?, String>((
+final _registeredProvider = Provider.autoDispose.family<Object?, String>((
   ref,
   id,
 ) {
@@ -60,7 +60,7 @@ Object? nodeDataFrom(Node node, Object? own) => switch (own) {
 
 typedef NodeWith = ({String id, String args});
 
-final nodeDataWithProvider = Provider.autoDispose.family<Object?, NodeWith>((
+final nodeAskedProvider = Provider.autoDispose.family<Object?, NodeWith>((
   ref,
   call,
 ) {
@@ -137,13 +137,13 @@ class RuntimeVars extends Notifier<Map<String, Map<String, Object?>>> {
   @override
   Map<String, Map<String, Object?>> build() => const {};
 
-  void set(String component, String name, Object? value) => state = {
+  void set(String id, String name, Object? value) => state = {
     ...state,
-    component: {...?state[component], name: value},
+    id: {...?state[id], name: value},
   };
 
-  void clear(String component) {
-    if (state.containsKey(component)) state = {...state}..remove(component);
+  void clear(String id) {
+    if (state.containsKey(id)) state = {...state}..remove(id);
   }
 }
 
@@ -159,7 +159,7 @@ Object? readTemplate(Watch watch, String template, Map<String, Object?> scope) {
     for (final root in parsed.roots)
       root: scope.containsKey(root)
           ? scope[root]
-          : watch(nodeValueProvider((root: root, reader: reader))),
+          : watch(valueProvider((root: root, reader: reader))),
   };
   return parsed.evaluate((root) => values[root]);
 }
@@ -206,11 +206,10 @@ Scope scopeOf(
         ? runtime[name]
         : variable.result((template) => readTemplate(watch, template, own));
     final value = switch (raw) {
-      final String text
-          when text.isNotEmpty && variable.type == VarType.entity =>
+      final String text when text.isNotEmpty && variable.type == VarType.node =>
         _nodeGiven(watch, text, variable.args, own) ??
-            watch(nodeDataProvider(text)) ??
-            watch(componentDataProvider(text)) ??
+            watch(_registeredProvider(text)) ??
+            watch(_savedProvider(text)) ??
             (variable.args.isEmpty ? raw : null),
       _ => raw,
     };
@@ -233,7 +232,7 @@ Object? _nodeGiven(
         key: value is String ? readTemplate(watch, value, scope) : value,
   };
   if (given.isEmpty) return null;
-  return watch(nodeDataWithProvider((id: id, args: jsonEncode(given)))) ??
+  return watch(nodeAskedProvider((id: id, args: jsonEncode(given)))) ??
       {'id': id};
 }
 
@@ -247,15 +246,11 @@ Variables variablesOf(Node item, Map<String, Prefab> prefabs) =>
 
 const openVar = 'open';
 
-final componentDataProvider = Provider.autoDispose.family<Object?, String>((
-  ref,
-  id,
-) {
+final _savedProvider = Provider.autoDispose.family<Object?, String>((ref, id) {
   final saved = ref.watch(
     configProvider.select(
-      (config) => config.value?.layout.all
-          .where((component) => component.id == id)
-          .firstOrNull,
+      (config) =>
+          config.value?.layout.all.where((node) => node.id == id).firstOrNull,
     ),
   );
   if (saved == null) return null;
@@ -288,12 +283,12 @@ final componentDataProvider = Provider.autoDispose.family<Object?, String>((
   };
 });
 
-final nodeValueProvider = Provider.autoDispose
+final valueProvider = Provider.autoDispose
     .family<Object?, ({String root, String? reader})>((ref, ask) {
       final path = NodePath.parse(ask.root);
       if (path.isWholeId) {
-        return ref.watch(nodeDataProvider(ask.root)) ??
-            ref.watch(componentDataProvider(ask.root));
+        return ref.watch(_registeredProvider(ask.root)) ??
+            ref.watch(_savedProvider(ask.root));
       }
       final layout = ref.watch(
         configProvider.select((config) => config.value?.layout),
@@ -342,7 +337,7 @@ class _NodeReading {
   }
 
   Object? _nodeOrNothing(NodePath path) => path.module == null
-      ? _watch(nodeDataProvider(path.idOf(path.segments.length)))
+      ? _watch(_registeredProvider(path.idOf(path.segments.length)))
       : null;
 
   Node? _followed(Node start, List<String> children) {
@@ -471,12 +466,6 @@ class _NodeReading {
 }
 
 enum _Relation { itself, under, outside }
-
-final valueProvider = Provider.autoDispose.family<Object?, String>(
-  (ref, root) =>
-      ref.watch(nodeDataProvider(root)) ??
-      ref.watch(componentDataProvider(root)),
-);
 
 final templateProvider = Provider.autoDispose.family<String, String>(
   (ref, source) => valueText(readTemplate(ref.watch, source, const {})),

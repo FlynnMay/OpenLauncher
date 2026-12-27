@@ -70,7 +70,7 @@ void main() {
     final roots = Template.parse(template).roots;
     final holds = [
       for (final root in roots)
-        c.listen(nodeValueProvider((root: root, reader: as)), (_, _) {}),
+        c.listen(valueProvider((root: root, reader: as)), (_, _) {}),
     ];
     addTearDown(() {
       for (final hold in holds) {

@@ -102,7 +102,7 @@ extension CopiedScreen on Screen {
             final String text
                 when key == 'id' ||
                     key == 'of' ||
-                    (key == 'value' && map['type'] == 'entity') =>
+                    (key == 'value' && map['type'] == 'node') =>
               renamed[text] ?? text,
             _ => rewrite(value),
           },

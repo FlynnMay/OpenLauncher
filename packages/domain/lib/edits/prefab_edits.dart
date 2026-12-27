@@ -24,16 +24,13 @@ Layout prefabAsLayout(Prefab prefab, [String? variant, double? rowHeight]) =>
       ],
     );
 
-Node _everywhere(Node component, Node Function(Node component) change) =>
-    change(
-      component.copyWith(
-        children: [
-          for (final child in component.children) _everywhere(child, change),
-        ],
-      ),
-    );
+Node _everywhere(Node node, Node Function(Node node) change) => change(
+  node.copyWith(
+    children: [for (final child in node.children) _everywhere(child, change)],
+  ),
+);
 
-Layout _throughout(Layout layout, Node Function(Node component) change) =>
+Layout _throughout(Layout layout, Node Function(Node node) change) =>
     layout.copyWith(
       screens: [
         for (final screen in layout.screens)
@@ -128,16 +125,16 @@ Overrides? overridesBetween(Node base, Node edited) {
   String prefabId,
   Map<String, String?> ids,
 ) {
-  Node fix(Node component) {
-    var fixed = component;
-    if (component.prefab == prefabId && component.overrides.isNotEmpty) {
-      fixed = fixed.copyWith(overrides: component.overrides.renamed(ids));
+  Node fix(Node node) {
+    var fixed = node;
+    if (node.prefab == prefabId && node.overrides.isNotEmpty) {
+      fixed = fixed.copyWith(overrides: node.overrides.renamed(ids));
     }
-    final rule = component.prefabRules[prefabId];
+    final rule = node.prefabRules[prefabId];
     if (rule?['overrides'] != null) {
       final overrides = Overrides.fromJson(rule!['overrides']).renamed(ids);
       fixed = fixed.withPrefabRules({
-        ...component.prefabRules,
+        ...node.prefabRules,
         prefabId: {...rule}
           ..remove('overrides')
           ..addAll({if (overrides.isNotEmpty) 'overrides': overrides}),
@@ -180,8 +177,7 @@ Overrides? overridesBetween(Node base, Node edited) {
     prefab.copyWith(
       root: _everywhere(
         prefab.root,
-        (component) =>
-            component.id == from ? component.copyWith(id: to) : component,
+        (node) => node.id == from ? node.copyWith(id: to) : node,
       ),
     ),
   ],
@@ -192,7 +188,7 @@ Overrides? overridesBetween(Node base, Node edited) {
 int instancesOf(String prefabId, Layout layout, Iterable<Prefab> prefabs) => [
   ...layout.all,
   for (final prefab in prefabs) ...prefab.root.all,
-].where((component) => component.prefab == prefabId).length;
+].where((node) => node.prefab == prefabId).length;
 
 bool holdsPrefab(String id, String of, Map<String, Prefab> prefabs) {
   final seen = <String>{};
@@ -200,7 +196,7 @@ bool holdsPrefab(String id, String of, Map<String, Prefab> prefabs) {
       id == of ||
       seen.add(id) &&
           (prefabs[id]?.root.all.any(
-                (component) => component.isInstance && holds(component.prefab!),
+                (node) => node.isInstance && holds(node.prefab!),
               ) ??
               false);
   return holds(id);
@@ -222,27 +218,27 @@ Node unpacked(Node instance, Map<String, Prefab> prefabs, Set<String> used) {
   );
 }
 
-bool hasBlank(Node component) => component.vars.values.any(
+bool hasBlank(Node node) => node.vars.values.any(
   (variable) =>
       !variable.isConditional &&
       (variable.value == null || variable.value == ''),
 );
 
 Node _unpackedIn(
-  Node component,
+  Node node,
   String prefabId,
   Map<String, Prefab> prefabs,
   Set<String> used,
   void Function(Node plain) each,
 ) {
-  if (!component.isContainer) return component;
-  final shown = component.shown;
-  final rules = {...component.prefabRules}..remove(prefabId);
-  return component
+  if (!node.isContainer) return node;
+  final shown = node.shown;
+  final rules = {...node.prefabRules}..remove(prefabId);
+  return node
       .withPrefabRules(rules)
       .copyWith(
         children: [
-          for (final (index, child) in component.children.indexed)
+          for (final (index, child) in node.children.indexed)
             if (child.prefab == prefabId)
               () {
                 final plain = unpacked(shown[index], prefabs, used);

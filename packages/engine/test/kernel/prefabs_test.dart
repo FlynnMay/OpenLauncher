@@ -48,7 +48,7 @@ void main() {
           w: 2,
           vars: const {
             'title': Variable('Hi'),
-            'thing': Variable(null, type: VarType.entity),
+            'thing': Variable(null, type: VarType.node),
           },
         ),
       );

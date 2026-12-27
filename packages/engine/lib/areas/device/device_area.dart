@@ -11,7 +11,7 @@ final deviceArea = Area(
   'device',
   operations: (ref) => [
     Operation(
-      address: 'os://access/change',
+      address: 'os://device/access',
       label: "Allow or withdraw a permission in the TV's settings",
       args: {
         'access': [for (final access in Access.values) access.name],
@@ -21,7 +21,7 @@ final deviceArea = Area(
           _changeAccess(ref, Access.values.byName(call.required('access'))),
     ),
     Operation(
-      address: 'os://settings/open',
+      address: 'os://device/settings',
       label: "Open the TV's settings",
       run: (call) => ref.needed((has) => has.device).openTvSettings(),
     ),

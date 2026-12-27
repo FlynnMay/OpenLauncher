@@ -39,8 +39,8 @@ class OverlayService {
     return null;
   }
 
-  Future<String?> close({String? id, String? component}) async {
-    closeOverlay(id == null ? _around(component) : _find(id)?.id ?? id);
+  Future<String?> close({String? id, String? caller}) async {
+    closeOverlay(id == null ? _around(caller) : _find(id)?.id ?? id);
     return null;
   }
 
@@ -68,10 +68,10 @@ class OverlayService {
     _ref.read(runtimeVarsProvider.notifier).set(node.id, openVar, true);
   }
 
-  String? _around(String? component) {
-    if (component == null) return null;
+  String? _around(String? caller) {
+    if (caller == null) return null;
     for (final open in _ref.read(overlaysProvider).reversed) {
-      if (_find(open.id)?.all.any((node) => node.id == component) ?? false) {
+      if (_find(open.id)?.all.any((node) => node.id == caller) ?? false) {
         return open.id;
       }
     }

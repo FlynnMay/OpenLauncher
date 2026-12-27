@@ -54,7 +54,10 @@ class ValuesSettings extends ConsumerWidget {
       ),
       for (final node in ref.watch(nodesProvider).value ?? const <Node>[])
         if (node.source != null && nodes.byId(node.id) == null)
-          reading(node.id, ref.watch(valueProvider(node.id))),
+          reading(
+            node.id,
+            ref.watch(valueProvider((root: node.id, reader: null))),
+          ),
       const SizedBox(height: 12),
       const Divider(height: 24),
       ListField(
@@ -90,7 +93,10 @@ class ValuesSettings extends ConsumerWidget {
                 'Must start with http:// or https://',
                 style: small?.copyWith(color: theme.colorScheme.error),
               ),
-            ...switch (valuePaths(id, ref.watch(valueProvider(id)))) {
+            ...switch (valuePaths(
+              id,
+              ref.watch(valueProvider((root: id, reader: null))),
+            )) {
               final parts when parts.values.every((part) => part == null) => [
                 reading(id, null),
                 if (asked && address != null)

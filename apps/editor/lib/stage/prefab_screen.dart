@@ -68,7 +68,7 @@ class PrefabScreen extends ConsumerWidget {
                   alignment: Alignment.topLeft,
                   child: ChildrenLayout(
                     container: container,
-                    tile: (component) => NodeView(component: component),
+                    tile: (node) => NodeView(node: node),
                   ),
                 ),
               ),

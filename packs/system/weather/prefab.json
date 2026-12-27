@@ -21,7 +21,7 @@
         },
         "source": {
           "value": "weather",
-          "type": "entity",
+          "type": "node",
           "accepts": ["weather"],
           "with": {
             "location": "{{location}}",

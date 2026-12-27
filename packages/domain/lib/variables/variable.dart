@@ -59,7 +59,7 @@ enum VarType {
   bool('Boolean'),
   colour('Colour'),
 
-  entity('Entity'),
+  node('Node'),
 
   nodes('Nodes'),
 
@@ -112,7 +112,7 @@ class Variable {
       VarType.number => FieldType.number.name,
       VarType.bool => FieldType.toggle.name,
       VarType.field => field,
-      VarType.colour || VarType.entity || VarType.nodes => null,
+      VarType.colour || VarType.node || VarType.nodes => null,
     };
     if (name == null) return null;
     return FieldSpec.fromJson(
@@ -299,9 +299,9 @@ bool _conditional(Map<String, Object?> one) => one['conditional'] == true;
 bool isFieldTyped(Map<String, Object?> one) =>
     Variable.typeOf(one['type']).$1 == VarType.field;
 
-bool _isEntity(Map<String, Object?> one) => one['type'] == VarType.entity.name;
+bool _isNode(Map<String, Object?> one) => one['type'] == VarType.node.name;
 
-const _fixed = {VarType.number, VarType.bool, VarType.colour, VarType.entity};
+const _fixed = {VarType.number, VarType.bool, VarType.colour, VarType.node};
 
 bool hasTypedValue(Map<String, Object?> one) =>
     !_conditional(one) && _fixed.any((type) => type.name == one['type']);
@@ -383,7 +383,7 @@ Field variableOptions({
           saved: saved,
         ...nodes,
       },
-      when: _valueOf(VarType.entity),
+      when: _valueOf(VarType.node),
     ),
     Field(
       'with',
@@ -393,7 +393,7 @@ Field variableOptions({
       asks: 'Argument name',
       blank: const {'name': 'name'},
       fields: (_) => const [Field('value', 'Value', FieldType.template)],
-      when: (one) => !_conditional(one) && _isEntity(one),
+      when: (one) => !_conditional(one) && _isNode(one),
     ),
     const Field('when', 'Based on', FieldType.template, when: _conditional),
     Field(

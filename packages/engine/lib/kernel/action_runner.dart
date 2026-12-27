@@ -66,7 +66,7 @@ class ActionRunner {
     Step step, {
     ActionScreen? screen,
     bool held = false,
-    String? component,
+    String? caller,
   }) async {
     final (operation, arguments, nodeId, followUps) = step.isAddress
         ? (
@@ -75,7 +75,7 @@ class ActionRunner {
             step.node,
             const <FollowUp>[],
           )
-        : await _nodeOperation(step, component);
+        : await _nodeOperation(step, caller);
     return carryOut(
       operation,
       step,
@@ -83,7 +83,7 @@ class ActionRunner {
         arguments,
         screen: screen,
         held: held,
-        component: component,
+        caller: caller,
         nodeId: nodeId,
         followUps: followUps,
       ),

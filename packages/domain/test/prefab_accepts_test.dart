@@ -10,7 +10,7 @@ void main() {
     name: id,
     root: Node.layout(
       id: 'root',
-      vars: {'source': Variable(null, type: VarType.entity, accepts: accepts)},
+      vars: {'source': Variable(null, type: VarType.node, accepts: accepts)},
     ),
   );
 
@@ -18,7 +18,7 @@ void main() {
     test('lists the categories it takes, and saves them', () {
       final variable = Variable.fromJson({
         'value': null,
-        'type': 'entity',
+        'type': 'node',
         'accepts': ['app', 'input'],
       });
       expect(variable.accepts, ['app', 'input']);
@@ -28,21 +28,21 @@ void main() {
     });
 
     test('takes none by default, and writes nothing for it', () {
-      final variable = Variable.fromJson({'value': 1, 'type': 'entity'});
+      final variable = Variable.fromJson({'value': 1, 'type': 'node'});
       expect(variable.accepts, isEmpty);
-      expect(variable.toJson(), {'value': 1, 'type': 'entity'});
+      expect(variable.toJson(), {'value': 1, 'type': 'node'});
     });
 
     test('keeps them through the form it is edited in', () {
       final rows = variablesToForm({
-        'source': const Variable(null, type: VarType.entity, accepts: ['app']),
+        'source': const Variable(null, type: VarType.node, accepts: ['app']),
       });
       expect(variablesFromForm(rows)['source']!.accepts, ['app']);
     });
 
     test('an instance without its own takes its prefab', () {
       const own = Variable('x');
-      const under = Variable(null, type: VarType.entity, accepts: ['app']);
+      const under = Variable(null, type: VarType.node, accepts: ['app']);
       expect(own.over(under).accepts, ['app']);
     });
   });

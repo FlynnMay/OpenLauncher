@@ -559,7 +559,10 @@ void main() {
       );
       final lounge = (await c.read(nodesProvider.future)).byId('ha:lounge')!;
       expect(lounge.source?.at(lounge.id)?.id, 'ha:time');
-      final held = c.listen(nodeDataProvider('ha:lounge'), (_, _) {});
+      final held = c.listen(
+        valueProvider((root: 'ha:lounge', reader: null)),
+        (_, _) {},
+      );
       addTearDown(held.close);
       await pumpEventQueue();
       expect(held.read(), containsPair('time', isA<String>()));
@@ -719,7 +722,7 @@ void main() {
                   'variables': {
                     'source': {
                       'value': 'lounge',
-                      'type': 'entity',
+                      'type': 'node',
                       'accepts': ['light'],
                     },
                   },

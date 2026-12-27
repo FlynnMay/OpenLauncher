@@ -77,7 +77,7 @@ class _LayerStackState extends ConsumerState<LayerStack> {
                 target.rect,
                 spot.id.context
                     ?.findAncestorWidgetOfExactType<NodeView>()
-                    ?.component
+                    ?.node
                     .id,
               ),
     ];

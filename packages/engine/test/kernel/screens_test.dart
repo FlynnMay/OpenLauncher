@@ -360,7 +360,7 @@ void main() {
               'id': 'card',
               'modules': {
                 'variables': {
-                  'source': {'value': 'menu', 'type': 'entity'},
+                  'source': {'value': 'menu', 'type': 'node'},
                 },
                 'triggers': {
                   'press': {

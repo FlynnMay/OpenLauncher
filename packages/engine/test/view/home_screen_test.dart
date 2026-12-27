@@ -30,7 +30,7 @@ import 'package:openlauncher_testing/packs.dart';
 const _boxed = {'padding': 16, 'clip': true};
 
 final _container = find.byWidgetPredicate(
-  (widget) => widget is NodeView && widget.component.isContainer,
+  (widget) => widget is NodeView && widget.node.isContainer,
 );
 
 void main() {
@@ -180,7 +180,7 @@ void main() {
                 [
                   folderOf('pick')
                       .withVars(const {
-                        'target': Variable(null, type: VarType.entity),
+                        'target': Variable(null, type: VarType.node),
                       })
                       .holds(
                         children: [
@@ -255,12 +255,12 @@ void main() {
       );
       final cover = tester.getRect(
         find.byWidgetPredicate(
-          (widget) => widget is NodeView && widget.component.id == 'cover',
+          (widget) => widget is NodeView && widget.node.id == 'cover',
         ),
       );
       final tag = tester.getRect(
         find.byWidgetPredicate(
-          (widget) => widget is NodeView && widget.component.id == 'tag',
+          (widget) => widget is NodeView && widget.node.id == 'tag',
         ),
       );
       expect(find.text('Cover'), findsOneWidget);
@@ -490,7 +490,7 @@ void main() {
             .ancestor(
               of: find.text(name).first,
               matching: find.byWidgetPredicate(
-                (widget) => widget is NodeView && widget.component.isInstance,
+                (widget) => widget is NodeView && widget.node.isInstance,
               ),
             )
             .first,
@@ -550,7 +550,7 @@ void main() {
         find.ancestor(
           of: find.text(name),
           matching: find.byWidgetPredicate(
-            (widget) => widget is NodeView && widget.component.isInstance,
+            (widget) => widget is NodeView && widget.node.isInstance,
           ),
         ),
       );
@@ -601,7 +601,7 @@ void main() {
         find.ancestor(
           of: find.text(name),
           matching: find.byWidgetPredicate(
-            (widget) => widget is NodeView && widget.component.isInstance,
+            (widget) => widget is NodeView && widget.node.isInstance,
           ),
         ),
       );
@@ -878,7 +878,7 @@ void main() {
         ),
       );
       final line = find.byWidgetPredicate(
-        (widget) => widget is NodeView && widget.component.id == 'line',
+        (widget) => widget is NodeView && widget.node.id == 'line',
       );
       Finder scroll() => find.descendant(
         of: line,

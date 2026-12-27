@@ -45,7 +45,7 @@ extension NodeVariables on Node {
 
   Iterable<String> handedWith(Map<String, Object?> runtime) => [
     for (final MapEntry(key: name, value: variable) in vars.entries)
-      if (variable.type == VarType.entity)
+      if (variable.type == VarType.node)
         if (runtime.containsKey(name) ? runtime[name] : variable.value
             case final String id when id.isNotEmpty)
           id,

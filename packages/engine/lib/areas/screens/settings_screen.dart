@@ -34,7 +34,7 @@ class SettingsScreen extends ConsumerWidget {
     WidgetRef ref,
     Access access,
   ) async {
-    final said = await _do(ref, 'os://access/change', {'access': access.name});
+    final said = await _do(ref, 'os://device/access', {'access': access.name});
     if (!context.mounted || said == null) return;
     final (title, message) = switch (said.indexOf('\n')) {
       -1 => (access.label, said),
@@ -168,7 +168,7 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
                   title: const Text('TV settings'),
-                  onTap: () => _do(ref, 'os://settings/open'),
+                  onTap: () => _do(ref, 'os://device/settings'),
                 ),
               ],
             ),

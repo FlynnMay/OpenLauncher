@@ -13,7 +13,7 @@ class AccessNote extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final said = await ref
         .read(actionRunnerProvider)
-        .run(Step('os://access/change', args: {'access': access.name}));
+        .run(Step('os://device/access', args: {'access': access.name}));
     messenger.showSnackBar(
       SnackBar(
         content: Text(

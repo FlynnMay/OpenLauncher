@@ -279,8 +279,8 @@ class PackLoader {
 
   Json _variables(Map<Object?, Object?> variables, Set<String> local) => {
     for (final MapEntry(key: name, value: variable) in variables.entries)
-      _freeName('$name'): switch (_tree(variable, local)) {
-        {'type': 'entity', 'value': final String id} && final Json full => {
+      _checkedName('$name', variable): switch (_tree(variable, local)) {
+        {'type': 'node', 'value': final String id} && final Json full => {
           ...full,
           'value': _named(id),
         },
@@ -291,9 +291,15 @@ class PackLoader {
       },
   };
 
-  static String _freeName(String name) => isFreeName(name)
-      ? name
-      : throw FormatException('"$name" is a word that starts an address');
+  static String _checkedName(String name, Object? variable) {
+    if (!isFreeName(name)) {
+      throw FormatException('"$name" is a word that starts an address');
+    }
+    if (variable case {'type': 'entity'}) {
+      throw FormatException('"$name" has the type "entity", now "node"');
+    }
+    return name;
+  }
 
   bool _isPremadeField(String type) {
     final isField = Variable.typeOf(type).$1 == VarType.field;

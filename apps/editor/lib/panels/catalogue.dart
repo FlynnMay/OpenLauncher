@@ -153,10 +153,7 @@ class _CatalogueState extends ConsumerState<Catalogue> {
       ];
       return _Group(packNames[pack] ?? pack, const [], [
         _Group('Prefabs', [for (final prefab in mine) ?offerOf(prefab)]),
-        _Group(
-          'Entities',
-          nodes(made.where((node) => sizes[node.category] == 1)),
-        ),
+        _Group('Nodes', nodes(made.where((node) => sizes[node.category] == 1))),
         for (final MapEntry(key: category, value: size) in sizes.entries)
           if (size > 1)
             _Group(

@@ -137,9 +137,7 @@ class PrefabBar extends ConsumerWidget {
                     },
                     hint: 'Nothing',
                     groups: {
-                      'Entities': {
-                        for (final node in nodes) node.id: node.name,
-                      },
+                      'Nodes': {for (final node in nodes) node.id: node.name},
                       'Docked': {
                         for (final container in docked)
                           container.id: container.name.isEmpty

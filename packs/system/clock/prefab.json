@@ -13,7 +13,7 @@
       "variables": {
         "source": {
           "value": "clock",
-          "type": "entity",
+          "type": "node",
           "accepts": ["clock"]
         }
       },

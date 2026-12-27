@@ -273,7 +273,7 @@ void main() {
       await step('check');
       await container.read(nodesProvider.future);
       final sub = container.listen(
-        nodeDataProvider('system:updates'),
+        valueProvider((root: 'system:updates', reader: null)),
         (_, _) {},
       );
       await pumpEventQueue();

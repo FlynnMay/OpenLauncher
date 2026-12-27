@@ -341,7 +341,7 @@ void main() {
             root: Node.layout(
               id: 'root',
               mode: LayoutMode.column,
-              vars: const {'source': Variable(null, type: VarType.entity)},
+              vars: const {'source': Variable(null, type: VarType.node)},
               children: [
                 drawn(
                   'label',
@@ -357,14 +357,14 @@ void main() {
             root: Node.layout(
               id: 'root',
               mode: LayoutMode.column,
-              vars: const {'source': Variable(null, type: VarType.entity)},
+              vars: const {'source': Variable(null, type: VarType.node)},
               children: const [
                 Node(
                   id: 'in',
                   prefab: 'inner',
                   modules: {
                     'variables': {
-                      'source': {'value': '{{source.id}}', 'type': 'entity'},
+                      'source': {'value': '{{source.id}}', 'type': 'node'},
                     },
                   },
                 ),

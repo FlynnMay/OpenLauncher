@@ -107,7 +107,7 @@ void main() {
       defaults: const {
         Trigger.press: [open],
       },
-      scope: const {'source': Variable('system:app/a', type: VarType.entity)},
+      scope: const {'source': Variable('system:app/a', type: VarType.node)},
     );
     expect(find.text('From prefab'), findsOneWidget);
     expect(find.text('source (Alpha)'), findsOneWidget);
@@ -232,7 +232,7 @@ void main() {
       'Close a node over the screen',
     );
     expect(on[Trigger.press], [const Step('launcher://overlay/close')]);
-    expect(find.text('of (component ID)'), findsOneWidget);
+    expect(find.text('of (node ID)'), findsOneWidget);
 
     await tester.tap(find.byType(SearchBox));
     await tester.enterText(

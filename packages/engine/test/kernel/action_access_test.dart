@@ -73,7 +73,7 @@ void main() {
 
   Future<String?> run(String name, {String? from}) => container
       .read(actionRunnerProvider)
-      .run(Step(name, node: 'desk'), component: from);
+      .run(Step(name, node: 'desk'), caller: from);
 
   test('a public action can be told to run by anyone', () async {
     expect(await run('wave'), 'said');

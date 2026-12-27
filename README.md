@@ -56,8 +56,8 @@ From a phone or computer:
 - Three modes: **Edit** changes the layout, **Test** works like the TV with the
   keyboard as the remote, and **Remote** is a remote for the TV: pressing a
   card opens that app on the TV.
-- The editor never changes anything itself. Each change is sent to the TV as
-  a command, which applies it, saves it and tells every open editor.
+- The editor never changes anything itself. Each change is sent to the host as
+  an edit, which applies it, saves it and tells every client.
 
 ## Requirements
 
@@ -225,7 +225,7 @@ Needs Flutter 3.47 or later and the Android SDK.
 ```bash
 flutter pub get
 tool/build_for_release.sh
-adb install -r build/app/outputs/flutter-apk/app-release.apk
+adb install -r apps/tv/build/app/outputs/flutter-apk/app-release.apk
 ```
 
 `tool/build_for_release.sh` zips the built-in packs, builds the editor for
@@ -234,7 +234,7 @@ does the same as a debug build for 32-bit ARM.
 
 ### Signing
 
-A build is signed with the key described in `android/key.properties`, which
+A build is signed with the key described in `apps/tv/android/key.properties`, which
 is not kept in git:
 
 ```properties
@@ -251,8 +251,8 @@ uninstalling first.
 
 ### Releasing
 
-1. Set the version in `pubspec.yaml` and in
-   `lib/core/config/app_version.dart`. A test holds them equal.
+1. Set the version in `apps/tv/pubspec.yaml` and in
+   `packages/domain/lib/save/app_version.dart`. A test holds them equal.
 2. Commit, then tag it and push the tag:
 
    ```bash
@@ -347,60 +347,89 @@ operations manager, kind, server, remote adapter, save. **Layout** means only
 the module that arranges children (cells, line, free); the saved screens are
 part of the document. **Scope** stays inside the resolver.
 
+## A host of its own
+
+The TV keeps its screens, packs and settings itself, and needs nothing else.
+The same host can also run on a PC, a Pi or in Docker, with the TV connected
+to it. A TV can then be reset without losing anything.
+
+```bash
+docker build -t openlauncher-host -f apps/host/Dockerfile .
+docker run -p 8080:8080 -v openlauncher:/data openlauncher-host --name my-pc
+```
+
+Without Docker, build the packs and the editor first, then run it:
+
+```bash
+dart run tool/build_packs.dart
+tool/build_editor.sh release
+dart run apps/host/bin/host.dart ~/openlauncher --assets apps/tv/assets
+```
+
+It prints its address and a pairing code. On the TV, open Settings, then Host,
+and enter both. The editor is at the same address. `--name` is a name the host
+is reached by when that is not one of its own addresses, as in Docker.
+
+Every TV connected to one host shows the same screens for now.
+
 ## Development
 
 ```bash
-flutter analyze
-flutter test
+dart analyze
+dart test test
+(cd packages/domain && dart test)
+(cd packages/engine && flutter test)
+(cd packages/links && flutter test)
+(cd apps/editor && flutter test)
+(cd apps/tv && flutter test)
 ```
 
 ```
-lib/
-  core/        the app's logic, with no UI: actions, operations and their
-               services, variables, layout, screens, overlays, commands, config,
-               packs, sources, access, updates
-  platform/    interface to the device, with a fake for tests
-  features/    what the TV draws: home, modules, notifications, settings,
-               wallpaper, remote
-  server/      the web API, pairing and sessions, uploads, and serving the
-               editor
-  editor/      the editor: the launcher as a web app, plus editing
+apps/
+  tv/          the TV launcher, with a host inside it; android/ has the Kotlin
+  editor/      the web editor
+  host/        the host on its own
 packages/
-  domain/
-               pure Dart shared by the TV and the editor: nodes and modules,
-               fields, variables and templates, styles, pack file reading, the
-               layout rules, and the editing commands (slices) both sides run
+  domain/      plain Dart: nodes, modules, fields, variables, templates,
+               styles, packs, edits, and saves with their migrations
+  protocol/    plain Dart: what a host and its clients tell each other
+  host/        plain Dart: keeps the document, packs, secrets and files, takes
+               every edit, fetches from the web, and serves the API
+  capabilities/  what a device may offer, as interfaces
+  engine/      what every client runs: kernel/ (node registry, resolver,
+               actions, operations, sources), areas/ (one folder for each
+               feature) and view/ (what is drawn)
+  links/       how a client reaches its host: in the same app, or by network
+  adapters/    a device behind those interfaces: android, and fake for tests
+  testing/     what the tests of several packages share
 packs/         the built in packs, as folders: material (icons) and system
                (the apps, inputs and prefabs the launcher starts with)
 schemas/       JSON Schemas for pack files, made by tool/build_schemas.dart;
                a pack file names one in `$schema` for autocomplete and checks
 tool/          build scripts
-pigeons/       definition of the Dart <-> Kotlin bridge
-android/       Kotlin: apps, inputs, Home button service, permissions, updates,
-               notifications and media, app widgets
-test/          unit and widget tests
+test/          the walls between the packages
 ```
 
-The editor is a second entry point, `lib/editor/main.dart`. It runs the same
-home screen as the TV with the device swapped for the TV's web API, so
-anything under `features/` has to work in a browser as well. It talks to the
-TV only through that API: an edit is a command made of an address and
-operations, and the TV and the editor run the same code from
-`openlauncher_domain` to apply it. A test holds that boundary.
+A package may only use the ones below it, and `domain`, `protocol`, `host` and
+`capabilities` never use Flutter. `test/architecture/package_walls_test.dart`
+holds both.
 
-Imports of the project's own files are written `package:openlauncher/...`.
-The areas of `core/` each have a barrel file; code outside the folder imports
-that.
+A feature is an `Area`: its operations, its sources, what runs beside it and
+what it draws over the app, registered by one file in `engine/lib/areas/`. An
+app lists the areas it runs. Nothing outside the domain and the host looks
+inside a pack: use `Pack` and `Packs`.
 
-After editing `pigeons/launcher_api.dart`, regenerate the bridge:
+After editing the bridge to Kotlin, make it again:
 
 ```bash
+cd packages/adapters/android
 dart run pigeon --input pigeons/launcher_api.dart
 ```
 
-The saved config carries a format version (`v`) and the release that wrote it
-(`app`). To change the saved format, add a step to
-`lib/core/config/migrations/migrations.dart` and raise `saveVersion`.
+The saved document carries a format version (`v`) and the release that wrote
+it (`app`). To change the saved format, add a rule to the newest step in
+`packages/domain/lib/save/migration.dart`, or a new step with a higher
+`saveVersion` once that step's release is out.
 
 Debug builds are very slow on the 32-bit x86 Android TV emulator. Use a
 release build there.

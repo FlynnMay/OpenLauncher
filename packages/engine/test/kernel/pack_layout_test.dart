@@ -120,7 +120,7 @@ void main() {
           'lamp/node.json': '{"id": "lamp"}',
           'lamp/prefab.json':
               '{"id": "card", "root": {"id": "root", "modules": {"variables": '
-              '{"lamp": {"value": "lamp", "type": "entity"}, '
+              '{"lamp": {"value": "lamp", "type": "node"}, '
               '"state": {"value": "{{lamp.state}}"}}}}}',
         }),
       );

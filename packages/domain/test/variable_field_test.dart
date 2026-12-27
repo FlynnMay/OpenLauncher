@@ -5,7 +5,7 @@ void main() {
   final location = Variable.fromJson({'value': '', 'type': 'system:location'});
   final weather = Variable.fromJson({
     'value': 'system:weather',
-    'type': 'entity',
+    'type': 'node',
     'with': {'location': '{{location}}', 'unit': '{{unit}}'},
   });
 
@@ -53,7 +53,7 @@ void main() {
   });
 
   test('an entity says what it is asked with', () {
-    expect(weather.type, VarType.entity);
+    expect(weather.type, VarType.node);
     expect(weather.args, {'location': '{{location}}', 'unit': '{{unit}}'});
     expect(Variable.fromJson(weather.toJson()).args, weather.args);
   });
@@ -89,14 +89,14 @@ void main() {
   );
 
   test('an instance value of the same type is asked as its prefab asks', () {
-    const own = Variable('system:weather', type: VarType.entity);
+    const own = Variable('system:weather', type: VarType.node);
     expect(own.over(weather).args, weather.args);
     const none = Variable('x', type: VarType.number);
     expect(none.over(weather).args, isEmpty);
     expect(
       Variable(
         'y',
-        type: VarType.entity,
+        type: VarType.node,
         args: const {'a': '1'},
       ).over(weather).args,
       {'a': '1'},

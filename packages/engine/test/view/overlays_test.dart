@@ -295,7 +295,7 @@ void main() {
     }
 
     final card = find.byWidgetPredicate(
-      (widget) => widget is NodeView && widget.component.id == 'a',
+      (widget) => widget is NodeView && widget.node.id == 'a',
     );
     final spot = tester.getRect(card.first);
     expect(find.text('Alpha'), findsWidgets);
@@ -314,7 +314,7 @@ void main() {
     expect(find.byType(LiftedSpot), findsNothing);
 
     final menu = find.byWidgetPredicate(
-      (widget) => widget is NodeView && widget.component.id == 'menu',
+      (widget) => widget is NodeView && widget.node.id == 'menu',
     );
     expect(menu, findsNothing);
     await run('launcher://overlay/open', {'of': 'menu'});

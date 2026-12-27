@@ -6,7 +6,7 @@
   "modules": {
     "actions": {
       "access": {
-        "do": "os://access/change",
+        "do": "os://device/access",
         "args": {
           "access": ["homeButton", "notifications"]
         },
@@ -14,7 +14,7 @@
         "icon": "material:lock"
       },
       "tvSettings": {
-        "do": "os://settings/open",
+        "do": "os://device/settings",
         "label": "TV settings",
         "icon": "material:tv"
       }

@@ -231,7 +231,7 @@ void main() {
         id: 'root',
         mode: LayoutMode.column,
         vars: const {
-          'source': Variable(null, type: VarType.entity),
+          'source': Variable(null, type: VarType.node),
           'tint': Variable('#ff0000ff', type: VarType.colour),
         },
         children: [

@@ -13,9 +13,9 @@ class VariableService {
     required String variable,
     required Object? value,
     String? of,
-    String? component,
+    String? caller,
   }) async {
-    final target = of == null ? component : _idOf(of);
+    final target = of == null ? caller : _idOf(of);
     if (target == null) return null;
     _ref
         .read(runtimeVarsProvider.notifier)
@@ -52,7 +52,7 @@ final variablesArea = Area(
             variable: call.required('var'),
             value: call.args['value'],
             of: call.arg('of'),
-            component: call.component,
+            caller: call.caller,
           ),
     ),
   ],

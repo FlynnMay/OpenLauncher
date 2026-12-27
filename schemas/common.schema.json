@@ -132,7 +132,7 @@
         },
         "with": {
           "type": "object",
-          "description": "For an entity: what it is asked with, as templates. Blank ones are not given."
+          "description": "For a node: what it is asked with, as templates. Blank ones are not given."
         },
         "access": {
           "enum": [
@@ -146,7 +146,7 @@
           "items": {
             "type": "string"
           },
-          "description": "For an entity: the categories it takes, and so the entities this prefab is the card of."
+          "description": "For a node: the categories it takes, and so the nodes this prefab is the card of."
         },
         "exposed": {
           "type": "boolean"

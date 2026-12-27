@@ -101,7 +101,7 @@ class _TemplateFieldState extends ConsumerState<TemplateField> {
           node.id,
           ...valuePaths(
             node.id,
-            ref.watch(valueProvider(node.id)),
+            ref.watch(valueProvider((root: node.id, reader: null))),
           ).keys.where((path) => path != node.id).take(_mostParts),
         ],
     };

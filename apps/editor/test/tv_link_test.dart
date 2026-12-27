@@ -69,7 +69,7 @@ HostPage _state() => HostPage(
       category: 'device',
       label: 'Device',
       actions: {
-        'access': Action(operation: 'os://access/change', args: {'access': []}),
+        'access': Action(operation: 'os://device/access', args: {'access': []}),
       },
     ),
   ],

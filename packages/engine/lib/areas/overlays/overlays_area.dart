@@ -18,7 +18,7 @@ final overlaysArea = Area(
       run: (call) => ref
           .read(overlayServiceProvider)
           .open(
-            id: call.arg('of') ?? call.component,
+            id: call.arg('of') ?? call.caller,
             dim: call.optionalNumber('dim'),
             blur: call.optionalNumber('blur'),
             modal: call.optionalFlag('modal'),
@@ -30,7 +30,7 @@ final overlaysArea = Area(
       args: const {'of': []},
       run: (call) => ref
           .read(overlayServiceProvider)
-          .close(id: call.arg('of'), component: call.component),
+          .close(id: call.arg('of'), caller: call.caller),
     ),
   ],
   sources: {

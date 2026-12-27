@@ -868,11 +868,7 @@ List<Field> argFields(
 }) => [
   for (final MapEntry(key: name, value: choices) in args.entries)
     choices.isEmpty
-        ? Field(
-            '$keyPrefix$name',
-            name == 'of' ? 'of (component ID)' : name,
-            free,
-          )
+        ? Field('$keyPrefix$name', name == 'of' ? 'of (node ID)' : name, free)
         : Field(
             '$keyPrefix$name',
             name,

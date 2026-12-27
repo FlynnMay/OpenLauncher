@@ -8,13 +8,13 @@ import 'package:openlauncher_engine/view/module_views/picture_view.dart';
 import 'package:openlauncher_engine/view/module_views/preview_view.dart';
 import 'package:openlauncher_engine/view/module_views/text_view.dart';
 
-typedef VisualDrawer = Widget Function(
+typedef ModuleView = Widget Function(
   Node node,
   Map<String, Object?> values,
   bool shrink,
 );
 
-final visualDrawers = <String, VisualDrawer>{
+final moduleViews = <String, ModuleView>{
   textModule.name: (_, values, shrink) =>
       TextVisual(values: values, shrink: shrink),
   pictureModule.name: (_, values, _) => PictureVisual(values: values),
@@ -28,5 +28,5 @@ Widget? drawVisual(Node node, {bool shrink = false}) {
   final visual = node.visual;
   if (visual == null) return null;
   final values = {...?node.values(visual.name), 'style': node.style};
-  return visualDrawers[visual.name]?.call(node, values, shrink);
+  return moduleViews[visual.name]?.call(node, values, shrink);
 }

@@ -12,7 +12,7 @@
       "variables": {
         "source": {
           "value": null,
-          "type": "entity"
+          "type": "node"
         }
       },
       "triggers": {

@@ -43,7 +43,7 @@ void _say(BuildContext context, String message) =>
 
 Iterable<String> previewed(Prefab prefab) => [
   for (final MapEntry(key: name, value: variable) in prefab.root.vars.entries)
-    if (variable.type == VarType.entity &&
+    if (variable.type == VarType.node &&
         !variable.isConditional &&
         (variable.value == null || variable.value == ''))
       name,
@@ -220,7 +220,7 @@ Future<void> deletePrefab(
         after.instances == 0
             ? 'Nothing uses it.'
             : '${count(after.instances, 'instance')} will be unpacked into '
-                  'plain components, keeping the values they had.'
+                  'plain nodes, keeping the values they had.'
                   '${after.blank == 0 ? '' : ' ${after.blank} could not be '
                             'filled in and will have a blank variable.'}',
         'Delete',

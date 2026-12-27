@@ -84,7 +84,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
     final groups = <String, Map<String, String>>{
       'Variables': {
         for (final MapEntry(key: name, value: variable) in widget.scope.entries)
-          if (variable.type == VarType.entity)
+          if (variable.type == VarType.node)
             '{{$name.id}}': switch (nodes.byId(_nodeOf('{{$name.id}}'))) {
               final node? => '$name (${node.name})',
               _ => name,
@@ -254,7 +254,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         SearchBox(
           value: target,
           groups: targets,
-          hint: 'Entity',
+          hint: 'Node',
           onChanged: (next) {
             if (_aimed(next, step, nodes) case final aimed?) put(aimed);
           },
@@ -282,7 +282,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
         Text(
           step.isAddress
               ? 'There is nothing at "${step.name}".'
-              : 'This entity has no action "${step.name}".',
+              : 'This node has no action "${step.name}".',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.error,
           ),
@@ -311,7 +311,7 @@ class _TriggerSettingsState extends ConsumerState<TriggerSettings> {
       SearchBox(
         value: null,
         groups: targets,
-        hint: 'Entity',
+        hint: 'Node',
         onChanged: (target) {
           final aimed = _aimed(target, null, nodes);
           if (aimed == null) return;

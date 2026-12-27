@@ -18,7 +18,7 @@ class OperationRun {
     this.args, {
     this.screen,
     this.held = false,
-    this.component,
+    this.caller,
     this.nodeId,
     this.followUps = const [],
   });
@@ -27,7 +27,7 @@ class OperationRun {
   final ActionScreen? screen;
   final bool held;
 
-  final String? component;
+  final String? caller;
 
   final String? nodeId;
 

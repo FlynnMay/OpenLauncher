@@ -150,7 +150,7 @@ class InstanceVariables extends ConsumerWidget {
         FieldType.colour,
         defaultValue: value,
       ),
-      VarType.entity => Field(
+      VarType.node => Field(
         name,
         label,
         FieldType.choice,

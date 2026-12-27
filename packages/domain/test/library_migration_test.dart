@@ -256,4 +256,45 @@ void main() {
       }
     });
   });
+
+  test('entity variables and the old device addresses are rewritten', () {
+    final next = migrate({
+      'v': 3,
+      'layout': {
+        'v': 3,
+        'screens': [
+          {
+            'id': 'home',
+            'root': {
+              'id': 'card',
+              'modules': {
+                'variables': {
+                  'source': {'type': 'entity', 'value': 'system:app/a'},
+                },
+                'triggers': {
+                  'press': [
+                    {
+                      'run': 'os://access/change',
+                      'with': {'access': 'homeButton'},
+                    },
+                    {'run': 'os://settings/open'},
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    final tv = (next['clients']! as Map)['tv'] as Map;
+    final modules = ((tv['screens'] as List).single as Map)['root']['modules'];
+    expect(modules['variables']['source']['type'], 'node');
+    expect(modules['triggers']['press'], [
+      {
+        'do': 'os://device/access',
+        'with': {'access': 'homeButton'},
+      },
+      {'do': 'os://device/settings'},
+    ]);
+  });
 }

@@ -278,7 +278,7 @@ void main() {
                 vars: const {
                   'clock': Variable(
                     null,
-                    type: VarType.entity,
+                    type: VarType.node,
                     accepts: ['clock'],
                   ),
                 },
@@ -297,7 +297,7 @@ void main() {
       'Primitives',
       'System',
       'Prefabs',
-      'Entities',
+      'Nodes',
       'Apps',
       'User prefabs',
     ];
@@ -322,7 +322,7 @@ void main() {
     expect(over('Section'), 'Prefabs');
     expect(over('Sidebar'), 'Prefabs');
     expect(over('Folder'), 'Prefabs');
-    expect(over('Clock'), 'Entities');
+    expect(over('Clock'), 'Nodes');
     expect(over('Edited clock'), 'Prefabs');
     expect(over('My prefab'), 'User prefabs');
     expect(over('Mine'), 'User prefabs');

@@ -51,7 +51,7 @@ Future<void> runChain(
   BuildContext context,
   WidgetRef ref,
   List<Step> steps,
-  String component,
+  String caller,
 ) async {
   if (steps.isEmpty) return;
   final actions = ref.read(actionRunnerProvider);
@@ -59,7 +59,7 @@ Future<void> runChain(
   for (final step in steps) {
     if (!context.mounted) return;
     try {
-      await actions.run(step, component: component);
+      await actions.run(step, caller: caller);
     } on ImproperStep catch (error) {
       messenger?.showSnackBar(SnackBar(content: Text(error.message)));
     }
@@ -71,7 +71,7 @@ class TileActions {
     this._context,
     this._ref,
     this.triggers, {
-    this.component,
+    this.caller,
     this.scope = const {},
     this.popup,
   });
@@ -82,7 +82,7 @@ class TileActions {
 
   final Map<String, Object?> scope;
 
-  final String? component;
+  final String? caller;
 
   final String? popup;
 
@@ -121,7 +121,7 @@ class TileActions {
           told,
           screen: screen,
           held: held,
-          component: component,
+          caller: caller,
         );
       } on Object catch (error) {
         final node = _ref.read(nodesProvider).value?.byId(told.node);

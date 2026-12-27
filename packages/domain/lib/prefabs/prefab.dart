@@ -49,7 +49,7 @@ class Prefab {
   Triggers get on => root.on;
 
   String? get nodeVar => vars.entries
-      .where((entry) => entry.value.type == VarType.entity)
+      .where((entry) => entry.value.type == VarType.node)
       .firstOrNull
       ?.key;
 
@@ -89,7 +89,7 @@ class Prefab {
   ).sized(root.w, root.h);
 
   Iterable<Node> get parts =>
-      root.all.skip(1).where((component) => !component.isContainer);
+      root.all.skip(1).where((node) => !node.isContainer);
 
   String? get defaultVariant => variants.keys.firstOrNull;
 
@@ -124,10 +124,10 @@ class Prefab {
   );
 
   Prefab withPart(String id, Node Function(Node part) change) {
-    Node walk(Node component) => component.id == id
-        ? change(component)
-        : component.copyWith(
-            children: [for (final child in component.children) walk(child)],
+    Node walk(Node node) => node.id == id
+        ? change(node)
+        : node.copyWith(
+            children: [for (final child in node.children) walk(child)],
           );
     return copyWith(root: walk(root));
   }

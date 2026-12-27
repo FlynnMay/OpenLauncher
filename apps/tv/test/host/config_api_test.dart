@@ -540,7 +540,7 @@ void main() {
                       'prefab': 'system:app-card',
                       'modules': {
                         'variables': {
-                          'source': {'value': 'system:app/b', 'type': 'entity'},
+                          'source': {'value': 'system:app/b', 'type': 'node'},
                         },
                         'sizing': {'x': 2, 'y': 0, 'w': 9},
                       },
@@ -550,7 +550,7 @@ void main() {
                       'prefab': 'system:folder-card',
                       'modules': {
                         'variables': {
-                          'source': {'value': 'games', 'type': 'entity'},
+                          'source': {'value': 'games', 'type': 'node'},
                         },
                       },
                     },
@@ -559,7 +559,7 @@ void main() {
                       'prefab': 'system:folder-card',
                       'modules': {
                         'variables': {
-                          'source': {'value': 'nothing', 'type': 'entity'},
+                          'source': {'value': 'nothing', 'type': 'node'},
                         },
                       },
                     },
@@ -568,10 +568,7 @@ void main() {
                       'prefab': 'system:weather',
                       'modules': {
                         'variables': {
-                          'source': {
-                            'value': 'system:weather',
-                            'type': 'entity',
-                          },
+                          'source': {'value': 'system:weather', 'type': 'node'},
                         },
                       },
                     },
@@ -591,7 +588,7 @@ void main() {
                       'prefab': 'system:app-card',
                       'modules': {
                         'variables': {
-                          'source': {'value': 'system:app/a', 'type': 'entity'},
+                          'source': {'value': 'system:app/a', 'type': 'node'},
                         },
                       },
                     },
@@ -1176,7 +1173,7 @@ void main() {
           'prefab': 'system:app-card',
           'modules': {
             'variables': {
-              'source': {'value': 'system:input/tv/HW1', 'type': 'entity'},
+              'source': {'value': 'system:input/tv/HW1', 'type': 'node'},
             },
           },
         },

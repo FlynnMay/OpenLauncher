@@ -45,7 +45,7 @@ class TileFrame extends InheritedWidget {
 class NodeView extends ConsumerWidget {
   const NodeView({
     super.key,
-    required this.component,
+    required this.node,
     this.focus,
     this.popup,
     this.inLine = false,
@@ -57,7 +57,7 @@ class NodeView extends ConsumerWidget {
     this.lifted = false,
   });
 
-  final Node component;
+  final Node node;
 
   final FirstFocus? focus;
 
@@ -83,11 +83,11 @@ class NodeView extends ConsumerWidget {
         ? null
         : context.dependOnInheritedWidgetOfExactType<TileFrame>();
     final drawn = _drawn(context, ref, still: frame?.still ?? false);
-    final framed = frame == null ? drawn : frame.wrap(component, drawn);
-    final id = component.id;
+    final framed = frame == null ? drawn : frame.wrap(node, drawn);
+    final id = node.id;
     final away =
         !lifted &&
-        !component.isOverlay &&
+        !node.isOverlay &&
         ref.watch(
           overlaysProvider.select((all) => all.any((open) => open.id == id)),
         );
@@ -101,7 +101,7 @@ class NodeView extends ConsumerWidget {
     bool faded = false,
   }) {
     Widget drawn = NodeView(
-      component: child,
+      node: child,
       focus: focus,
       popup: popup,
       inLine: inLine,
@@ -112,23 +112,23 @@ class NodeView extends ConsumerWidget {
   }
 
   Widget _drawn(BuildContext context, WidgetRef ref, {required bool still}) {
-    final node = resolved(component, ref.watch(prefabsProvider));
-    final scope = scopeOf(ref.watch, node.id, node.vars, {
+    final full = resolved(node, ref.watch(prefabsProvider));
+    final scope = scopeOf(ref.watch, full.id, full.vars, {
       ...TemplateScope.of(context),
-      if (component.isInstance) 'instance': {'id': node.id, 'name': node.name},
+      if (node.isInstance) 'instance': {'id': full.id, 'name': full.name},
     });
     final frame = context.dependOnInheritedWidgetOfExactType<TileFrame>();
     final showAll = frame != null && frame.showHidden;
     if (!screen &&
         !showAll &&
-        node.visibleWhen != null &&
-        !isTruthy(readTemplate(ref.watch, node.visibleWhen!, scope.own))) {
+        full.visibleWhen != null &&
+        !isTruthy(readTemplate(ref.watch, full.visibleWhen!, scope.own))) {
       return const SizedBox.shrink();
     }
     final prefabs = ref.watch(prefabsProvider);
     final faded = <String>{};
     final kept = <Node>[];
-    for (final child in node.children) {
+    for (final child in full.children) {
       final seen = resolved(child, prefabs);
       final out =
           seen.hidden || !isShown(ref.watch, child, prefabs, scope.inner);
@@ -141,11 +141,11 @@ class NodeView extends ConsumerWidget {
         kept.add(child.withVisible(false).withKeep(true));
       }
     }
-    final shown = node.copyWith(children: kept);
-    final look = readStyle(ref.watch, node.style, scope.own);
+    final shown = full.copyWith(children: kept);
+    final look = readStyle(ref.watch, full.style, scope.own);
     final box = BoxStyle.of(look);
 
-    final visual = switch (drawVisual(node, shrink: shrink)) {
+    final visual = switch (drawVisual(full, shrink: shrink)) {
       final drawn? => TemplateScope(values: scope.own, child: drawn),
       null => null,
     };
@@ -153,7 +153,7 @@ class NodeView extends ConsumerWidget {
         ? null
         : TemplateScope(
             values: scope.inner,
-            child: node.mode.inLine
+            child: full.mode.inLine
                 ? LineLayout(
                     container: shown,
                     inner: inLine,
@@ -179,7 +179,7 @@ class NodeView extends ConsumerWidget {
       _ => visual ?? children!,
     };
 
-    if (placeholder != null && node.isEmpty) {
+    if (placeholder != null && full.isEmpty) {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -188,29 +188,29 @@ class NodeView extends ConsumerWidget {
         ],
       );
     }
-    final targeted = node.focusable && node.focusTarget != null;
+    final targeted = full.focusable && full.focusTarget != null;
     final padding = targeted ? 0.0 : paddingOf(box);
     if (padding > 0) {
       content = Padding(padding: EdgeInsets.all(padding), child: content);
     }
     content = scrolled(
-      node,
-      readStyle(ref.watch, node.scroll, scope.own),
+      full,
+      readStyle(ref.watch, full.scroll, scope.own),
       content,
       screen: screen,
     );
 
     if (FocusTarget.of(context) case final target?
-        when target.ids.contains(node.id)) {
+        when target.ids.contains(full.id)) {
       content = FocusFrame(box: target.box, bare: target.bare, child: content);
     }
-    if (node.focusable) {
-      final bare = switch (node.focusBare) {
+    if (full.focusable) {
+      final bare = switch (full.focusBare) {
         final String template => readTemplate(ref.watch, template, scope.own),
         final other => other,
       };
       content = FocusView(
-        node: node,
+        node: full,
         box: box,
         bare: bare == true || bare == 'true',
         autofocus: focus?.take() ?? false,
@@ -218,8 +218,8 @@ class NodeView extends ConsumerWidget {
         calls: TileActions(
           context,
           ref,
-          node.on,
-          component: node.id,
+          full.on,
+          caller: full.id,
           scope: scope.own,
           popup: popup,
         ).remote,

@@ -665,7 +665,7 @@ void main() {
                       vars: const {
                         'source': Variable(
                           null,
-                          type: VarType.entity,
+                          type: VarType.node,
                           accepts: ['lamp'],
                         ),
                       },
@@ -703,7 +703,7 @@ void main() {
       );
       final read = c.listen(templateProvider('{{desk}}'), (_, _) {});
       addTearDown(read.close);
-      expect(c.read(nodeDataProvider('desk')), {
+      expect(c.read(valueProvider((root: 'desk', reader: null))), {
         'text': 'Desk',
         'id': 'desk',
         'label': 'Desk',
@@ -741,11 +741,11 @@ void main() {
     }
 
     Future<Map<Object?, Object?>> data(ProviderContainer c, String id) async {
-      final held = c.listen(nodeDataProvider(id), (_, _) {});
+      final held = c.listen(valueProvider((root: id, reader: null)), (_, _) {});
       addTearDown(held.close);
       await c.read(nodesProvider.future);
       await pumpEventQueue();
-      return c.read(nodeDataProvider(id))! as Map;
+      return c.read(valueProvider((root: id, reader: null)))! as Map;
     }
 
     test('the launcher has its own, which are not put on the screen', () async {

@@ -29,7 +29,7 @@ Future<void> main() async {
               icon: Icons.qr_code_2,
               title: 'Customise from your phone',
               subtitle:
-                  'Arrange apps, folders, components and sidebars, and '
+                  'Arrange apps, folders and sidebars, and '
                   'choose pictures.',
               open: PairingDialog.show,
             ),

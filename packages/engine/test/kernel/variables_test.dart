@@ -148,7 +148,7 @@ void main() {
           'open': Variable('o', access: NodeAccess.public),
           'app': Variable(
             'system:app/a',
-            type: VarType.entity,
+            type: VarType.node,
             access: NodeAccess.public,
           ),
           'said': Variable('system:app/a'),
@@ -156,7 +156,10 @@ void main() {
       );
       final c = container(layout([item]));
       await c.read(nodesProvider.future);
-      final held = c.listen(componentDataProvider('box'), (_, _) {});
+      final held = c.listen(
+        valueProvider((root: 'box', reader: null)),
+        (_, _) {},
+      );
       addTearDown(held.close);
       final scope = scopeOf(c.read, 'box', item.vars, const {'outer': 1});
       expect(scope.own.keys, {
@@ -220,16 +223,16 @@ void main() {
         args: {'var': 'on', 'value': '{{lamp.on == true ? false : true}}'},
       );
       final actions = c.read(actionRunnerProvider);
-      await actions.run(flip, component: 'lamp');
+      await actions.run(flip, caller: 'lamp');
       await pumpEventQueue();
-      await actions.run(flip, component: 'lamp');
+      await actions.run(flip, caller: 'lamp');
       await pumpEventQueue();
       await actions.run(
         const Step(
           'launcher://variables/set',
           args: {'var': 'on', 'value': true, 'of': 'lamp'},
         ),
-        component: 'elsewhere',
+        caller: 'elsewhere',
       );
       await pumpEventQueue();
       expect(seen, ['dark', 'lit', 'dark', 'lit']);
@@ -291,7 +294,7 @@ void main() {
                         ?.where((node) => node.id == 'system:media')
                         .firstOrNull) {
                       null => const SizedBox(),
-                      _ => NodeView(component: item),
+                      _ => NodeView(node: item),
                     },
                   ),
                 ),
@@ -358,7 +361,7 @@ void main() {
             configStoreProvider.overrideWithValue(MemoryConfigStore()),
           ],
           child: MaterialApp(
-            home: Scaffold(body: NodeView(component: node)),
+            home: Scaffold(body: NodeView(node: node)),
           ),
         ),
       );
@@ -411,7 +414,7 @@ void main() {
                 body: TileFrame(
                   wrap: (node, tile) => tile,
                   showHidden: showHidden,
-                  child: NodeView(component: node),
+                  child: NodeView(node: node),
                 ),
               ),
             ),
@@ -484,7 +487,7 @@ void main() {
                   child: SizedBox(
                     width: 600,
                     height: 200,
-                    child: NodeView(component: node),
+                    child: NodeView(node: node),
                   ),
                 ),
               ),
@@ -535,7 +538,7 @@ void main() {
                           ?.where((node) => node.id == 'system:media')
                           .firstOrNull) {
                         null => const SizedBox(),
-                        _ => NodeView(component: item),
+                        _ => NodeView(node: item),
                       },
                     ),
                   ),
@@ -596,7 +599,7 @@ void main() {
       await c.read(nodesProvider.future);
       final held = [
         for (final id in ['main', 'games'])
-          c.listen(componentDataProvider(id), (_, _) {}),
+          c.listen(valueProvider((root: id, reader: null)), (_, _) {}),
       ];
       addTearDown(() {
         for (final one in held) {

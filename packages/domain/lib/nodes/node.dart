@@ -99,7 +99,7 @@ class Node {
     overrides: overrides,
     modules: {
       variablesModule.name: variablesToJson({
-        variable: Variable(nodeId, type: VarType.entity),
+        variable: Variable(nodeId, type: VarType.node),
       }),
       if (style.isNotEmpty) styleModule.name: style,
       if (on.isNotEmpty) triggersModule.name: triggersToJson(on),

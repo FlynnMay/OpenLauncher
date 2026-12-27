@@ -116,7 +116,7 @@ class HomeScreen extends ConsumerWidget {
                             child: ChildrenLayout(
                               container: root,
                               tile: (entry) =>
-                                  NodeView(component: entry, focus: focus),
+                                  NodeView(node: entry, focus: focus),
                             ),
                           ),
                         )
@@ -176,7 +176,7 @@ class HomeScreen extends ConsumerWidget {
                         else
                           Lifted(
                             id: node.id,
-                            child: NodeView(component: node, lifted: true),
+                            child: NodeView(node: node, lifted: true),
                           ),
                       ];
                     }
@@ -253,7 +253,7 @@ class _PlacedState extends State<_Placed> {
       children: [
         Positioned.fromRect(
           rect: widget.node.transform.rectIn(screen.biggest),
-          child: NodeView(component: widget.node, screen: true, focus: _first),
+          child: NodeView(node: widget.node, screen: true, focus: _first),
         ),
       ],
     ),
